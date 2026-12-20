@@ -1,0 +1,7 @@
+.DS_Store
+*.env
+.env*
+*.apk
+*.zip
+/private/
+/node_modules/
