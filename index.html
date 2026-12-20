@@ -14,16 +14,21 @@
     <div class="nav-tools"><div class="lang-switch" aria-label="Language"><button id="pl" class="selected" type="button" aria-pressed="true">PL</button><button id="en" type="button" aria-pressed="false">EN</button></div><button id="authButton" class="button outline small" type="button"><span class="lock-icon" aria-hidden="true"></span><span data-i18n="login">Zaloguj</span></button></div>
   </div></header>
   <main>
-  <section class="hero shell" id="home">
+  <section class="hero" id="home">
+    <div class="hero-scene" aria-hidden="true">
+      <div class="visual-stars"></div><div class="sky-glow"></div><div class="city city-far"></div><div class="city city-near"></div><div class="horizon"></div><div class="floor-grid"></div>
+    </div>
+    <div class="hero-content shell">
     <div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span><span data-i18n="studio">NIEZALEŻNE STUDIO RODZINNE</span></div>
-      <h1 data-i18n-html="heroTitle">Pomysły.<br><span>Gry.</span><br>Przygody.</h1>
+      <h1 data-i18n-html="heroTitle"><span class="hero-line">Pomysły.<span class="glitch-copy" data-text="Pomysły." aria-hidden="true"></span></span><span class="hero-line hero-accent">Gry.<span class="glitch-copy" data-text="Gry." aria-hidden="true"></span></span><span class="hero-line">Przygody.<span class="glitch-copy" data-text="Przygody." aria-hidden="true"></span></span></h1>
       <p class="hero-description" data-i18n="heroText">Tworzymy gry i projekty razem, od pierwszej linijki kodu po ostatni poziom. Odkrywaj nasz cyfrowy świat.</p>
       <div class="actions"><a href="#library" class="button primary" data-i18n="explore">Odkryj gry <span aria-hidden="true">↗</span></a><a href="#family" class="button quiet" data-i18n="familyLink">Strefa rodzinna <span aria-hidden="true">→</span></a></div>
       <div class="hero-bottom"><span><i class="square cyan"></i><span data-i18n="browser">Gry przeglądarkowe</span></span><span><i class="square pink"></i>Android APK</span><span><i class="square violet"></i><span data-i18n="projects">Projekty</span></span></div>
     </div>
-    <div class="hero-visual" aria-hidden="true"><div class="visual-stars"></div><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div><div class="planet"></div><div class="city city-far"></div><div class="city city-near"></div><div class="horizon"></div><div class="floor-grid"></div><div class="portal"><div class="portal-inner"><div class="portal-logo">JKT<span>GAMES</span></div></div></div><div class="visual-frame"></div><span class="visual-label">JKT<span>://</span>WORLD</span></div>
+    <div class="hero-art" aria-hidden="true"><div class="planet"></div><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div><div class="portal"><div class="portal-inner"><div class="portal-logo">JKT<span>GAMES</span></div></div></div></div>
+    </div>
   </section>
-  <section class="statsbar shell" aria-label="Katalog"><div><strong id="statAll">01</strong><span data-i18n="available">Dostępne pozycje</span></div><div><strong id="statHtml">01</strong><span data-i18n="htmlGames">Gry HTML</span></div><div><strong id="statApk">00</strong><span>Android APK</span></div><div><strong id="statProjects">00</strong><span data-i18n="projects">Projekty</span></div></section>
+    <section class="statsbar shell" aria-label="Katalog"><div><strong id="statAll">01</strong><span data-i18n="available">Dostępne pozycje</span></div><div><strong id="statHtml">01</strong><span data-i18n="htmlGames">Gry HTML</span></div><div><strong id="statApk">00</strong><span>Android APK</span></div><div><strong id="statProjects">00</strong><span data-i18n="projects">Projekty</span></div></section>
   <section class="library shell" id="library"><div class="section-top"><div><div class="eyebrow index-line" data-i18n="ourLibrary">NASZ KATALOG</div><h2 data-i18n="libraryTitle">Gry i projekty</h2><p data-i18n="libraryDesc">Wybierz platformę i rozpocznij przygodę.</p></div><button id="adminButton" hidden class="button primary small" data-i18n="addItem">+ Dodaj pozycję</button></div>
     <div class="filterbar"><div class="filters" role="group" aria-label="Filtr katalogu"><button data-filter="all" class="active" aria-pressed="true" data-i18n="all">Wszystko</button><button data-filter="html" aria-pressed="false">HTML</button><button data-filter="apk" aria-pressed="false">Android APK</button><button data-filter="project" aria-pressed="false" data-i18n="projects">Projekty</button><button data-filter="private" aria-pressed="false" data-i18n="private">Prywatne</button></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Szukaj w katalogu…" aria-label="Szukaj w katalogu"></label></div>
     <div id="catalogStatus" role="status" class="catalog-status" hidden></div><div id="cards" class="cards"></div>
