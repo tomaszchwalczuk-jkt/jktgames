@@ -127,14 +127,15 @@ const builtinById=new Map(publicItems.map(x=>[x.id,x]));
 const bucket='jkt-files';
 let retiredBuiltins=new Set(), catalogReady=false;
 const member=()=>role==='member'||role==='admin';const admin=()=>role==='admin';
+const SPLAT_ID='66a8f4cb-a680-4671-a33c-3af81a5c9b76';
 const items=()=>{
   const existing=new Set(remote.map(x=>x.id));
-  const live=remote.filter(x=>x.visibility==='public'||member()).map(x=>{
+  const live=remote.filter(x=>x.id!==SPLAT_ID&&(x.visibility==='public'||member())).map(x=>{
     const legacy=builtinById.get(x.id);
     return {...x,remote:true,art:legacy?.art,demo:legacy?.demo};
   });
   const fallback=(!backendReady||catalogReady)?publicItems.filter(x=>!retiredBuiltins.has(x.id)&&!existing.has(x.id)):[];
-  const splat=member()?[{id:'66a8f4cb-a680-4671-a33c-3af81a5c9b76',kind:'html',visibility:'private',splat:true,art:'splat',title_pl:'GUM SPLAT! — Paintball Arena',title_en:'GUM SPLAT! — Paintball Arena',description_pl:'Zabawna strzelanka FPS 3D: walcz z botami lub znajomymi, kupuj skiny, bronie i moce za monety. Czat głosowy w pokojach online.',description_en:'Funny 3D paintball FPS: battle bots or friends, earn coins and unlock skins, weapons and powers. Voice chat in online rooms.',author:'JKT Games',path:'games/gum-splat/index.html',created_at:'2026-12-21T19:00:00Z'}]:[];return [...live,...fallback,...splat].sort((a,b)=>{
+  const stored=remote.find(x=>x.id===SPLAT_ID);const splat=[{id:SPLAT_ID,title_pl:'GUM SPLAT! — Paintball Arena',title_en:'GUM SPLAT! — Paintball Arena',description_pl:'Zabawna strzelanka FPS 3D: walcz z botami, graj drużynowo i zdobywaj flagi. Kupuj bronie, skiny, czapki i moce. Pokoje online dla zalogowanych członków.',description_en:'Funny 3D paintball FPS: battle bots, play teams and capture flags. Unlock weapons, skins, hats and powers. Online rooms for signed-in members.',author:'JKT Games',created_at:'2026-12-21T19:00:00Z',...stored,kind:'html',visibility:'public',splat:true,art:'splat',path:'games/gum-splat/index.html',remote:!!stored}];return [...live,...fallback,...splat].sort((a,b)=>{
     const byDate=Date.parse(b.created_at)-Date.parse(a.created_at);
     if(byDate)return byDate;
     const ai=publicItems.findIndex(x=>x.id===a.id),bi=publicItems.findIndex(x=>x.id===b.id);
@@ -152,7 +153,7 @@ function updateUI(){const authText=$('authButton').querySelector('[data-i18n]');
 function setFilter(f){filter=f;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x.dataset.filter===f);x.setAttribute('aria-pressed',String(x.dataset.filter===f));});render();}
 let covers=[];function revokeCovers(){for(const url of covers)URL.revokeObjectURL(url);covers=[];}
 function render(){const version=++renderVersion;revokeCovers();const all=items(),q=$('search').value.toLocaleLowerCase(locale).trim();const shown=all.filter(x=>(filter==='all'||(filter==='private'?x.visibility==='private':x.kind===filter))&&(!q||[title(x),description(x),x.author,x.kind].filter(Boolean).join(' ').toLocaleLowerCase(locale).includes(q)));for(const [id,count] of [['statAll',all.length],['statHtml',all.filter(x=>x.kind==='html').length],['statApk',all.filter(x=>x.kind==='apk').length],['statProjects',all.filter(x=>x.kind==='project').length]])$(id).textContent=String(count).padStart(2,'0');$('cards').replaceChildren();if(!shown.length){const empty=element('div','empty');const key=filter==='private'&&!member()?'pleaseLogin':filter==='private'?'privateEmpty':'noResults';empty.append(element('strong','',t(key)),element('p','',t(key==='pleaseLogin'?'privateHint':key==='privateEmpty'?'privateEmptyHint':'emptyHint')));if(key==='pleaseLogin')empty.append(button(t('login'),'button primary small',()=>openAuth()));else if(filter!=='private')empty.append(button(t('all'),'button outline small',()=>{$('search').value='';setFilter('all');}));$('cards').append(empty);return;}for(const x of shown){const card=element('article','game-card');const visual=element('div','card-visual');visual.dataset.kind=x.kind;visual.dataset.art=x.art||'';const symbol=element('div','art-symbol',x.art==='splat'?'💥':x.art==='forest'?'🌲':x.kind==='html'?'◈':x.kind==='apk'?'APK':'{ }');symbol.append(element('small','',x.art==='splat'?'GUM SPLAT!':x.art==='forest'?(locale==='pl'?'LEŚNA CHATA':'FOREST CABIN'):x.demo?'NEON PULSE':x.kind.toUpperCase()));visual.append(symbol);const badges=element('div','badges');badges.append(element('span','badge',x.demo?t('demo'):x.kind.toUpperCase()),element('span',`badge ${x.visibility}`,t(x.visibility)));visual.append(badges);if(x.remote&&x.cover_path&&db){db.storage.from(bucket).download(x.cover_path).then(({data,error})=>{if(error||version!==renderVersion||!data)return;const url=URL.createObjectURL(data);covers.push(url);const img=element('img','cover-image');img.src=url;img.alt='';visual.prepend(img);symbol.hidden=true;}).catch(()=>{});}else if(x.cover){const img=element('img','cover-image');img.src=x.cover;img.alt='';visual.prepend(img);symbol.hidden=true;}
-const body=element('div','card-body');body.append(element('h3','card-title',title(x)),element('p','card-description',description(x)),element('div','card-meta',`${t(x.kind==='html'?'htmlSupported':x.kind==='apk'?'apkSupported':'projectSupported')}${x.author?'  ·  '+x.author:''}`));const actions=element('div','card-actions');actions.append(button(t(x.kind==='html'?'play':'download'),'button primary small',()=>x.kind==='html'?play(x):download(x)));if(admin()&&!x.splat)actions.append(button(t('edit'),'button outline small edit-button',()=>openAdmin(x)));body.append(actions);card.append(visual,body);$('cards').append(card);}}
+const body=element('div','card-body');body.append(element('h3','card-title',title(x)),element('p','card-description',description(x)),element('div','card-meta',`${t(x.kind==='html'?'htmlSupported':x.kind==='apk'?'apkSupported':'projectSupported')}${x.author?'  ·  '+x.author:''}`));const actions=element('div','card-actions');actions.append(button(t(x.kind==='html'?'play':'download'),'button primary small',()=>x.kind==='html'?play(x):download(x)));if(admin())actions.append(button(t('edit'),'button outline small edit-button',()=>openAdmin(x)));body.append(actions);card.append(visual,body);$('cards').append(card);}}
 function openAuth(){if(user){if(member()){setFilter('private');$('library').scrollIntoView();}else toast(t('pending'));return;}$('authError').textContent='';updateUI();$('authDialog').showModal();}
 async function signin(provider){if(!db||!signInReady){$('authError').textContent=t(backendReady?'authPending':'backendOff');return;}try{const url=new URL(location.href);url.search='';url.hash='';const {error}=await db.auth.signInWithOAuth({provider,options:{redirectTo:url.href}});if(error)throw error;}catch(e){$('authError').textContent=t('operationError');console.error(e.message);}}
 async function loadCatalog(){
@@ -315,7 +316,7 @@ async function handleTankMessage(e){
 
 function cleanupPlayer(){++playerRequest;playerHtml=null;tankNetDispose(tankBridge,true);tankBridge=null;$('player').hidden=true;$('player').removeAttribute('src');$('playerStatus').textContent='';}
 window.addEventListener('message',e=>{if(e.source!==$('player').contentWindow||!$('playerDialog').open)return;if(e.data?.type==='jkt-tank-bridge-send'){tankNetSend(e);return}if(e.data?.type==='jkt-tank-bridge'){void handleTankMessage(e);return}if(e.data?.type!=='jkt-player-ready'||!playerHtml)return;e.source.postMessage({type:'jkt-game',html:playerHtml,tankKey:tankBridge?.key||null},'*');playerHtml=null;});
-async function play(x){if(x.splat){if(!user||!member()){openAuth();return}location.assign(x.path);return}cleanupPlayer();const req=playerRequest;$('playerTitle').textContent=title(x);$('playerStatus').textContent=t('loading');$('playerDialog').showModal();try{let html;if(x.remote){if(!db)throw Error('Not connected');const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;html=await data.text();}else{const response=await fetch(x.path);if(!response.ok)throw Error('File not found');html=await response.text();}if(req!==playerRequest)return;const allowTank=x.remote&&x.kind==='html'&&await tankBuildMatches(html);if(req!==playerRequest)return;if(allowTank&&(allowTank!==OCEAN_BUILD_SHA256||x.id===OCEAN_GAME_ID)&&(allowTank!==FOREST_BUILD_SHA256||x.id===FOREST_GAME_ID))tankBridge={gameId:x.id,key:crypto.randomUUID(),userId:user?.id||null,pending:0,onlineBuild:allowTank===TANK_ONLINE_SHA256,oceanBuild:allowTank===OCEAN_BUILD_SHA256,forestBuild:allowTank===FOREST_BUILD_SHA256,net:null};playerHtml=html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';}catch(e){if(req===playerRequest)$('playerStatus').textContent=t('operationError');console.error(e.message);}}
+async function play(x){if(x.splat){location.assign(x.path);return}cleanupPlayer();const req=playerRequest;$('playerTitle').textContent=title(x);$('playerStatus').textContent=t('loading');$('playerDialog').showModal();try{let html;if(x.remote){if(!db)throw Error('Not connected');const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;html=await data.text();}else{const response=await fetch(x.path);if(!response.ok)throw Error('File not found');html=await response.text();}if(req!==playerRequest)return;const allowTank=x.remote&&x.kind==='html'&&await tankBuildMatches(html);if(req!==playerRequest)return;if(allowTank&&(allowTank!==OCEAN_BUILD_SHA256||x.id===OCEAN_GAME_ID)&&(allowTank!==FOREST_BUILD_SHA256||x.id===FOREST_GAME_ID))tankBridge={gameId:x.id,key:crypto.randomUUID(),userId:user?.id||null,pending:0,onlineBuild:allowTank===TANK_ONLINE_SHA256,oceanBuild:allowTank===OCEAN_BUILD_SHA256,forestBuild:allowTank===FOREST_BUILD_SHA256,net:null};playerHtml=html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';}catch(e){if(req===playerRequest)$('playerStatus').textContent=t('operationError');console.error(e.message);}}
 function downloadFile(url,name){const a=element('a');a.href=url;a.download=name;a.rel='noopener';document.body.append(a);a.click();a.remove();}
 async function download(x){try{toast(t('downloadStart'));if(!x.remote){downloadFile(x.path,x.file_name||x.path.split('/').pop());return;}const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;const url=URL.createObjectURL(data);downloadFile(url,x.file_name||'jkt-file');setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){fail(e);}}
 // Account management uses only the guarded RPCs; no service key lives in the browser.
@@ -410,7 +411,7 @@ async function saveAccountRole(account,nextRole){
     if(seq===accessSeq){accessSaving=false;renderAccessList();}
   }
 }
-function openAdmin(x=null){if(!admin())return;editing=x;$('itemForm').reset();$('adminTitle').textContent=t(x?'editItem':'addItem');$('deleteItem').hidden=!x;$('itemForm').file.required=!x;$('itemForm').kind.disabled=!!x;$('adminStatus').textContent='';if(x){for(const key of ['title_pl','title_en','description_pl','description_en','author','kind','visibility'])$('itemForm').elements[key].value=x[key]||'';}syncUploadType();$('adminDialog').showModal();}
+function openAdmin(x=null){if(!admin())return;editing=x;$('itemForm').reset();$('adminTitle').textContent=t(x?'editItem':'addItem');$('deleteItem').hidden=!x||!!x.splat;$('itemForm').file.required=!x;$('itemForm').file.disabled=!!x?.splat;$('itemForm').visibility.disabled=!!x?.splat;$('itemForm').kind.disabled=!!x;$('adminStatus').textContent='';if(x){for(const key of ['title_pl','title_en','description_pl','description_en','author','kind','visibility'])$('itemForm').elements[key].value=x[key]||'';}syncUploadType();$('adminDialog').showModal();}
 const maxFile=50*1024*1024;
 function syncUploadType(){
   const form=$('itemForm'), kind=form.elements.kind.value;
@@ -420,7 +421,7 @@ function syncUploadType(){
   $('currentFile').textContent=editing?t('currentFile')+' '+(editing.file_name||editing.path?.split('/').pop()||''):'';
   $('fileHint').textContent=(editing?t('keepFile')+' ':'')+t(kind==='apk'?'apkHint':kind==='project'?'projectHint':'fileHint');
   $('builtinNotice').hidden=!(editing&&builtinById.has(editing.id));
-  $('builtinNotice').textContent=editing&&builtinById.has(editing.id)?t('builtinNotice'):'';
+  $('builtinNotice').textContent=editing&&builtinById.has(editing.id)?t('builtinNotice'):'';if(editing?.splat){$('builtinNotice').hidden=false;$('builtinNotice').textContent=locale==='pl'?'GUM SPLAT jest grą publiczną. Możesz edytować opis, nazwę, autora i okładkę; pliki gry są aktualizowane osobno.':'GUM SPLAT is public. Edit the title, description, author and cover; game files are updated separately.';}
 }
 function validFile(file,kind){const ext=/\.([^.]+)$/.exec(file.name.trim())?.[1]?.toLowerCase();return kind==='html'?['html','htm'].includes(ext):['zip','pdf','txt','html','htm','png','jpg','jpeg','webp','mp4'].includes(ext);}
 // APKs are ZIP archives with an AndroidManifest.xml entry in the root. This is a
@@ -492,7 +493,7 @@ async function saveItem(e){
   busy=true;$('saveItem').disabled=true;$('deleteItem').disabled=true;status.textContent=t('loading');
   const id=x?.id||crypto.randomUUID(),uploaded=[],old=[];
   try{
-    if(importing&&!file){
+    if(x?.splat){data.visibility='public';data.kind='html';if(!existing){data.file_path=id+'/gum-splat-managed';data.file_name='GUM SPLAT! (gra wieloplikowa)';}}else if(importing&&!file){
       if(!builtinById.has(id))throw Error('Unknown built-in game');
       const response=await fetch(x.path,{cache:'no-store'});
       if(!response.ok)throw Error('Original game file not found');
@@ -536,7 +537,7 @@ async function saveItem(e){
   }finally{busy=false;$('saveItem').disabled=false;$('deleteItem').disabled=false;}
 }
 async function deleteItem(){
-  if(!editing||busy||!admin())return;
+  if(!editing||editing.splat||busy||!admin())return;
   const x=editing;
   if(!confirm(t(x.remote?'deleteConfirm':'builtinDelete')))return;
   busy=true;$('saveItem').disabled=true;$('deleteItem').disabled=true;
