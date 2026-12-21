@@ -58,6 +58,9 @@ async function signOut(){if(!db)return;const {error}=await db.auth.signOut();if(
 // Only the exact reviewed Stalowa Twierdza build receives the narrow message bridge.
 const TANK_BUILD_SHA256=new Set(['ab3079b0da922e6b7d5cdf33bef17ed5d224336de9c4b71c8189e865de2245aa','d09381c078a1af6e86eb858bb186e378a46e2aa5f77d1dbff227f1cc8531f341']);
 const TANK_ONLINE_SHA256='99f3447905f2fb9b4f999af6b1ccdb0fd4ad73f87de7ba0ec4c99547f00e29c3';
+// Głębia Oceanu is approved only for its existing catalog entry and reviewed file.
+const OCEAN_BUILD_SHA256='bf772c39ef754ef6535b9381d2ed27368915301e16dff2bf66c1dc5be045158c';
+const OCEAN_GAME_ID='a929d21d-68fb-4611-8050-09daaf86fb80';
 let tankBridge=null;
 // Only the approved build can use these authenticated, room-scoped channels.
 // The untrusted game iframe never sees JWTs or the SDK.
@@ -108,7 +111,7 @@ function tankNetSend(e){
 }
 
 async function tankBuildMatches(html){
- try{const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(html));const hex=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');return TANK_BUILD_SHA256.has(hex)||hex===TANK_ONLINE_SHA256?hex:null}catch{return null}
+ try{const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(html));const hex=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');return TANK_BUILD_SHA256.has(hex)||hex===TANK_ONLINE_SHA256||hex===OCEAN_BUILD_SHA256?hex:null}catch{return null}
 }
 function tankName(u){
  const m=u.user_metadata||{},first=String(m.given_name||m.full_name||m.name||'').trim().split(/\s+/)[0].replace(/[\x00-\x1f\x7f]/g,'').slice(0,27);
@@ -131,10 +134,32 @@ async function handleTankMessage(e){
   if(!u||!b.userId||u.id!==b.userId){if(m.action==='context'){respond(true,{available:false,reason:'Zaloguj się na JKT Games i otwórz grę ponownie, aby zapisywać postęp i wyniki.'});return}throw Error('Sesja logowania zmieniła się. Otwórz grę ponownie.')}
   if(m.action==='context'){
    const {data:game,error:accessError}=await db.from('jkt_items').select('id').eq('id',b.gameId).maybeSingle();if(accessError)throw accessError;if(!game)throw Error('Brak dostępu do tej gry.');
+   if(b.oceanBuild){
+    const [slot,record]=await Promise.all([
+     db.from('jkt_ocean_saves').select('state,updated_at').eq('game_id',b.gameId).eq('user_id',u.id).maybeSingle(),
+     db.from('jkt_ocean_results').select('score').eq('game_id',b.gameId).eq('user_id',u.id).order('score',{ascending:false}).limit(1).maybeSingle()
+    ]);
+    if(slot.error)throw slot.error;if(record.error)throw record.error;respond(true,{available:true,name:tankName(u),slot:slot.data||null,best:record.data?.score||0});return;
+   }
    const {data,error}=await db.from('jkt_tank_saves').select('mode,state,updated_at').eq('game_id',b.gameId).eq('user_id',u.id);if(error)throw error;
    respond(true,{available:true,name:tankName(u),slots:data||[],online:!!b.onlineBuild});return;
   }
   const p=m.payload;
+  if(b.oceanBuild){
+   if(m.action==='checkpoint'){
+    if(!p||!tankRun(p.runId)||!tankInt(p.score,0,Number.MAX_SAFE_INTEGER)||!tankInt(p.peak,1,1e15)||!tankInt(p.eaten,0,1e8)||!tankInt(p.seconds,0,1e8)||typeof p.finished!=='boolean'||(!p.finished&&(!p.state||p.state.version!==1||p.state.runId!==p.runId||p.state.score!==p.score||p.state.eaten!==p.eaten||Math.floor(p.state.peak)!==p.peak||Math.floor(p.state.clock)!==p.seconds||JSON.stringify(p.state).length>180000))){respond(false,null,'Nieprawidłowy zapis.');return}
+    const {data,error}=await db.rpc('jkt_ocean_checkpoint',{p_game_id:b.gameId,p_run_id:p.runId,p_player_name:tankName(u),p_score:p.score,p_peak_power:p.peak,p_eaten:p.eaten,p_seconds:p.seconds,p_finished:p.finished,p_state:p.finished?null:p.state});
+    if(error)throw error;respond(true,data);return;
+   }
+   if(m.action==='ranking'){
+    const [rank,history]=await Promise.all([
+     db.rpc('jkt_ocean_leaderboard',{p_game_id:b.gameId}),
+     db.from('jkt_ocean_results').select('score,peak_power,eaten,seconds,finished,updated_at').eq('game_id',b.gameId).eq('user_id',u.id).order('updated_at',{ascending:false}).limit(10)
+    ]);
+    if(rank.error)throw rank.error;if(history.error)throw history.error;respond(true,{leaderboard:rank.data||[],history:history.data||[]});return;
+   }
+   return;
+  }
   if(m.action==='netOpen'){const code=p?.code??null;if(code!==null&&(typeof code!=='string'||!/^[0-9A-F]{12}$/.test(code)))throw Error('Nieprawidłowy kod');try{respond(true,await tankNetOpen(b,code))}catch(err){console.warn('Tank room:',err?.message);respond(false,null,'Nie można utworzyć lub dołączyć do pokoju. Sprawdź kod, konto i połączenie.')}return}
   if(m.action==='netClose'){tankNetDispose(b,true);respond(true,{closed:true});return}
   if(m.action==='guestResult'){if(b.net?.role!=='guest'||!p||!tankRun(p.runId)||!tankInt(p.score,0,3600000)||!tankInt(p.wave,1,100000)||!tankInt(p.maxLevel,1,100000)||!tankInt(p.seconds,0,100000000)||typeof p.finished!=='boolean')throw Error('Invalid guest result');const {data,error}=await db.rpc('jkt_tank_guest_result',{p_game_id:b.gameId,p_room_id:b.net.id,p_run_id:p.runId,p_player_name:tankName(u),p_score:p.score,p_wave:p.wave,p_max_level:p.maxLevel,p_seconds:p.seconds,p_finished:p.finished});if(error)throw error;respond(true,data);return}
@@ -157,7 +182,7 @@ async function handleTankMessage(e){
 
 function cleanupPlayer(){++playerRequest;playerHtml=null;tankNetDispose(tankBridge,true);tankBridge=null;$('player').hidden=true;$('player').removeAttribute('src');$('playerStatus').textContent='';}
 window.addEventListener('message',e=>{if(e.source!==$('player').contentWindow||!$('playerDialog').open)return;if(e.data?.type==='jkt-tank-bridge-send'){tankNetSend(e);return}if(e.data?.type==='jkt-tank-bridge'){void handleTankMessage(e);return}if(e.data?.type!=='jkt-player-ready'||!playerHtml)return;e.source.postMessage({type:'jkt-game',html:playerHtml,tankKey:tankBridge?.key||null},'*');playerHtml=null;});
-async function play(x){cleanupPlayer();const req=playerRequest;$('playerTitle').textContent=title(x);$('playerStatus').textContent=t('loading');$('playerDialog').showModal();try{let html;if(x.remote){if(!db)throw Error('Not connected');const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;html=await data.text();}else{const response=await fetch(x.path);if(!response.ok)throw Error('File not found');html=await response.text();}if(req!==playerRequest)return;const allowTank=x.remote&&x.kind==='html'&&await tankBuildMatches(html);if(req!==playerRequest)return;if(allowTank)tankBridge={gameId:x.id,key:crypto.randomUUID(),userId:user?.id||null,pending:0,onlineBuild:allowTank===TANK_ONLINE_SHA256,net:null};playerHtml=html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';}catch(e){if(req===playerRequest)$('playerStatus').textContent=t('operationError');console.error(e.message);}}
+async function play(x){cleanupPlayer();const req=playerRequest;$('playerTitle').textContent=title(x);$('playerStatus').textContent=t('loading');$('playerDialog').showModal();try{let html;if(x.remote){if(!db)throw Error('Not connected');const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;html=await data.text();}else{const response=await fetch(x.path);if(!response.ok)throw Error('File not found');html=await response.text();}if(req!==playerRequest)return;const allowTank=x.remote&&x.kind==='html'&&await tankBuildMatches(html);if(req!==playerRequest)return;if(allowTank&&(allowTank!==OCEAN_BUILD_SHA256||x.id===OCEAN_GAME_ID))tankBridge={gameId:x.id,key:crypto.randomUUID(),userId:user?.id||null,pending:0,onlineBuild:allowTank===TANK_ONLINE_SHA256,oceanBuild:allowTank===OCEAN_BUILD_SHA256,net:null};playerHtml=html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';}catch(e){if(req===playerRequest)$('playerStatus').textContent=t('operationError');console.error(e.message);}}
 function downloadFile(url,name){const a=element('a');a.href=url;a.download=name;a.rel='noopener';document.body.append(a);a.click();a.remove();}
 async function download(x){try{toast(t('downloadStart'));if(!x.remote){downloadFile(x.path,x.file_name||x.path.split('/').pop());return;}const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;const url=URL.createObjectURL(data);downloadFile(url,x.file_name||'jkt-file');setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){fail(e);}}
 // Account management uses only the guarded RPCs; no service key lives in the browser.
