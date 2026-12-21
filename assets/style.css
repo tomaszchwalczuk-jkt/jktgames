@@ -46,8 +46,10 @@
 .card-visual[data-art=forest]::before{inset:18% -3% 0;transform:none;z-index:-1;background:linear-gradient(180deg,#1d3738,#081b16);clip-path:polygon(0 100%,0 50%,3% 50%,1% 50%,8% 2%,15% 50%,12% 50%,19% 73%,16% 73%,22% 93%,26% 80%,23% 80%,32% 28%,40% 80%,36% 80%,41% 100%,55% 100%,58% 80%,55% 80%,63% 24%,71% 80%,68% 80%,72% 95%,76% 75%,73% 75%,85% 4%,96% 75%,92% 75%,100% 100%)}
 .card-visual[data-art=forest] .art-symbol{filter:drop-shadow(0 0 16px #f7b75572);color:#e3e1b4}.card-visual[data-art=forest] .art-symbol small{color:#fde68a;text-shadow:0 2px 6px #000}
 
-/* Original animated JKT Games logo, integrated into the full-width city scene. */
-.hero-logo-media{position:absolute;display:block;left:50%;top:50%;width:min(820px,150%);transform:translate(-50%,-50%);pointer-events:none}
-.hero-logo-image{display:block;width:100%;height:auto;mask-image:linear-gradient(90deg,transparent 0%,#000 17%,#000 83%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 8%,#000 92%,transparent 100%);mask-composite:intersect}
-@media(max-width:900px){.hero-logo-media{width:min(690px,160%)}}
-@media(max-width:680px){.hero-logo-media{width:min(535px,150%)}}
+/* Transparent animated logo, framed by the original neon portal. */
+.hero-art .planet{top:47%;opacity:.75}
+.hero-art .hero-logo-frame{width:min(292px,60%);height:auto;aspect-ratio:1;top:47%;transform:translate(-50%,-50%) rotate(45deg);background:#0b1528b5;animation:none;z-index:3}
+.hero-logo-media{position:absolute;display:block;left:50%;top:47%;width:min(590px,132%);transform:translate(-50%,-56.1%);pointer-events:none;z-index:4}
+.hero-logo-image{display:block;width:100%;height:auto}
+@media(max-width:900px){.hero-art .hero-logo-frame{width:min(244px,60%)}.hero-logo-media{width:min(510px,132%)}}
+@media(max-width:680px){.hero-art .hero-logo-frame{width:min(215px,57%)}.hero-logo-media{width:min(440px,125%)}}
