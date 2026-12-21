@@ -59,3 +59,13 @@ values ('TU-WSTAW-PRAWDZIWY-UUID-UZYTKOWNIKA', 'admin');
 - Ranking opiera się na danych przesłanych przez grę HTML i nie stanowi mechanizmu anty-cheat.
 
 - Zatwierdzono wersje Stalowej Twierdzy 1.2 i 2.0 (odświeżona grafika i osadzona muzyka MP3). Obie korzystają z tego samego formatu zapisów i rankingu przy zachowaniu identyfikatora pozycji.
+
+## 5. Stalowa Twierdza 2.1: kooperacja online
+
+- Jednorazowo zastosuj `setup/stalowa-twierdza-online.sql` po bazowej migracji zapisu (w projekcie JKT Games została zastosowana). Nie zmienia istniejących zapisów.
+- Wgraj najnowszy plik HTML przez **Edycja → Nowa wersja pliku**. Zachowuje to identyfikator gry. Odśwież portal na obu urządzeniach i zaloguj się na dwa różne konta Google.
+- W grze wybierz Kooperacja online: gospodarz tworzy prywatny pokój, przekazuje 12-znakowy kod, gość dołącza, a gospodarz rozpoczyna. Pokoje są przypisane do pozycji katalogu i wygasają po maksymalnie sześciu godzinach.
+- Gospodarz symuluje grę; gość przesyła sterowanie przez Supabase Realtime. Obie strony używają WASD lub strzałek, spacji lub Enter i Q/E/R. Kanały prywatne mają kierunkową autoryzację, bez przekazywania tokenu sesji do iframe.
+- Gospodarz zapisuje wspólny postęp w slocie kooperacji. Gość ma własny wynik na swoim koncie, bez nadpisywania prywatnego zapisu. Gospodarz może wznowić zapis online, tworząc nowy pokój. Po utracie połączenia gra automatycznie czeka na ponowne dołączenie tego samego uczestnika. Zamknięcie pokoju przez gospodarza wymaga ponownego utworzenia pokoju.
+- Portal nadal zatwierdza stare wersje do zapisu/rankingu; wyłącznie zatwierdzona wersja 2.1 uzyskuje most kooperacji online.
+- Realtime wykorzystuje WebSocket (WSS); połączenie internetowe i dostęp do usługi są wymagane. Obecny ranking jest kliencki i nie zapewnia ochrony turniejowej przed oszustwami.

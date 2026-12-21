@@ -7,12 +7,14 @@ window.addEventListener('message',e=>{
    if(src)URL.revokeObjectURL(src);tankKey=typeof m.tankKey==='string'?m.tankKey:null;
    src=URL.createObjectURL(new Blob([m.html],{type:'text/html;charset=utf-8'}));frame.src=src;return
   }
+  if(tankKey&&m?.type==='jkt-tank-bridge-event'&&m.key===tankKey){frame.contentWindow.postMessage({type:'jkt-tank-event',event:m.event,payload:m.payload},'*');return}
   if(tankKey&&m?.type==='jkt-tank-bridge-response'&&m.key===tankKey&&typeof m.id==='string'){
    frame.contentWindow.postMessage({type:'jkt-tank-response',id:m.id,ok:m.ok,data:m.data,error:m.error},'*');
   }
   return
  }
- if(e.source!==frame.contentWindow||m?.type!=='jkt-tank-request'||typeof m.id!=='string'||m.id.length>96||!['context','checkpoint','ranking'].includes(m.action))return;
+ if(e.source===frame.contentWindow&&tankKey&&m?.type==='jkt-tank-send'){parent.postMessage({type:'jkt-tank-bridge-send',key:tankKey,payload:m.payload},'*');return}
+ if(e.source!==frame.contentWindow||m?.type!=='jkt-tank-request'||typeof m.id!=='string'||m.id.length>96||!['context','checkpoint','ranking','netOpen','netClose','guestResult'].includes(m.action))return;
  if(!tankKey){
   frame.contentWindow.postMessage({type:'jkt-tank-response',id:m.id,ok:m.action==='context',data:{available:false,reason:'Ta wersja gry nie jest połączona z zapisem JKT Games. Wgraj aktualny plik przez panel.'},error:'Zapis nie jest dostępny.'},'*');return
  }
