@@ -56,10 +56,10 @@ async function initBackend(){if(!backendReady)return;try{await new Promise((reso
 async function signOut(){if(!db)return;const {error}=await db.auth.signOut();if(error)fail(error);}
 // The isolated player cannot access network/storage or the portal's login token.
 // Only the exact reviewed Stalowa Twierdza build receives the narrow message bridge.
-const TANK_BUILD_SHA256='ab3079b0da922e6b7d5cdf33bef17ed5d224336de9c4b71c8189e865de2245aa';
+const TANK_BUILD_SHA256=new Set(['ab3079b0da922e6b7d5cdf33bef17ed5d224336de9c4b71c8189e865de2245aa','d09381c078a1af6e86eb858bb186e378a46e2aa5f77d1dbff227f1cc8531f341']);
 let tankBridge=null;
 async function tankBuildMatches(html){
- try{const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(html));return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')===TANK_BUILD_SHA256}catch{return false}
+ try{const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(html));return TANK_BUILD_SHA256.has(Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join(''))}catch{return false}
 }
 function tankName(u){
  const m=u.user_metadata||{},first=String(m.given_name||m.full_name||m.name||'').trim().split(/\s+/)[0].replace(/[\x00-\x1f\x7f]/g,'').slice(0,27);
