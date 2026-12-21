@@ -69,3 +69,12 @@ values ('TU-WSTAW-PRAWDZIWY-UUID-UZYTKOWNIKA', 'admin');
 - Gospodarz zapisuje wspólny postęp w slocie kooperacji. Gość ma własny wynik na swoim koncie, bez nadpisywania prywatnego zapisu. Gospodarz może wznowić zapis online, tworząc nowy pokój. Po utracie połączenia gra automatycznie czeka na ponowne dołączenie tego samego uczestnika. Zamknięcie pokoju przez gospodarza wymaga ponownego utworzenia pokoju.
 - Portal nadal zatwierdza stare wersje do zapisu/rankingu; wyłącznie zatwierdzona wersja 2.1 uzyskuje most kooperacji online.
 - Realtime wykorzystuje WebSocket (WSS); połączenie internetowe i dostęp do usługi są wymagane. Obecny ranking jest kliencki i nie zapewnia ochrony turniejowej przed oszustwami.
+
+
+## 6. Głębia Oceanu 2: zryw, zapis i ranking
+
+- Migracja `setup/glebia-oceanu.sql` tworzy dedykowane tabele zapisów i wyników, z RLS. W projekcie JKT Games została zastosowana.
+- W panelu administratora wybierz istniejącą kartę **Głębia Oceanu → Edycja → Nowa wersja pliku** i wgraj dostarczony `Glebia_Oceanu_2.html`. Nie usuwaj istniejącej pozycji, ponieważ identyfikator gry wiąże ją z zapisami.
+- Spacja lub przycisk Zryw: prędkość ×1,8 przez 1,5 s, ponowna aktywacja po 3 s od rozpoczęcia. Na dotyku dostępny jest przycisk.
+- Zalogowany gracz ma jeden prywatny zapis. Automatyczny checkpoint co 20 sekund gry, przy pauzie i ręcznie; wynik zapisywany także po zakończeniu. W menu jest Kontynuuj, a ranking pokazuje 50 najlepszych kont i 10 ostatnich rund zalogowanego gracza.
+- Zapis i ranking działają przez dotychczasową izolowaną ramkę z nową, odrębną obsługą dla zatwierdzonego skrótu SHA-256 i identyfikatora istniejącej pozycji. Gra nie otrzymuje JWT ani klucza. Plik samodzielny obsługuje lokalny zapis, bez rankingu w chmurze. Ranking rodzinny jest kliencki i nie zapewnia zabezpieczeń anty-cheat.
