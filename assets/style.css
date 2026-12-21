@@ -79,3 +79,44 @@
 .access-save{min-width:70px}
 @media(max-width:980px){.nav:has(.nav-access:not([hidden])){flex-wrap:wrap;height:auto;min-height:76px;padding:9px 0;gap:8px 14px}.nav-access{order:4;margin-left:auto}}
 @media(max-width:680px){.nav:has(.nav-access:not([hidden])){min-height:66px;gap:6px 8px}.nav-access{flex:1 1 100%;text-align:center}.access-row{flex-direction:column;align-items:stretch;gap:12px}.access-controls{width:100%}.access-select{flex:1;max-width:none;min-width:0}.access-self{max-width:none}.access-toolbar{align-items:flex-start;gap:10px}.access-toolbar .dialog-copy{font-size:13px}}
+
+/* Homepage: compact score carousel, aligned with the catalog statistics. */
+.home-leaderboard{margin-top:16px;border:1px solid #2a4057;border-radius:12px;background:linear-gradient(112deg,#121c30,#0c1425 66%,#11192e);box-shadow:0 12px 32px #0003;padding:11px 17px 14px;overflow:hidden}
+.leaderboard-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px;min-height:31px}
+.leaderboard-head h2{display:flex;align-items:center;gap:9px;margin:0;font-size:15px;font-weight:800;letter-spacing:.3px;color:var(--cyan);line-height:1.2}
+.leaderboard-trophy{font-size:20px;line-height:1;filter:drop-shadow(0 0 7px #ffcf6e44)}
+.leaderboard-controls{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.leaderboard-ctrl{width:32px;height:30px;display:grid;place-items:center;border:1px solid #38516b;background:#121e32;color:#bceeea;border-radius:7px;line-height:1;font-size:25px;padding:0;transition:border-color .15s,background .15s}
+.leaderboard-ctrl:hover{border-color:var(--cyan);background:#173345;color:var(--cyan)}
+.leader-toggle{font-size:13px;width:33px;margin-left:4px}
+.leaderboard-counter{min-width:37px;text-align:center;color:#a6b8cf;font-size:11px;font-variant-numeric:tabular-nums}
+.leaderboard-viewport{display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden;isolation:isolate}
+.leaderboard-slide{grid-area:1/1;display:grid;grid-template-columns:minmax(145px,.8fr) repeat(3,minmax(0,1fr));align-items:stretch;gap:9px;min-width:0}
+.leaderboard-game{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:4px 10px 4px 1px}
+.leaderboard-game small{color:#8eacc2;font-weight:750;font-size:10px;letter-spacing:1.5px}
+.leaderboard-game h3{margin:2px 0 0;font-size:16px;line-height:1.25;color:#eff8ff;overflow-wrap:anywhere}
+.leaderboard-score{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);align-content:center;align-items:center;gap:2px 9px;border:1px solid #30445d;border-radius:9px;background:#0b1528b8;padding:8px 10px;min-width:0;min-height:63px}
+.leaderboard-score.is-me{border-color:#4acabd65;background:linear-gradient(110deg,#13313d88,#0c1628)}
+.leaderboard-medal{grid-row:1/3;align-self:center;display:grid;place-items:center;width:29px;height:29px;flex:none;border:1px solid currentColor;border-radius:50%;font-weight:900;font-size:13px;color:#bfccdb;background:#b8c2df15}
+.leaderboard-score.first .leaderboard-medal{color:#ffdc81;background:#bc861a24;box-shadow:0 0 13px #dca53927}
+.leaderboard-score.second .leaderboard-medal{color:#d7e1ef;background:#b0c1df1b}
+.leaderboard-score.third .leaderboard-medal{color:#dca587;background:#aa6a4928}
+.leaderboard-player{font-size:12px;font-weight:700;color:#e3edf8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
+.leaderboard-points{font-size:20px;font-variant-numeric:tabular-nums;color:var(--cyan);font-weight:850;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leaderboard-points small{font-size:10px;font-weight:650;color:#a2bac9}
+.leaderboard-score.empty-slot{border-style:dashed;opacity:.67}
+.leaderboard-score.empty-slot .leaderboard-player{font-weight:500;color:#9daec0}
+.leaderboard-score.empty-slot .leaderboard-points{color:#94a9bf}
+.leaderboard-message{grid-area:1/1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;min-height:52px;color:#a9bdd1;font-size:13px;padding:3px 1px}
+.leaderboard-slide.enter-right{animation:leader-enter-right .46s cubic-bezier(.2,.8,.2,1) both}
+.leaderboard-slide.exit-right{animation:leader-exit-right .46s cubic-bezier(.2,.8,.2,1) both;pointer-events:none}
+.leaderboard-slide.enter-left{animation:leader-enter-left .46s cubic-bezier(.2,.8,.2,1) both}
+.leaderboard-slide.exit-left{animation:leader-exit-left .46s cubic-bezier(.2,.8,.2,1) both;pointer-events:none}
+@keyframes leader-enter-right{from{transform:translateX(-104%);opacity:.2}to{transform:translateX(0);opacity:1}}
+@keyframes leader-exit-right{from{transform:translateX(0);opacity:1}to{transform:translateX(104%);opacity:.15}}
+@keyframes leader-enter-left{from{transform:translateX(104%);opacity:.2}to{transform:translateX(0);opacity:1}}
+@keyframes leader-exit-left{from{transform:translateX(0);opacity:1}to{transform:translateX(-104%);opacity:.15}}
+.home-leaderboard+.library{padding-top:43px}
+@media(max-width:850px){.leaderboard-slide{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.leaderboard-game{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:10px;padding:0 0 2px}.leaderboard-game h3{font-size:15px}.leaderboard-score{padding:7px 8px;gap:1px 6px}.leaderboard-points{font-size:17px}}
+@media(max-width:540px){.home-leaderboard{padding:10px 11px 12px}.leaderboard-head{gap:4px}.leaderboard-head h2{font-size:13px;gap:6px}.leaderboard-trophy{font-size:16px}.leaderboard-controls{gap:4px}.leaderboard-counter{min-width:29px}.leaderboard-ctrl{width:28px;height:28px}.leader-toggle{width:28px;margin-left:0}.leaderboard-slide{grid-template-columns:minmax(0,1fr);gap:5px}.leaderboard-game{grid-column:auto}.leaderboard-score{grid-template-columns:29px minmax(0,1fr) auto;grid-template-rows:1fr;min-height:42px;padding:6px 8px}.leaderboard-medal{grid-row:1;width:25px;height:25px;font-size:11px}.leaderboard-player{font-size:12px}.leaderboard-points{font-size:16px}.home-leaderboard+.library{padding-top:34px}}
+@media(prefers-reduced-motion:reduce){.leaderboard-slide.enter-right,.leaderboard-slide.exit-right,.leaderboard-slide.enter-left,.leaderboard-slide.exit-left{animation:none}.leaderboard-slide.exit-right,.leaderboard-slide.exit-left{display:none}}
