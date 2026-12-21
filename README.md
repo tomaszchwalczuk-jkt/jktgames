@@ -49,3 +49,11 @@ values ('TU-WSTAW-PRAWDZIWY-UUID-UZYTKOWNIKA', 'admin');
 - APK jest pobierany, nie uruchamiany w przeglądarce. Android może wymagać zezwolenia na instalację spoza sklepu; stosuj wyłącznie własne, zaufane i podpisane pliki APK.
 - Sesja logowania przechowywana jest przez oficjalny SDK Supabase w przeglądarce. Wyloguj się na współdzielonym urządzeniu. Nie publikuj w repozytorium żadnych sekretów.
 - Supabase jest przygotowany, ale wymaga utworzenia i konfiguracji rzeczywistego projektu. Wersja demonstracyjna nie symuluje logowania i nie obiecuje ochrony bez konfiguracji.
+
+## 4. Stalowa Twierdza: zapis i ranking
+
+- W Supabase zastosuj dodatkową migrację `setup/stalowa-twierdza.sql` jednorazowo (w projekcie JKT Games jest już zastosowana).
+- W panelu administratora wgraj dostarczony plik `Stalowa_Twierdza.html` jako grę HTML. Wybierz widoczność prywatną lub publiczną. Aktualizuj następne wersje przez **Edycja → Nowa wersja pliku**, aby zachować identyfikator pozycji i jej dane. Usunięcie pozycji usuwa jej zapisy i wyniki.
+- Zalogowany gracz ma oddzielny zapis solo i kooperacji. Zapisy są prywatne dla konta; ranking jest dostępny tylko zalogowanym kontom mającym dostęp do pozycji. Ranking kooperacji należy do konta gospodarza. W rankingu jest imię i krótki identyfikator, nie adres e-mail. Postęp jest zapisywany co 20 sekund gry, przy pauzie i ręcznie; wyniki są aktualizowane przy zapisie i zakończeniu.
+- Gra nadal działa w izolowanym graczu. Portal przekazuje jedynie dozwolone operacje na danych gry, a nie token sesji, klucze ani dostęp do internetu. Most jest aktywny wyłącznie dla dokładnego zatwierdzonego pliku HTML (SHA-256 w `assets/app.js`). Przy nowej wersji gry z zapisem trzeba zaktualizować dozwolony skrót pliku i wersję cache w `index.html`.
+- Ranking opiera się na danych przesłanych przez grę HTML i nie stanowi mechanizmu anty-cheat.

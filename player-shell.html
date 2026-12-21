@@ -1,1 +1,22 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data: blob:; frame-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob:"><title>JKT Player</title><style>html,body{height:100%;margin:0;background:#080b16;overflow:hidden}iframe{width:100%;height:100%;border:0;display:block}</style></head><body><iframe title="HTML game" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen" referrerpolicy="no-referrer"></iframe><script>'use strict';let src=null;const frame=document.querySelector('iframe');window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='jkt-game'||typeof e.data.html!=='string')return;if(src)URL.revokeObjectURL(src);src=URL.createObjectURL(new Blob([e.data.html],{type:'text/html;charset=utf-8'}));frame.src=src;});window.addEventListener('pagehide',()=>{if(src)URL.revokeObjectURL(src);});parent.postMessage({type:'jkt-player-ready'},'*');</script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data: blob:; frame-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob:"><title>JKT Player</title><style>html,body{height:100%;margin:0;background:#080b16;overflow:hidden}iframe{width:100%;height:100%;border:0;display:block}</style></head><body><iframe title="HTML game" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen" referrerpolicy="no-referrer"></iframe><script>'use strict';
+let src=null,tankKey=null;const frame=document.querySelector('iframe');
+window.addEventListener('message',e=>{
+ const m=e.data;
+ if(e.source===parent){
+  if(m?.type==='jkt-game'&&typeof m.html==='string'){
+   if(src)URL.revokeObjectURL(src);tankKey=typeof m.tankKey==='string'?m.tankKey:null;
+   src=URL.createObjectURL(new Blob([m.html],{type:'text/html;charset=utf-8'}));frame.src=src;return
+  }
+  if(tankKey&&m?.type==='jkt-tank-bridge-response'&&m.key===tankKey&&typeof m.id==='string'){
+   frame.contentWindow.postMessage({type:'jkt-tank-response',id:m.id,ok:m.ok,data:m.data,error:m.error},'*');
+  }
+  return
+ }
+ if(e.source!==frame.contentWindow||m?.type!=='jkt-tank-request'||typeof m.id!=='string'||m.id.length>96||!['context','checkpoint','ranking'].includes(m.action))return;
+ if(!tankKey){
+  frame.contentWindow.postMessage({type:'jkt-tank-response',id:m.id,ok:m.action==='context',data:{available:false,reason:'Ta wersja gry nie jest połączona z zapisem JKT Games. Wgraj aktualny plik przez panel.'},error:'Zapis nie jest dostępny.'},'*');return
+ }
+ parent.postMessage({type:'jkt-tank-bridge',key:tankKey,id:m.id,action:m.action,payload:m.payload},'*');
+});
+window.addEventListener('pagehide',()=>{tankKey=null;if(src)URL.revokeObjectURL(src)});
+parent.postMessage({type:'jkt-player-ready'},'*');</script></body></html>
