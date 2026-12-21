@@ -27,7 +27,8 @@ grant select on public.jkt_members to authenticated;
 grant select on public.jkt_items to anon, authenticated;
 grant insert, update, delete on public.jkt_items to authenticated;
 create policy jkt_self_membership on public.jkt_members for select to authenticated using (user_id=(select auth.uid()));
--- Members cannot assign roles; administrator assigns them in SQL Editor.
+-- Members cannot assign roles. Bootstrap the first administrator in SQL Editor;
+-- then run setup/admin-access.sql for guarded administrator account management.
 -- Policies query only the caller's own membership; no SECURITY DEFINER functions.
 create policy jkt_catalog_public_read on public.jkt_items for select to anon using (visibility='public');
 create policy jkt_catalog_family_read on public.jkt_items for select to authenticated using (
