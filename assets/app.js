@@ -7,6 +7,118 @@ let locale='pl';try{locale=localStorage.getItem('jkt-language')==='en'?'en':'pl'
 Object.assign(lang.pl,{replaceFile:'Nowa wersja pliku (opcjonalnie, do 50 MB)',currentFile:'Aktualny plik:',keepFile:'Jeśli nie wybierzesz nowego pliku, obecna wersja pozostanie bez zmian.',replaceSelected:'Nowa wersja:',savedVersion:'Nowa wersja została zapisana.',builtinNotice:'Pierwotna wersja tej gry jest publicznie dostępna w repozytorium. Zapis przeniesie pozycję do panelu; widoczność prywatna obejmie tylko plik zapisany w Supabase.',builtinDelete:'Usunąć grę z katalogu? Pierwotny plik pozostanie publiczny w repozytorium.',editConflict:'Pozycja została zmieniona w innej sesji. Odśwież katalog i spróbuj ponownie.'});
 Object.assign(lang.en,{replaceFile:'New file version (optional, up to 50 MB)',currentFile:'Current file:',keepFile:'If no new file is selected, the current version will be kept.',replaceSelected:'New version:',savedVersion:'New version saved.',builtinNotice:'The original game is publicly available in the repository. Saving moves the entry into the admin catalog; private visibility applies only to the file stored in Supabase.',builtinDelete:'Remove this game from the catalog? Its original file will remain public in the repository.',editConflict:'This entry was changed in another session. Refresh the catalog and try again.'});
 const t=k=>lang[locale][k]??k;
+// Public homepage score carousel uses the same signed-in access rules as game rankings.
+Object.assign(lang.pl,{leaderboardTitle:'Tablica wyników',leaderboardTop:'TOP 3',leaderboardLogin:'Zaloguj się, aby zobaczyć najlepszych graczy.',leaderboardEmpty:'Nie zapisano jeszcze żadnych wyników.',leaderboardError:'Nie udało się pobrać wyników. Spróbuj ponownie.',leaderboardNoScore:'Brak wyniku',leaderboardPoints:'pkt',leaderboardPrev:'Poprzednia gra',leaderboardNext:'Następna gra',leaderboardPause:'Wstrzymaj slajdy',leaderboardResume:'Wznów slajdy',leaderboardYou:'Ty',leaderboardRetry:'Odśwież'});
+Object.assign(lang.en,{leaderboardTitle:'Leaderboard',leaderboardTop:'TOP 3',leaderboardLogin:'Sign in to see the best players.',leaderboardEmpty:'No scores have been recorded yet.',leaderboardError:'Could not load scores. Please try again.',leaderboardNoScore:'No score yet',leaderboardPoints:'pts',leaderboardPrev:'Previous game',leaderboardNext:'Next game',leaderboardPause:'Pause slides',leaderboardResume:'Resume slides',leaderboardYou:'You',leaderboardRetry:'Refresh'});
+let leaderboardRows=[],leaderboardOwner=null,leaderboardStatus='idle',leaderboardGame=null,leaderboardSeq=0,leaderboardTimer=null,leaderboardAnimating=null;
+let leaderboardAuto=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function leaderboardGames(){
+ if(!user||leaderboardOwner!==user.id||!catalogReady)return [];
+ const byGame=new Map();
+ for(const r of leaderboardRows){
+  const pos=Number(r.place),score=Number(r.score);
+  if(!Number.isInteger(pos)||pos<1||pos>3||!Number.isSafeInteger(score)||score<0)continue;
+  if(!byGame.has(r.game_id))byGame.set(r.game_id,new Map());
+  byGame.get(r.game_id).set(pos,{...r,score});
+ }
+ return items().filter(x=>x.remote&&x.kind==='html'&&byGame.has(x.id)).map(x=>({game:x,places:byGame.get(x.id)}));
+}
+function leaderboardSchedule(){
+ clearTimeout(leaderboardTimer);
+ if(!leaderboardAuto||leaderboardGames().length<2)return;
+ leaderboardTimer=setTimeout(()=>{
+  const section=$('homeLeaderboard');
+  if(!document.hidden&&!section.matches(':hover')&&!section.contains(document.activeElement)&&!$('playerDialog').open)leaderboardStep(1);
+  else leaderboardSchedule();
+ },6500);
+}
+function leaderboardMessage(message,action,handler){
+ const box=element('div','leaderboard-message');
+ box.append(element('span','',message));if(action)box.append(button(action,'button outline small',handler));
+ return box;
+}
+function leaderboardSlide(entry){
+ const slide=element('article','leaderboard-slide');
+ const game=element('div','leaderboard-game');
+ game.append(element('small','',t('leaderboardTop')),element('h3','',title(entry.game)));slide.append(game);
+ for(let pos=1;pos<=3;pos++){
+  const r=entry.places.get(pos);
+  const card=element('div','leaderboard-score '+['first','second','third'][pos-1]+(r?.is_me?' is-me':'')+(r?'':' empty-slot'));
+  const name=r?String(r.player_name||'').trim()||'—':t('leaderboardNoScore');
+  const label=element('span','leaderboard-player',name+(r?.is_me?' ('+t('leaderboardYou')+')':''));label.title=label.textContent;
+  const scoreText=r?new Intl.NumberFormat(locale==='pl'?'pl-PL':'en-US').format(r.score):'—';
+  const score=element('strong','leaderboard-points',scoreText);
+  if(r)score.append(element('small','',' '+t('leaderboardPoints')));
+  card.append(element('span','leaderboard-medal',String(pos)),label,score);
+  card.setAttribute('aria-label',pos+'. '+label.textContent+', '+scoreText+(r?' '+t('leaderboardPoints'):''));
+  slide.append(card);
+ }
+ return slide;
+}
+function renderLeaderboard(direction=0){
+ if(!$('homeLeaderboard'))return;
+ const viewport=$('leaderboardViewport'),controls=$('leaderboardControls'),games=leaderboardGames();
+ clearTimeout(leaderboardAnimating);
+ // Remove any outgoing panel before a new update or a rapid manual click.
+ for(const node of viewport.querySelectorAll('.exit-right,.exit-left'))node.remove();
+ const outgoing=viewport.querySelector('.leaderboard-slide');
+ const labels=[['leaderPrev','leaderboardPrev'],['leaderNext','leaderboardNext'],['leaderToggle',leaderboardAuto?'leaderboardPause':'leaderboardResume']];
+ for(const [id,key] of labels){$(id).setAttribute('aria-label',t(key));$(id).title=t(key)}
+ $('leaderToggle').textContent=leaderboardAuto?'Ⅱ':'▶';
+ controls.hidden=games.length<2;
+ if(!games.length){
+  leaderboardGame=null;
+  let msg;
+  if(loadFailed||leaderboardStatus==='error')msg=leaderboardMessage(t('leaderboardError'),user?t('leaderboardRetry'):null,()=>void refresh());
+  else if((backendReady&&!catalogReady)||leaderboardStatus==='loading')msg=leaderboardMessage(t('loading'));
+  else if(!user)msg=leaderboardMessage(t('leaderboardLogin'),t('login'),openAuth);
+  else msg=leaderboardMessage(t('leaderboardEmpty'));
+  viewport.replaceChildren(msg);leaderboardSchedule();return;
+ }
+ let at=games.findIndex(x=>x.game.id===leaderboardGame);
+ if(at<0)at=0;
+ leaderboardGame=games[at].game.id;
+ $('leaderCounter').textContent=(at+1)+' / '+games.length;
+ const next=leaderboardSlide(games[at]);
+ if(direction&&outgoing&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  outgoing.classList.remove('enter-right','enter-left');
+  outgoing.classList.add(direction>0?'exit-right':'exit-left');
+  outgoing.setAttribute('aria-hidden','true');
+  next.classList.add(direction>0?'enter-right':'enter-left');
+  viewport.replaceChildren(outgoing,next);
+  leaderboardAnimating=setTimeout(()=>{outgoing.remove();next.classList.remove('enter-right','enter-left')},500);
+ }else viewport.replaceChildren(next);
+ leaderboardSchedule();
+}
+function leaderboardStep(direction){
+ const games=leaderboardGames();if(games.length<2)return;
+ let index=games.findIndex(x=>x.game.id===leaderboardGame);
+ if(index<0)index=0;
+ leaderboardGame=games[(index+direction+games.length)%games.length].game.id;renderLeaderboard(direction);
+}
+function resetLeaderboard(){
+ ++leaderboardSeq;leaderboardRows=[];leaderboardOwner=null;leaderboardStatus='idle';leaderboardGame=null;
+ renderLeaderboard();
+}
+async function loadLeaderboard(){
+ if(!$('homeLeaderboard'))return;
+ const owner=user?.id;
+ if(!db||!owner||!catalogReady){resetLeaderboard();return}
+ const seq=++leaderboardSeq;
+ if(leaderboardOwner!==owner){leaderboardOwner=owner;leaderboardRows=[];leaderboardGame=null;leaderboardStatus='loading'}
+ else if(!leaderboardRows.length)leaderboardStatus='loading';
+ // Update accessible catalog immediately even when a score request is pending.
+ renderLeaderboard();
+ try{
+  const {data,error}=await db.rpc('jkt_home_leaderboard');if(error)throw error;
+  if(seq!==leaderboardSeq||user?.id!==owner||!catalogReady)return;
+  leaderboardRows=Array.isArray(data)?data:[];leaderboardStatus='ready';renderLeaderboard();
+ }catch(err){
+  if(seq!==leaderboardSeq||user?.id!==owner)return;
+  console.error('Leaderboard:',err?.message);leaderboardRows=[];leaderboardStatus='error';renderLeaderboard();
+ }
+}
+
 const config=window.JKT_CONFIG||{};const backendReady=typeof config.supabaseUrl==='string'&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.supabaseUrl)&&typeof config.supabasePublishableKey==='string'&&config.supabasePublishableKey.length>20;
 const signInReady=backendReady&&config.authEnabled===true;
 let db=null,role=null,user=null,remote=[],filter='all',busy=false,editing=null,loadFailed=false,renderVersion=0,playerRequest=0,playerHtml=null,toastId=0;
@@ -35,7 +147,7 @@ function element(name,cls,str){const el=document.createElement(name);if(cls)el.c
 function button(str,cls,fn){const b=element('button',cls,str);b.type='button';b.addEventListener('click',fn);return b;}
 function toast(str){clearTimeout(toastId);$('toast').textContent=str;$('toast').hidden=false;toastId=setTimeout(()=>$('toast').hidden=true,4200);}
 function fail(err){console.error('JKT:',err?.message||err);toast(t('operationError'));}
-function setLanguage(l){locale=l;try{localStorage.setItem('jkt-language',l);}catch{}document.documentElement.lang=l;document.title=l==='pl'?'JKT Games — Gry & projekty':'JKT Games — Games & projects';document.querySelectorAll('[data-i18n]').forEach(x=>x.textContent=t(x.dataset.i18n));document.querySelectorAll('[data-i18n-html]').forEach(x=>x.innerHTML=t(x.dataset.i18nHtml));document.querySelectorAll('[data-close]').forEach(x=>x.setAttribute('aria-label',t('close')));for(const l of ['pl','en']){$(l).classList.toggle('selected',l===locale);$(l).setAttribute('aria-pressed',String(l===locale));}$('search').placeholder=t('search');$('search').setAttribute('aria-label',t('search'));syncUploadType();updateUI();render();if($('accessDialog').open)renderAccessList();}
+function setLanguage(l){locale=l;try{localStorage.setItem('jkt-language',l);}catch{}document.documentElement.lang=l;document.title=l==='pl'?'JKT Games — Gry & projekty':'JKT Games — Games & projects';document.querySelectorAll('[data-i18n]').forEach(x=>x.textContent=t(x.dataset.i18n));document.querySelectorAll('[data-i18n-html]').forEach(x=>x.innerHTML=t(x.dataset.i18nHtml));document.querySelectorAll('[data-close]').forEach(x=>x.setAttribute('aria-label',t('close')));for(const l of ['pl','en']){$(l).classList.toggle('selected',l===locale);$(l).setAttribute('aria-pressed',String(l===locale));}$('search').placeholder=t('search');$('search').setAttribute('aria-label',t('search'));syncUploadType();updateUI();render();renderLeaderboard();if($('accessDialog').open)renderAccessList();}
 function updateUI(){const authText=$('authButton').querySelector('[data-i18n]');authText.textContent=t(user?'logout':'login');authText.dataset.i18n=user?'logout':'login';$('adminButton').hidden=!admin();$('manageAccessButton').hidden=!admin();if(!admin())clearAccessPanel();$('familyButton').textContent=t(member()?'privateBrowse':'familyEnter');$('familyStatus').textContent=member()?t(admin()?'adminWelcome':'welcome'):user?t('pending'):(!signInReady?t(backendReady?'authPending':'backendOff'):'');$('catalogStatus').textContent=loadFailed?t('loadError'):'';$('catalogStatus').hidden=!loadFailed;$('authMessage').textContent=t(signInReady?'signinInfo':backendReady?'authPending':'backendOff');$('googleLogin').hidden=!signInReady||!(config.authProviders||[]).includes('google');$('githubLogin').hidden=!signInReady||!(config.authProviders||[]).includes('github');}
 function setFilter(f){filter=f;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x.dataset.filter===f);x.setAttribute('aria-pressed',String(x.dataset.filter===f));});render();}
 let covers=[];function revokeCovers(){for(const url of covers)URL.revokeObjectURL(url);covers=[];}
@@ -51,8 +163,8 @@ async function loadCatalog(){
   if(markers.error)throw markers.error;
   return {rows:data||[],markers:new Set((markers.data||[]).map(x=>x.item_id))};
 }
-let refreshSeq=0;async function refresh(){const seq=++refreshSeq;try{const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;const currentUser=sessionData.session?.user||null;let currentRole=null;if(currentUser){const {data,error}=await db.from('jkt_members').select('role').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;currentRole=data?.role||null;}if(seq!==refreshSeq)return;const catalog=await loadCatalog();if(seq!==refreshSeq)return;user=currentUser;role=currentRole;remote=catalog.rows;retiredBuiltins=catalog.markers;catalogReady=true;loadFailed=false;}catch(e){if(seq!==refreshSeq)return;console.error('Catalog:',e.message);loadFailed=true;catalogReady=false;remote=[];role=null;}updateUI();render();}
-async function initBackend(){if(!backendReady)return;try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1';s.onload=resolve;s.onerror=()=>reject(new Error('Supabase SDK unavailable'));document.head.append(s);});if(!window.supabase?.createClient)throw Error('SDK unavailable');db=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'jkt-auth-v1'}});db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){++refreshSeq;user=null;role=null;remote=remote.filter(x=>x.visibility==='public');if($('playerDialog').open)$('playerDialog').close();if($('adminDialog').open)$('adminDialog').close();editing=null;updateUI();render();}setTimeout(refresh,0);});await refresh();}catch(e){loadFailed=true;updateUI();render();console.error(e.message);}}
+let refreshSeq=0;async function refresh(){const seq=++refreshSeq;try{const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;const currentUser=sessionData.session?.user||null;let currentRole=null;if(currentUser){const {data,error}=await db.from('jkt_members').select('role').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;currentRole=data?.role||null;}if(seq!==refreshSeq)return;const catalog=await loadCatalog();if(seq!==refreshSeq)return;user=currentUser;role=currentRole;remote=catalog.rows;retiredBuiltins=catalog.markers;catalogReady=true;loadFailed=false;}catch(e){if(seq!==refreshSeq)return;console.error('Catalog:',e.message);loadFailed=true;catalogReady=false;remote=[];role=null;}updateUI();render();void loadLeaderboard();}
+async function initBackend(){if(!backendReady)return;try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1';s.onload=resolve;s.onerror=()=>reject(new Error('Supabase SDK unavailable'));document.head.append(s);});if(!window.supabase?.createClient)throw Error('SDK unavailable');db=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'jkt-auth-v1'}});db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){++refreshSeq;user=null;role=null;remote=remote.filter(x=>x.visibility==='public');if($('playerDialog').open)$('playerDialog').close();if($('adminDialog').open)$('adminDialog').close();editing=null;resetLeaderboard();updateUI();render();}setTimeout(refresh,0);});await refresh();}catch(e){loadFailed=true;updateUI();render();renderLeaderboard();console.error(e.message);}}
 async function signOut(){if(!db)return;const {error}=await db.auth.signOut();if(error)fail(error);}
 // The isolated player cannot access network/storage or the portal's login token.
 // Only the exact reviewed Stalowa Twierdza build receives the narrow message bridge.
@@ -419,4 +531,4 @@ async function deleteItem(){
     $('adminDialog').close();toast(t('deleted'));await refresh();
   }catch(err){fail(err);}finally{busy=false;$('saveItem').disabled=false;$('deleteItem').disabled=false;}
 }
-$('year').textContent=new Date().getFullYear();$('pl').onclick=()=>setLanguage('pl');$('en').onclick=()=>setLanguage('en');$('authButton').onclick=()=>user?signOut():openAuth();$('familyButton').onclick=openAuth;$('googleLogin').onclick=()=>signin('google');$('githubLogin').onclick=()=>signin('github');$('search').oninput=render;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));$('adminButton').onclick=()=>openAdmin();$('manageAccessButton').onclick=openAccess;$('refreshAccounts').onclick=loadAccessAccounts;$('accessDialog').addEventListener('close',()=>{if(!$('accessDialog').open)clearAccessPanel();});$('accessDialog').addEventListener('cancel',e=>{if(accessSaving)e.preventDefault();});window.addEventListener('focus',()=>{if(db&&user&&!busy&&!accessSaving)refresh();});$('itemForm').elements.kind.addEventListener('change',()=>{syncUploadType();$('adminStatus').textContent='';});$('itemForm').elements.file.addEventListener('change',()=>{const f=$('itemForm').elements.file.files[0];$('adminStatus').textContent=f?t(editing?'replaceSelected':'selectedFile')+' '+f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'';});$('itemForm').addEventListener('submit',saveItem);$('deleteItem').onclick=deleteItem;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='adminDialog'&&busy||b.dataset.close==='accessDialog'&&accessSaving)return;$(b.dataset.close).close();});$('adminDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('playerDialog').addEventListener('close',cleanupPlayer);$('fullscreen').onclick=()=>{if(!$('player').hidden)$('player').requestFullscreen?.().catch(fail);};setLanguage(locale);initBackend();
+$('year').textContent=new Date().getFullYear();$('pl').onclick=()=>setLanguage('pl');$('en').onclick=()=>setLanguage('en');$('authButton').onclick=()=>user?signOut():openAuth();$('familyButton').onclick=openAuth;$('googleLogin').onclick=()=>signin('google');$('githubLogin').onclick=()=>signin('github');$('search').oninput=render;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));$('adminButton').onclick=()=>openAdmin();$('manageAccessButton').onclick=openAccess;$('refreshAccounts').onclick=loadAccessAccounts;$('accessDialog').addEventListener('close',()=>{if(!$('accessDialog').open)clearAccessPanel();});$('accessDialog').addEventListener('cancel',e=>{if(accessSaving)e.preventDefault();});window.addEventListener('focus',()=>{if(db&&user&&!busy&&!accessSaving)refresh();});$('itemForm').elements.kind.addEventListener('change',()=>{syncUploadType();$('adminStatus').textContent='';});$('itemForm').elements.file.addEventListener('change',()=>{const f=$('itemForm').elements.file.files[0];$('adminStatus').textContent=f?t(editing?'replaceSelected':'selectedFile')+' '+f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'';});$('itemForm').addEventListener('submit',saveItem);$('deleteItem').onclick=deleteItem;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='adminDialog'&&busy||b.dataset.close==='accessDialog'&&accessSaving)return;$(b.dataset.close).close();});$('adminDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('playerDialog').addEventListener('close',()=>{cleanupPlayer();void loadLeaderboard()});$('fullscreen').onclick=()=>{if(!$('player').hidden)$('player').requestFullscreen?.().catch(fail);};if($('homeLeaderboard')){$('leaderPrev').onclick=()=>leaderboardStep(-1);$('leaderNext').onclick=()=>leaderboardStep(1);$('leaderToggle').onclick=()=>{leaderboardAuto=!leaderboardAuto;renderLeaderboard()};$('homeLeaderboard').addEventListener('mouseleave',leaderboardSchedule);$('homeLeaderboard').addEventListener('focusout',leaderboardSchedule);setInterval(()=>{if(!document.hidden&&db&&user&&catalogReady&&!$('playerDialog').open)void loadLeaderboard()},30000);}setLanguage(locale);initBackend();
