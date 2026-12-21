@@ -4,13 +4,31 @@ const lang={
 pl:{manageAccess:'Zarządzaj dostępem',accessInfo:'Konta pojawią się po pierwszym zalogowaniu przez Google. Wybierz poziom dostępu i zapisz zmiany.',accessRefresh:'Odśwież',accessRole:'Poziom dostępu',accessAdmin:'Administrator',accessMember:'Członek rodziny',accessNone:'Brak dostępu',accessSelf:'To Twoje konto. Nie możesz zmienić własnych uprawnień.',accessLast:'Ostatnie logowanie',accessEmpty:'Nie ma jeszcze zarejestrowanych kont.',accessSaved:'Zapisano zmianę uprawnień.',accessError:'Nie udało się pobrać lub zapisać uprawnień. Odśwież i spróbuj ponownie.',accessDenied:'Nie masz już uprawnień administratora.',accessConfirm:'Zmienić poziom dostępu dla',accessAdminConfirm:'Administrator będzie mógł zarządzać grami i dostępem pozostałych kont.',accessRevokeConfirm:'Konto utraci dostęp do prywatnych gier. Nie spowoduje to usunięcia konta Google.',skip:'Przejdź do biblioteki',home:'Start',library:'Biblioteka',family:'Strefa rodzinna',login:'Zaloguj',logout:'Wyloguj',studio:'NIEZALEŻNE STUDIO RODZINNE',heroTitle:'<span class="hero-line">Pomysły.<span class="glitch-copy" data-text="Pomysły." aria-hidden="true"></span></span><span class="hero-line hero-accent">Gry.<span class="glitch-copy" data-text="Gry." aria-hidden="true"></span></span><span class="hero-line">Przygody.<span class="glitch-copy" data-text="Przygody." aria-hidden="true"></span></span>',heroText:'Tworzymy gry i projekty razem, od pierwszej linijki kodu po ostatni poziom. Odkrywaj nasz cyfrowy świat.',explore:'Odkryj gry ↗',familyLink:'Strefa rodzinna →',browser:'Gry przeglądarkowe',projects:'Projekty',project:'Projekt',available:'Dostępne pozycje',htmlGames:'Gry HTML',ourLibrary:'NASZ KATALOG',libraryTitle:'Gry i projekty',libraryDesc:'Wybierz platformę i rozpocznij przygodę.',addItem:'Dodaj pozycję',all:'Wszystko',private:'Prywatne',public:'Publiczne',familyBadge:'STREFA PRYWATNA',familyTitle:'Tylko dla naszych.',familyText:'Prywatne gry, wczesne wersje i rodzinne eksperymenty. Dostęp wyłącznie dla zatwierdzonych kont.',familyEnter:'Wejdź do strefy rodzinnej →',footer:'Stworzone z pasją, razem.',authTitle:'Zaloguj się',fullscreen:'Pełny ekran',titlePl:'Tytuł (PL)',titleEn:'Tytuł (EN)',descPl:'Opis (PL)',descEn:'Opis (EN)',author:'Autor (opcjonalnie)',type:'Typ',visibility:'Widoczność',cover:'Okładka (opcjonalnie)',file:'Plik (do 50 MB)',fileHint:'HTML musi być samodzielnym plikiem z osadzonym kodem i zasobami.',apkHint:'Wybierz pakiet Android APK (do 50 MB). Sprawdzimy jego zawartość i dopiszemy .apk, jeśli brakuje rozszerzenia.',projectHint:'Wybierz obsługiwany plik projektu (ZIP, PDF, TXT, HTML, obraz lub MP4).',badApk:'Wybrany plik nie wygląda na prawidłowy pakiet Android APK. Sprawdź, czy to gotowy plik instalacyjny.',emptyFile:'Wybrany plik jest pusty.',selectedFile:'Wybrany plik:',save:'Zapisz',delete:'Usuń pozycję',search:'Szukaj w katalogu…',play:'Zagraj ↗',download:'Pobierz ↓',edit:'Edytuj',noResults:'Brak wyników',emptyHint:'Zmień filtr lub wróć do całego katalogu.',privateEmpty:'Brak prywatnych pozycji',privateEmptyHint:'Tutaj pojawią się rodzinne gry i projekty.',pleaseLogin:'Zaloguj się do strefy rodzinnej',privateHint:'Prywatne pozycje są widoczne wyłącznie po zatwierdzeniu konta.',authPending:'Logowanie rodzinne jest w trakcie konfiguracji. Katalog publiczny działa niezależnie.',backendOff:'Strefa prywatna nie jest jeszcze połączona z usługą logowania. Katalog publiczny działa niezależnie.',signinInfo:'Zaloguj się kontem Google lub inną włączoną metodą. Dostęp przyznaje administrator rodziny.',pending:'Twoje konto nie ma jeszcze dostępu. Poproś administratora o zatwierdzenie.',welcome:'Masz dostęp do strefy rodzinnej.',adminWelcome:'Masz dostęp administratora. Możesz dodawać i edytować pozycje.',privateBrowse:'Pokaż prywatne gry →',demo:'DEMO',loading:'Ładowanie…',saved:'Zapisano pozycję.',deleted:'Usunięto pozycję.',deleteConfirm:'Czy na pewno usunąć tę pozycję i jej pliki?',editItem:'Edytuj pozycję',requiredFile:'Wybierz plik.',badFile:'Wybierz plik o właściwym rozszerzeniu.',badSize:'Plik przekracza 50 MB.',badCover:'Okładka powinna być JPG/JFIF, PNG lub WebP i mieć maks. 5 MB.',loadError:'Nie udało się połączyć z katalogiem online. Spróbuj ponownie później.',operationError:'Nie udało się wykonać operacji.',htmlSupported:'HTML • Przeglądarka',apkSupported:'APK • Android',projectSupported:'Projekt • Plik',downloadStart:'Pobieranie pliku…',close:'Zamknij',demoOnly:'Podgląd demonstracyjny',noAuth:'Brak uprawnień.'},
 en:{manageAccess:'Manage access',accessInfo:'Accounts appear after their first Google sign-in. Choose an access level and save your changes.',accessRefresh:'Refresh',accessRole:'Access level',accessAdmin:'Administrator',accessMember:'Family member',accessNone:'No access',accessSelf:'This is your account. You cannot change your own access.',accessLast:'Last sign-in',accessEmpty:'No registered accounts yet.',accessSaved:'Access updated.',accessError:'Could not load or update access. Refresh and try again.',accessDenied:'You no longer have administrator access.',accessConfirm:'Change access level for',accessAdminConfirm:'Administrators can manage games and other accounts’ access.',accessRevokeConfirm:'This account will lose access to private games. Its Google account will not be deleted.',skip:'Skip to library',home:'Home',library:'Library',family:'Family zone',login:'Sign in',logout:'Sign out',studio:'INDEPENDENT FAMILY STUDIO',heroTitle:'<span class="hero-line">Ideas.<span class="glitch-copy" data-text="Ideas." aria-hidden="true"></span></span><span class="hero-line hero-accent">Games.<span class="glitch-copy" data-text="Games." aria-hidden="true"></span></span><span class="hero-line">Adventures.<span class="glitch-copy" data-text="Adventures." aria-hidden="true"></span></span>',heroText:'We create games and projects together, from the first line of code to the final level. Discover our digital world.',explore:'Explore games ↗',familyLink:'Family zone →',browser:'Browser games',projects:'Projects',project:'Project',available:'Available items',htmlGames:'HTML games',ourLibrary:'OUR LIBRARY',libraryTitle:'Games & projects',libraryDesc:'Choose your platform and start an adventure.',addItem:'Add item',all:'All',private:'Private',public:'Public',familyBadge:'PRIVATE ZONE',familyTitle:'Just for us.',familyText:'Private games, early builds and family experiments. Access is limited to approved accounts.',familyEnter:'Enter family zone →',footer:'Made with passion, together.',authTitle:'Sign in',fullscreen:'Full screen',titlePl:'Title (PL)',titleEn:'Title (EN)',descPl:'Description (PL)',descEn:'Description (EN)',author:'Author (optional)',type:'Type',visibility:'Visibility',cover:'Cover (optional)',file:'File (up to 50 MB)',fileHint:'HTML must be self-contained with embedded code and assets.',apkHint:'Choose an Android APK package (up to 50 MB). We check its contents and add .apk if missing.',projectHint:'Choose a supported project file (ZIP, PDF, TXT, HTML, image or MP4).',badApk:'The selected file does not look like a valid Android APK package. Please choose a built installer.',emptyFile:'The selected file is empty.',selectedFile:'Selected file:',save:'Save',delete:'Delete item',search:'Search the library…',play:'Play ↗',download:'Download ↓',edit:'Edit',noResults:'No results',emptyHint:'Change the filter or return to the full library.',privateEmpty:'No private items',privateEmptyHint:'Family games and projects will appear here.',pleaseLogin:'Sign in to the family zone',privateHint:'Private items are visible only to approved accounts.',authPending:'Family sign-in is being configured. The public library works independently.',backendOff:'The private zone is not connected to the sign-in service yet. The public library works independently.',signinInfo:'Sign in with Google or another enabled provider. Access is granted by the family administrator.',pending:'Your account has not been approved yet. Ask an administrator to grant access.',welcome:'You have access to the family zone.',adminWelcome:'You have administrator access. You can add and edit items.',privateBrowse:'Show private games →',demo:'DEMO',loading:'Loading…',saved:'Item saved.',deleted:'Item deleted.',deleteConfirm:'Permanently delete this item and its files?',editItem:'Edit item',requiredFile:'Choose a file.',badFile:'Choose a file with the correct extension.',badSize:'File exceeds 50 MB.',badCover:'Choose a JPG/JFIF, PNG or WebP cover no larger than 5 MB.',loadError:'Unable to connect to the online library. Try again later.',operationError:'This operation could not be completed.',htmlSupported:'HTML • Browser',apkSupported:'APK • Android',projectSupported:'Project • File',downloadStart:'Downloading file…',close:'Close',demoOnly:'Demo preview',noAuth:'Access denied.'}};
 let locale='pl';try{locale=localStorage.getItem('jkt-language')==='en'?'en':'pl';}catch{}
+Object.assign(lang.pl,{replaceFile:'Nowa wersja pliku (opcjonalnie, do 50 MB)',currentFile:'Aktualny plik:',keepFile:'Jeśli nie wybierzesz nowego pliku, obecna wersja pozostanie bez zmian.',replaceSelected:'Nowa wersja:',savedVersion:'Nowa wersja została zapisana.',builtinNotice:'Pierwotna wersja tej gry jest publicznie dostępna w repozytorium. Zapis przeniesie pozycję do panelu; widoczność prywatna obejmie tylko plik zapisany w Supabase.',builtinDelete:'Usunąć grę z katalogu? Pierwotny plik pozostanie publiczny w repozytorium.',editConflict:'Pozycja została zmieniona w innej sesji. Odśwież katalog i spróbuj ponownie.'});
+Object.assign(lang.en,{replaceFile:'New file version (optional, up to 50 MB)',currentFile:'Current file:',keepFile:'If no new file is selected, the current version will be kept.',replaceSelected:'New version:',savedVersion:'New version saved.',builtinNotice:'The original game is publicly available in the repository. Saving moves the entry into the admin catalog; private visibility applies only to the file stored in Supabase.',builtinDelete:'Remove this game from the catalog? Its original file will remain public in the repository.',editConflict:'This entry was changed in another session. Refresh the catalog and try again.'});
 const t=k=>lang[locale][k]??k;
 const config=window.JKT_CONFIG||{};const backendReady=typeof config.supabaseUrl==='string'&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.supabaseUrl)&&typeof config.supabasePublishableKey==='string'&&config.supabasePublishableKey.length>20;
 const signInReady=backendReady&&config.authEnabled===true;
 let db=null,role=null,user=null,remote=[],filter='all',busy=false,editing=null,loadFailed=false,renderVersion=0,playerRequest=0,playerHtml=null,toastId=0;
-const publicItems=(window.JKT_PUBLIC_CATALOG||[]).filter(x=>x.visibility==='public');const bucket='jkt-files';
+const publicItems=(window.JKT_PUBLIC_CATALOG||[]).filter(x=>x.visibility==='public');
+const builtinById=new Map(publicItems.map(x=>[x.id,x]));
+const bucket='jkt-files';
+let retiredBuiltins=new Set(), catalogReady=false;
 const member=()=>role==='member'||role==='admin';const admin=()=>role==='admin';
-const items=()=>[...remote.filter(x=>x.visibility==='public'||member()).map(x=>({...x,remote:true})),...publicItems];
+const items=()=>{
+  const existing=new Set(remote.map(x=>x.id));
+  const live=remote.filter(x=>x.visibility==='public'||member()).map(x=>{
+    const legacy=builtinById.get(x.id);
+    return {...x,remote:true,art:legacy?.art,demo:legacy?.demo};
+  });
+  const fallback=(!backendReady||catalogReady)?publicItems.filter(x=>!retiredBuiltins.has(x.id)&&!existing.has(x.id)):[];
+  return [...live,...fallback].sort((a,b)=>{
+    const byDate=Date.parse(b.created_at)-Date.parse(a.created_at);
+    if(byDate)return byDate;
+    const ai=publicItems.findIndex(x=>x.id===a.id),bi=publicItems.findIndex(x=>x.id===b.id);
+    return ai>=0&&bi>=0?ai-bi:0;
+  });
+};
 const title=x=>x[`title_${locale}`]||x.title_pl||x.title_en||'';
 const description=x=>x[`description_${locale}`]||x.description_pl||x.description_en||'';
 function element(name,cls,str){const el=document.createElement(name);if(cls)el.className=cls;if(str!==undefined)el.textContent=str;return el;}
@@ -22,11 +40,18 @@ function updateUI(){const authText=$('authButton').querySelector('[data-i18n]');
 function setFilter(f){filter=f;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x.dataset.filter===f);x.setAttribute('aria-pressed',String(x.dataset.filter===f));});render();}
 let covers=[];function revokeCovers(){for(const url of covers)URL.revokeObjectURL(url);covers=[];}
 function render(){const version=++renderVersion;revokeCovers();const all=items(),q=$('search').value.toLocaleLowerCase(locale).trim();const shown=all.filter(x=>(filter==='all'||(filter==='private'?x.visibility==='private':x.kind===filter))&&(!q||[title(x),description(x),x.author,x.kind].filter(Boolean).join(' ').toLocaleLowerCase(locale).includes(q)));for(const [id,count] of [['statAll',all.length],['statHtml',all.filter(x=>x.kind==='html').length],['statApk',all.filter(x=>x.kind==='apk').length],['statProjects',all.filter(x=>x.kind==='project').length]])$(id).textContent=String(count).padStart(2,'0');$('cards').replaceChildren();if(!shown.length){const empty=element('div','empty');const key=filter==='private'&&!member()?'pleaseLogin':filter==='private'?'privateEmpty':'noResults';empty.append(element('strong','',t(key)),element('p','',t(key==='pleaseLogin'?'privateHint':key==='privateEmpty'?'privateEmptyHint':'emptyHint')));if(key==='pleaseLogin')empty.append(button(t('login'),'button primary small',()=>openAuth()));else if(filter!=='private')empty.append(button(t('all'),'button outline small',()=>{$('search').value='';setFilter('all');}));$('cards').append(empty);return;}for(const x of shown){const card=element('article','game-card');const visual=element('div','card-visual');visual.dataset.kind=x.kind;visual.dataset.art=x.art||'';const symbol=element('div','art-symbol',x.art==='forest'?'🌲':x.kind==='html'?'◈':x.kind==='apk'?'APK':'{ }');symbol.append(element('small','',x.art==='forest'?(locale==='pl'?'LEŚNA CHATA':'FOREST CABIN'):x.demo?'NEON PULSE':x.kind.toUpperCase()));visual.append(symbol);const badges=element('div','badges');badges.append(element('span','badge',x.demo?t('demo'):x.kind.toUpperCase()),element('span',`badge ${x.visibility}`,t(x.visibility)));visual.append(badges);if(x.remote&&x.cover_path&&db){db.storage.from(bucket).download(x.cover_path).then(({data,error})=>{if(error||version!==renderVersion||!data)return;const url=URL.createObjectURL(data);covers.push(url);const img=element('img','cover-image');img.src=url;img.alt='';visual.prepend(img);symbol.hidden=true;}).catch(()=>{});}else if(x.cover){const img=element('img','cover-image');img.src=x.cover;img.alt='';visual.prepend(img);symbol.hidden=true;}
-const body=element('div','card-body');body.append(element('h3','card-title',title(x)),element('p','card-description',description(x)),element('div','card-meta',`${t(x.kind==='html'?'htmlSupported':x.kind==='apk'?'apkSupported':'projectSupported')}${x.author?'  ·  '+x.author:''}`));const actions=element('div','card-actions');actions.append(button(t(x.kind==='html'?'play':'download'),'button primary small',()=>x.kind==='html'?play(x):download(x)));if(admin()&&x.remote)actions.append(button(t('edit'),'button outline small edit-button',()=>openAdmin(x)));body.append(actions);card.append(visual,body);$('cards').append(card);}}
+const body=element('div','card-body');body.append(element('h3','card-title',title(x)),element('p','card-description',description(x)),element('div','card-meta',`${t(x.kind==='html'?'htmlSupported':x.kind==='apk'?'apkSupported':'projectSupported')}${x.author?'  ·  '+x.author:''}`));const actions=element('div','card-actions');actions.append(button(t(x.kind==='html'?'play':'download'),'button primary small',()=>x.kind==='html'?play(x):download(x)));if(admin())actions.append(button(t('edit'),'button outline small edit-button',()=>openAdmin(x)));body.append(actions);card.append(visual,body);$('cards').append(card);}}
 function openAuth(){if(user){if(member()){setFilter('private');$('library').scrollIntoView();}else toast(t('pending'));return;}$('authError').textContent='';updateUI();$('authDialog').showModal();}
 async function signin(provider){if(!db||!signInReady){$('authError').textContent=t(backendReady?'authPending':'backendOff');return;}try{const url=new URL(location.href);url.search='';url.hash='';const {error}=await db.auth.signInWithOAuth({provider,options:{redirectTo:url.href}});if(error)throw error;}catch(e){$('authError').textContent=t('operationError');console.error(e.message);}}
-async function loadCatalog(){if(!db)return;const {data,error}=await db.from('jkt_items').select('id,title_pl,title_en,description_pl,description_en,author,kind,visibility,file_path,file_name,cover_path,created_at').order('created_at',{ascending:false});if(error)throw error;remote=data||[];}
-let refreshSeq=0;async function refresh(){const seq=++refreshSeq;try{const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;const currentUser=sessionData.session?.user||null;let currentRole=null;if(currentUser){const {data,error}=await db.from('jkt_members').select('role').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;currentRole=data?.role||null;}if(seq!==refreshSeq)return;user=currentUser;role=currentRole;await loadCatalog();if(seq!==refreshSeq)return;loadFailed=false;}catch(e){if(seq!==refreshSeq)return;console.error('Catalog:',e.message);loadFailed=true;remote=[];role=null;}updateUI();render();}
+async function loadCatalog(){
+  const {data,error}=await db.from('jkt_items').select('id,title_pl,title_en,description_pl,description_en,author,kind,visibility,file_path,file_name,cover_path,created_at').order('created_at',{ascending:false});
+  if(error)throw error;
+  // Read only immutable, public IDs, not private game metadata.
+  const markers=await db.from('jkt_catalog_imports').select('item_id');
+  if(markers.error)throw markers.error;
+  return {rows:data||[],markers:new Set((markers.data||[]).map(x=>x.item_id))};
+}
+let refreshSeq=0;async function refresh(){const seq=++refreshSeq;try{const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;const currentUser=sessionData.session?.user||null;let currentRole=null;if(currentUser){const {data,error}=await db.from('jkt_members').select('role').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;currentRole=data?.role||null;}if(seq!==refreshSeq)return;const catalog=await loadCatalog();if(seq!==refreshSeq)return;user=currentUser;role=currentRole;remote=catalog.rows;retiredBuiltins=catalog.markers;catalogReady=true;loadFailed=false;}catch(e){if(seq!==refreshSeq)return;console.error('Catalog:',e.message);loadFailed=true;catalogReady=false;remote=[];role=null;}updateUI();render();}
 async function initBackend(){if(!backendReady)return;try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1';s.onload=resolve;s.onerror=()=>reject(new Error('Supabase SDK unavailable'));document.head.append(s);});if(!window.supabase?.createClient)throw Error('SDK unavailable');db=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'jkt-auth-v1'}});db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){++refreshSeq;user=null;role=null;remote=remote.filter(x=>x.visibility==='public');if($('playerDialog').open)$('playerDialog').close();if($('adminDialog').open)$('adminDialog').close();editing=null;updateUI();render();}setTimeout(refresh,0);});await refresh();}catch(e){loadFailed=true;updateUI();render();console.error(e.message);}}
 async function signOut(){if(!db)return;const {error}=await db.auth.signOut();if(error)fail(error);}
 function cleanupPlayer(){++playerRequest;playerHtml=null;$('player').hidden=true;$('player').removeAttribute('src');$('playerStatus').textContent='';}
@@ -131,7 +156,12 @@ const maxFile=50*1024*1024;
 function syncUploadType(){
   const form=$('itemForm'), kind=form.elements.kind.value;
   form.elements.file.accept=kind==='apk'?'.apk,application/vnd.android.package-archive,application/zip,application/octet-stream':kind==='html'?'.html,.htm,text/html':'.zip,.pdf,.txt,.html,.htm,.png,.jpg,.jpeg,.webp,.mp4';
-  $('fileHint').textContent=t(kind==='apk'?'apkHint':kind==='project'?'projectHint':'fileHint');
+  $('fileLabel').textContent=t(editing?'replaceFile':'file');
+  $('currentFile').hidden=!editing;
+  $('currentFile').textContent=editing?t('currentFile')+' '+(editing.file_name||editing.path?.split('/').pop()||''):'';
+  $('fileHint').textContent=(editing?t('keepFile')+' ':'')+t(kind==='apk'?'apkHint':kind==='project'?'projectHint':'fileHint');
+  $('builtinNotice').hidden=!(editing&&builtinById.has(editing.id));
+  $('builtinNotice').textContent=editing&&builtinById.has(editing.id)?t('builtinNotice'):'';
 }
 function validFile(file,kind){const ext=/\.([^.]+)$/.exec(file.name.trim())?.[1]?.toLowerCase();return kind==='html'?['html','htm'].includes(ext):['zip','pdf','txt','html','htm','png','jpg','jpeg','webp','mp4'].includes(ext);}
 // APKs are ZIP archives with an AndroidManifest.xml entry in the root. This is a
@@ -172,6 +202,95 @@ async function coverMime(file){
 }
 function safeName(name){return name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'file';}
 async function removeObjects(paths){if(paths.length){const {error}=await db.storage.from(bucket).remove(paths);if(error)console.warn('Object cleanup:',error.message);}}
-async function saveItem(e){e.preventDefault();if(busy||!admin()||!db)return;const f=e.currentTarget,fields=f.elements;const data={title_pl:fields.title_pl.value.trim(),title_en:fields.title_en.value.trim(),description_pl:fields.description_pl.value.trim(),description_en:fields.description_en.value.trim(),author:fields.author.value.trim(),kind:editing?.kind||fields.kind.value,visibility:fields.visibility.value};const file=fields.file.files[0],cover=fields.cover.files[0];const status=$('adminStatus');if(!editing&&!file){status.textContent=t('requiredFile');return;}if(file&&file.size===0){status.textContent=t('emptyFile')+' '+file.name;return;}if(file&&file.size>maxFile){status.textContent=t('badSize');return;}if(file&&data.kind!=='apk'&&!validFile(file,data.kind)){status.textContent=t('badFile')+' '+file.name;return;}if(cover&&cover.size>5*1024*1024){status.textContent=t('badCover');return;}if(Object.values(data).some((v,i)=>i<4&&!v)){status.textContent=t('requiredFile');return;}busy=true;$('saveItem').disabled=true;$('deleteItem').disabled=true;status.textContent=t('loading');const uploaded=[],old=[];try{if(file&&data.kind==='apk'&&!(await isApk(file))){status.textContent=t('badApk')+' ('+file.name+')';return;}const coverType=cover?await coverMime(cover):null;if(cover&&!coverType){status.textContent=t('badCover');return;}const id=editing?.id||crypto.randomUUID();if(file){const fileName=data.kind==='apk'?apkFilename(file.name):file.name;data.file_path=`${id}/${crypto.randomUUID()}-${safeName(fileName)}`;data.file_name=fileName;const {error}=await db.storage.from(bucket).upload(data.file_path,file,{contentType:'application/octet-stream',upsert:false});if(error)throw error;uploaded.push(data.file_path);if(editing?.file_path)old.push(editing.file_path);}if(cover){data.cover_path=`${id}/${crypto.randomUUID()}-${safeName(cover.name)}`;const {error}=await db.storage.from(bucket).upload(data.cover_path,cover,{contentType:coverType,upsert:false});if(error)throw error;uploaded.push(data.cover_path);if(editing?.cover_path)old.push(editing.cover_path);}const result=editing?await db.from('jkt_items').update(data).eq('id',id).select('id').single():await db.from('jkt_items').insert({...data,id}).select('id').single();if(result.error)throw result.error;uploaded.length=0;await removeObjects(old);$('adminDialog').close();toast(t('saved'));await refresh();}catch(err){await removeObjects(uploaded);status.textContent=t('operationError');console.error(err.message);}finally{busy=false;$('saveItem').disabled=false;$('deleteItem').disabled=false;}}
-async function deleteItem(){if(!editing||busy||!admin()||!confirm(t('deleteConfirm')))return;busy=true;$('saveItem').disabled=true;$('deleteItem').disabled=true;try{const x=editing;const {error}=await db.from('jkt_items').delete().eq('id',x.id);if(error)throw error;await removeObjects([x.file_path,x.cover_path].filter(Boolean));$('adminDialog').close();toast(t('deleted'));await refresh();}catch(err){fail(err);}finally{busy=false;$('saveItem').disabled=false;$('deleteItem').disabled=false;}}
-$('year').textContent=new Date().getFullYear();$('pl').onclick=()=>setLanguage('pl');$('en').onclick=()=>setLanguage('en');$('authButton').onclick=()=>user?signOut():openAuth();$('familyButton').onclick=openAuth;$('googleLogin').onclick=()=>signin('google');$('githubLogin').onclick=()=>signin('github');$('search').oninput=render;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));$('adminButton').onclick=()=>openAdmin();$('manageAccessButton').onclick=openAccess;$('refreshAccounts').onclick=loadAccessAccounts;$('accessDialog').addEventListener('close',()=>{if(!$('accessDialog').open)clearAccessPanel();});$('accessDialog').addEventListener('cancel',e=>{if(accessSaving)e.preventDefault();});window.addEventListener('focus',()=>{if(db&&user&&!busy&&!accessSaving)refresh();});$('itemForm').elements.kind.addEventListener('change',()=>{syncUploadType();$('adminStatus').textContent='';});$('itemForm').elements.file.addEventListener('change',()=>{const f=$('itemForm').elements.file.files[0];$('adminStatus').textContent=f?t('selectedFile')+' '+f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'';});$('itemForm').addEventListener('submit',saveItem);$('deleteItem').onclick=deleteItem;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='adminDialog'&&busy||b.dataset.close==='accessDialog'&&accessSaving)return;$(b.dataset.close).close();});$('adminDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('playerDialog').addEventListener('close',cleanupPlayer);$('fullscreen').onclick=()=>{if(!$('player').hidden)$('player').requestFullscreen?.().catch(fail);};setLanguage(locale);initBackend();
+function matchVersion(query,x){
+  // Protect replacement and deletion from another administrator's simultaneous changes.
+  query=query.eq('id',x.id).eq('file_path',x.file_path);
+  return x.cover_path?query.eq('cover_path',x.cover_path):query.is('cover_path',null);
+}
+async function cleanupFailedUpload(id,paths){
+  if(!paths.length)return;
+  // A lost response might mean the database committed successfully. Never delete
+  // a new object already referenced by the game. If we cannot verify, keep it.
+  try{
+    const {data,error}=await db.from('jkt_items').select('file_path,cover_path').eq('id',id).maybeSingle();
+    if(!error)await removeObjects(paths.filter(p=>p!==data?.file_path&&p!==data?.cover_path));
+  }catch(err){console.warn('Object cleanup deferred:',err.message);}
+}
+async function saveItem(e){
+  e.preventDefault();
+  if(busy||!admin()||!db)return;
+  const x=editing, f=e.currentTarget,fields=f.elements;
+  const existing=Boolean(x?.remote), importing=Boolean(x&&!x.remote);
+  const data={title_pl:fields.title_pl.value.trim(),title_en:fields.title_en.value.trim(),description_pl:fields.description_pl.value.trim(),description_en:fields.description_en.value.trim(),author:fields.author.value.trim(),kind:x?.kind||fields.kind.value,visibility:fields.visibility.value};
+  let file=fields.file.files[0];
+  const replacing=Boolean(x&&file),cover=fields.cover.files[0],status=$('adminStatus');
+  if(!x&&!file){status.textContent=t('requiredFile');return;}
+  if(file&&file.size===0){status.textContent=t('emptyFile');return;}
+  if(file&&file.size>maxFile){status.textContent=t('badSize');return;}
+  if(file&&data.kind!=='apk'&&!validFile(file,data.kind)){status.textContent=t('badFile');return;}
+  if(cover&&cover.size>5*1024*1024){status.textContent=t('badCover');return;}
+  if(Object.values(data).some((v,i)=>i<4&&!v)){status.textContent=t('requiredFile');return;}
+  busy=true;$('saveItem').disabled=true;$('deleteItem').disabled=true;status.textContent=t('loading');
+  const id=x?.id||crypto.randomUUID(),uploaded=[],old=[];
+  try{
+    if(importing&&!file){
+      if(!builtinById.has(id))throw Error('Unknown built-in game');
+      const response=await fetch(x.path,{cache:'no-store'});
+      if(!response.ok)throw Error('Original game file not found');
+      const blob=await response.blob();
+      if(!blob.size||blob.size>maxFile)throw Error('Invalid original game file');
+      file=new File([blob],x.path.split('/').pop(),{type:'text/html'});
+    }
+    if(file&&data.kind==='apk'&&!(await isApk(file))){status.textContent=t('badApk')+' ('+file.name+')';return;}
+    const coverType=cover?await coverMime(cover):null;
+    if(cover&&!coverType){status.textContent=t('badCover');return;}
+    if(file){
+      const fileName=data.kind==='apk'?apkFilename(file.name):file.name;
+      data.file_path=`${id}/${crypto.randomUUID()}-${safeName(fileName)}`;
+      data.file_name=fileName;
+      const {error}=await db.storage.from(bucket).upload(data.file_path,file,{contentType:'application/octet-stream',upsert:false});
+      if(error)throw error;
+      uploaded.push(data.file_path);
+      if(existing&&x.file_path)old.push(x.file_path);
+    }
+    if(cover){
+      data.cover_path=`${id}/${crypto.randomUUID()}-${safeName(cover.name)}`;
+      const {error}=await db.storage.from(bucket).upload(data.cover_path,cover,{contentType:coverType,upsert:false});
+      if(error)throw error;
+      uploaded.push(data.cover_path);
+      if(existing&&x.cover_path)old.push(x.cover_path);
+    }
+    if(importing)data.created_at=x.created_at;
+    const result=existing
+      ?await matchVersion(db.from('jkt_items').update(data),x).select('id').single()
+      :await db.from('jkt_items').insert({...data,id}).select('id').single();
+    if(result.error)throw result.error;
+    uploaded.length=0;
+    await removeObjects(old);
+    $('adminDialog').close();
+    toast(t(replacing?'savedVersion':'saved'));
+    await refresh();
+  }catch(err){
+    await cleanupFailedUpload(id,uploaded);
+    status.textContent=t(err?.code==='23505'||err?.code==='PGRST116'?'editConflict':'operationError');
+    console.error(err.message);
+  }finally{busy=false;$('saveItem').disabled=false;$('deleteItem').disabled=false;}
+}
+async function deleteItem(){
+  if(!editing||busy||!admin())return;
+  const x=editing;
+  if(!confirm(t(x.remote?'deleteConfirm':'builtinDelete')))return;
+  busy=true;$('saveItem').disabled=true;$('deleteItem').disabled=true;
+  try{
+    if(x.remote){
+      const {error}=await matchVersion(db.from('jkt_items').delete(),x).select('id').single();
+      if(error)throw error;
+      await removeObjects([x.file_path,x.cover_path].filter(Boolean));
+    }else{
+      const {error}=await db.from('jkt_catalog_imports').insert({item_id:x.id});
+      if(error)throw error;
+    }
+    $('adminDialog').close();toast(t('deleted'));await refresh();
+  }catch(err){fail(err);}finally{busy=false;$('saveItem').disabled=false;$('deleteItem').disabled=false;}
+}
+$('year').textContent=new Date().getFullYear();$('pl').onclick=()=>setLanguage('pl');$('en').onclick=()=>setLanguage('en');$('authButton').onclick=()=>user?signOut():openAuth();$('familyButton').onclick=openAuth;$('googleLogin').onclick=()=>signin('google');$('githubLogin').onclick=()=>signin('github');$('search').oninput=render;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));$('adminButton').onclick=()=>openAdmin();$('manageAccessButton').onclick=openAccess;$('refreshAccounts').onclick=loadAccessAccounts;$('accessDialog').addEventListener('close',()=>{if(!$('accessDialog').open)clearAccessPanel();});$('accessDialog').addEventListener('cancel',e=>{if(accessSaving)e.preventDefault();});window.addEventListener('focus',()=>{if(db&&user&&!busy&&!accessSaving)refresh();});$('itemForm').elements.kind.addEventListener('change',()=>{syncUploadType();$('adminStatus').textContent='';});$('itemForm').elements.file.addEventListener('change',()=>{const f=$('itemForm').elements.file.files[0];$('adminStatus').textContent=f?t(editing?'replaceSelected':'selectedFile')+' '+f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'';});$('itemForm').addEventListener('submit',saveItem);$('deleteItem').onclick=deleteItem;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='adminDialog'&&busy||b.dataset.close==='accessDialog'&&accessSaving)return;$(b.dataset.close).close();});$('adminDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('playerDialog').addEventListener('close',cleanupPlayer);$('fullscreen').onclick=()=>{if(!$('player').hidden)$('player').requestFullscreen?.().catch(fail);};setLanguage(locale);initBackend();
