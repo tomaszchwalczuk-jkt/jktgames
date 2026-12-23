@@ -1,0 +1,14 @@
+const fs=require('node:fs');const vm=require('node:vm');const assert=require('node:assert/strict');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../games/bistro/bistro.js'),'utf8');
+const sandbox={document:{getElementById(){}},Intl,Date,Math,JSON};
+vm.createContext(sandbox);vm.runInContext(source.slice(0,source.indexOf('let state=guestLoad()'))+'\nthis.rules={initial,active,guestAct,valid};',sandbox);
+const {initial,active,guestAct,valid}=sandbox.rules;
+let s=initial();assert.equal(active(s),16);assert.equal(s.board.length,25);assert.ok(valid(s));
+s=guestAct(s,'merge',0,1).state;assert.equal(s.board[1],2);assert.equal(s.score,10);assert.equal(s.board[0],0);
+s=guestAct(s,'serve',1).state;assert.equal(s.coins,260);assert.equal(s.score,110);assert.equal(s.served,1);
+s=guestAct(s,'upgrade').state;assert.equal(s.kitchen,2);assert.equal(active(s),18);assert.equal(s.coins,160);
+s=guestAct(s,'buy',1).state;assert.equal(s.coins,150);
+s=guestAct(s,'bonus',0,0,100000,()=>0).state;assert.equal(s.coins,225);assert.throws(()=>guestAct(s,'bonus',0,0,100001),/niegotowe/);
+assert.throws(()=>guestAct(s,'merge',0,24),/dwa pola/);assert.throws(()=>guestAct(s,'buy',12),/zablokowany/);assert.throws(()=>guestAct(s,'serve',24),/zamówiona/);
+let fresh=initial();fresh=guestAct(fresh,'merge',0,1).state;fresh=guestAct(fresh,'merge',1,2).state;assert.equal(fresh.discovered,3);assert.equal(fresh.gems,10);
+console.log('PASS: board unlocking, merge, recipes, purchases, orders, bonus, invalid actions');
