@@ -38,26 +38,26 @@
   .stats small{font-size:9px;line-height:1}
   .plus{width:24px;height:24px;font-size:15px}
   .workspace{grid-template-columns:minmax(230px,.82fr) minmax(0,1.18fr);gap:10px}
-  .chef-panel{gap:7px}
-  .chef{min-height:92px;border-radius:13px}
+  .chef-panel{gap:5px}
+  .chef{min-height:82px;border-radius:13px}
   .chef-content{padding:8px;max-width:70%}
   .chef-tag{font-size:8px;padding:3px 6px}
-  .chef h1{font-size:22px;line-height:1.04;margin:4px 0}
+  .chef h1{font-size:20px;line-height:1.04;margin:4px 0}
   .chef h1 br{display:none}
   .chef p{font-size:11px;line-height:1.25;margin:3px 0}
   .voice{right:7px;bottom:7px;width:28px;height:28px;font-size:14px}
   .card{padding:8px 11px;border-radius:14px}
   .section-head h2{font-size:19px;margin:2px 0}
-  .customer-avatar{width:37px;height:37px;font-size:24px}
+  .customer-avatar{width:32px;height:32px;font-size:21px}
   .customer-speech{font-size:12px;padding:6px 8px;margin:4px 0}
   .ticket{gap:2px;margin:5px 0}
   .ticket-row{font-size:11px;padding:1px 5px}
-  .ticket-row .dish{height:24px;width:24px}
+  .ticket-row .dish{height:22px;width:22px}
   .ticket-row .pastry-emoji span{font-size:17px}
   .progress{height:7px;margin:5px 0}
   .serve{min-height:31px;padding:5px 8px;font-size:12px}
-  .reward-preview{margin-top:5px;font-size:10px}
-  .upgrade .big-emoji{font-size:24px}
+  .reward-preview{margin-top:4px;font-size:10px}
+  .upgrade .big-emoji{font-size:22px}.upgrade{padding:5px 9px}.upgrade .progress{margin:3px 0}
   .upgrade .gold{padding:5px 8px;font-size:11px}
   .game-panel{position:relative;padding:6px 9px}
   .game-heading{position:absolute;right:9px;top:7px;margin:0}
@@ -72,7 +72,7 @@
   .goal strong{font-size:12px}
   .timer{min-width:0}
   .timer strong{font-size:24px}
-  .board-shell{width:min(100%,580px,max(285px,calc(100dvh - 246px)));padding:1px}
+  .board-shell{width:min(100%,580px,max(285px,calc(100dvh - 283px)));padding:1px}
   .board{--tile-gap:3px}
   .board .tile,.board-slot{border-radius:7px}
   .board .tile .dish span,.has-food-art .board .pastry-emoji span{font-size:clamp(16px,3.8vh,29px)}
