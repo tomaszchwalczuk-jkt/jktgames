@@ -171,7 +171,7 @@ button{font-family:inherit}
 .row,.tile{border-color:#2b1a0a;border-radius:16px 8px 18px 10px/10px 18px 8px 16px}
 .mp p,.mp small,.hint,.pv{font-family:"Patrick Hand",Fredoka,sans-serif}
 #grain{position:fixed;inset:0;pointer-events:none;z-index:90;opacity:.13;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .2 0 0 0 0 .12 0 0 0 0 .05 0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
-.tabs{display:flex;gap:10px;margin-bottom:10px}.buy.on{outline:4px solid #fff23b}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.tabs .buy{flex:1 1 auto;min-width:0}.mp .row{flex-wrap:wrap}.mp .row .grow{min-width:110px}.mp .tile small{display:block;overflow-wrap:anywhere}.buy.on{outline:4px solid #fff23b}
 .books{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:10px}
 .bk{background:none;border:0;padding:0;cursor:pointer;transition:transform .15s}.bk svg{width:100%;display:block;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}.bk.lk{opacity:.45}.bk.on{filter:drop-shadow(0 0 8px #ffe14a)}.bk.sel{transform:scale(1.15)}
 #cd{font:700 20px Fredoka,sans-serif;padding:6px 12px;border-radius:12px;border:3px solid #2b1a0a;background:#fff;color:#3b2a1a;flex:1;min-width:0}
@@ -403,14 +403,14 @@ function fs(){try{const d=document.documentElement;(document.fullscreenElement?d
 /* ===== GRA ===== */
 const fmt=n=>{if(n<1000)return n<10?(+n.toFixed(1))+"":Math.floor(n)+"";if(n>=1e18)return n.toExponential(2).replace("+","");const u=["K","M","B","T","Qa","Qi"];let i=-1;while(n>=1000&&i<5){n/=1000;i++}return n.toFixed(n<10?2:n<100?1:0)+u[i]};
 const SK=["Łąka","Laboratorium","Zachód słońca"],SKN=[0,15,40];
-const def=()=>({c:100,s:10,total:0,sl:Array(24).fill(-1),up:{tier:0,auto:0,coin:0,slots:0},disc:[],merges:0,prod:0,daily:"",streak:0,skin:0,wave:1,best:0,wins:0,kills:0,bosses:0,mgp:0,evn:0,ts:0,ach:[],bought:0,nick:"Gracz",av:null,evo:[null,null],it:{dna:0,bone:0,crys:0,dust:0},bp:[],shop:null,bk:[],bo:[],codes:[],vol:.55,tk:0,fd:{a:0,m:0,e:0},xp:Array(24).fill(0),bx:[],bt:0,q:null,ft:0,dropUntil:0});
+const def=()=>({c:100,s:10,total:0,sl:Array(24).fill(-1),up:{tier:0,auto:0,coin:0,slots:0},disc:[],merges:0,prod:0,daily:"",streak:0,skin:0,wave:1,best:0,wins:0,kills:0,bosses:0,mgp:0,evn:0,ts:0,ach:[],bought:0,nick:"Gracz",av:null,evo:[null,null],it:{dna:0,bone:0,crys:0,dust:0},bp:[],shop:null,bk:[],bo:[],codes:[],vol:.55,tk:0,fd:{a:0,m:0,e:0},xp:Array(24).fill(0),bx:[],smta:Array(24).fill(null),bmta:[],bt:0,q:null,ft:0,dropUntil:0});
 const JKT=window.__JKT_SLIME_BOOT__||null;
 let S=JKT?.state?Object.assign(def(),JKT.state):def();
 if(!JKT)for(const key of ["glutki2","glutki2b"]){try{const x=JSON.parse(localStorage.getItem(key)||"null");if(x&&Array.isArray(x.sl)){S=Object.assign(def(),x);break}}catch(e){}}
 if(!S.disc.length&&S.sl.every(v=>v<0)){S.sl[0]=0;S.disc=[0]}
 let sel=null,op=0,at=0,fx={};
 const $=s=>document.querySelector(s),slots=()=>8+S.up.slots,cost=k=>{const u=UP[k],q=u.cur=="s";return Math.floor(u.b*(q?60:6)*(u.g*(q?1.22:1.12))**S.up[k])};
-const totalInc=()=>S.sl.slice(0,slots()).reduce((a,v)=>a+(v>=0?inc(v):0),0)*1.3**S.up.coin*(1+sp(2)/100)*(1+.1*S.up.sprod);
+const totalInc=()=>S.sl.slice(0,slots()).reduce((a,v,i)=>a+(v>=0?slotInc(i):0),0)*1.3**S.up.coin*(1+.1*S.up.sprod);
 const today=()=>dayKey();
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2000)}
 function save(){if(JKT)return;S.t=Date.now();try{const j=JSON.stringify(S);localStorage.setItem("glutki2",j);lastSave=Date.now();if(Date.now()-bkT>60000){bkT=Date.now();localStorage.setItem("glutki2b",j)}}catch(e){stOK=false}}
@@ -418,17 +418,17 @@ function see(id){if(!S.disc.includes(id)){S.disc.push(id);toast("✨ Nowy stwore
 function burst(el,n=18){if(!el)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;for(let i=0;i<n;i++){const p=document.createElement("i");p.className="pt";p.style.cssText=`left:${cx}px;top:${cy}px;background:hsl(${Math.random()*360} 100% 60%)`;document.body.appendChild(p);const a=Math.random()*6.28,d=70+Math.random()*110;p.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) scale(.2)`,opacity:0}],{duration:800,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>p.remove()}}
 function ftxt(el,t){if(!el)return;const r=el.getBoundingClientRect(),p=document.createElement("div");p.className="ft";p.textContent=t;p.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px`;document.body.appendChild(p);p.animate([{transform:"translate(-50%,0)",opacity:1},{transform:"translate(-50%,-60px)",opacity:0}],{duration:1100}).onfinish=()=>p.remove()}
 const slotEl=i=>document.querySelectorAll(".slot")[i];
-function spawn(){const i=S.sl.slice(0,slots()).indexOf(-1);if(i<0)return false;const t=buyTier();S.sl[i]=t;S.xp[i]=0;S.prod++;fx={i,k:"drop"};see(t);sfx("drop");return true}
+function spawn(){const i=S.sl.slice(0,slots()).indexOf(-1);if(i<0)return false;const t=buyTier();S.sl[i]=t;S.xp[i]=0;S.smta[i]=null;S.prod++;fx={i,k:"drop"};see(t);sfx("drop");return true}
 function buy(k){ac();const c=cost(k),u=UP[k];if(have(k)<c||S.up[k]>=u.max){sfx("err");return}if(u.cur=="s")S.s-=c;else S.c-=c;S.up[k]++;sfx("buy");draw()}
-function claim(){ac();if(S.daily===today())return;const y=dayKey(Date.now()-864e5);S.streak=S.daily===y?S.streak+1:1;S.daily=today();const m=(1+.2*Math.min(S.streak,7))*(1+.1*S.up.daily),g=(60+8*Math.min(S.best,400))*m,sg=Math.max(100,totalInc()*600)*m;S.c+=g;S.total+=g;S.s+=sg;toast("🎁 Nagroda dnia: +💰"+fmt(g)+" +🟢"+fmt(sg));sfx("claim");burst($(".mp"),30);draw()}
-function opn(k){ac();if(k==4){bopen();return}op=k;if(k==5)ep=[];sfx("ui");draw()}
-function cls(){mgStop();op=0;sfx("ui");draw();persistProgress()}
+function claim(){ac();if(S.daily===today())return;const y=dayKey(Date.now()-864e5);S.streak=S.daily===y?S.streak+1:1;S.daily=today();const m=(1+.2*Math.min(S.streak,7))*(1+.1*S.up.daily),g=Math.max(60+8*Math.min(S.best,400),wRew(Math.min(500,S.wave))*2)*m,sg=Math.max(100,totalInc()*600)*m;S.c+=g;S.total+=g;S.s+=sg;toast("🎁 Nagroda dnia: +💰"+fmt(g)+" +🟢"+fmt(sg));sfx("claim");burst($(".mp"),30);draw()}
+function opn(k){ac();marketArm=null;if(k==4){bopen();return}op=k;if(k==5)ep=[];sfx("ui");draw()}
+function cls(){marketArm=null;mgStop();op=0;sfx("ui");draw();persistProgress()}
 function drawStage(){
  document.documentElement.dataset.skin=S.skin;let h="";
  const rows=Math.min(3,Math.ceil(slots()/8)+(slots()%8==0?1:0));$("#floor").style.gridTemplateRows=`repeat(${rows},minmax(0,1fr))`;for(let i=0;i<rows*8;i++){
   if(i>=slots()){h+=`<div class="slot lk">🔒</div>`;continue}
   const x=S.sl[i],c=(sel===i?" sel":"")+(fx.i===i?" "+fx.k:"");
-  h+=`<button class="slot${c}" style="--d:${(i*.37)%1.7}s;--rc:${x>=0?rcOf(x):"#fff"}" data-i="${i}" onpointerdown="pd(event,${i})" aria-label="${x>=0?name(x):"Puste miejsce"}">${x>=0?svg(x)+`<span class="tag">${arcOf(x).e}${x>=200?"★":x+1}${S.xp[i]?"·"+xlv(S.xp[i]):""}</span>`:""}</button>`}
+  h+=`<button class="slot${c}" style="--d:${(i*.37)%1.7}s;--rc:${x>=0?rcOf(x):"#fff"}" data-i="${i}" onpointerdown="pd(event,${i})" aria-label="${x>=0?name(x):"Puste miejsce"}">${x>=0?svg(x)+`<span class="tag">${arcOf(x).e}${isHidden(x)?"★"+(x-199):x>=300?"🧬":x+1}${S.xp[i]?"·"+xlv(S.xp[i]):""}${bookBadge(S.smta[i])}</span>`:""}</button>`}
  $("#floor").innerHTML=h;fx={};
 }
 function modal(){
@@ -437,8 +437,8 @@ function modal(){
  if(op==1){h+=`<div class="ug">`;GR.forEach(([t,ks])=>{h+=`<h2>${t}</h2>`;ks.forEach(k=>{const u=UP[k],l=S.up[k]||0,mx=l>=u.max;h+=`<div class="row"><div class="grow"><b>${u.n} (poz. ${l})</b><small>${u.d(l)}</small></div><button class="buy" data-k="${k}" onclick="buy('${k}')" ${mx||have(k)<cost(k)?"disabled":""}>${mx?"MAX":(u.cur=="s"?"🟢 ":"<span class=coin-icon aria-label=monety role=img></span> ")+fmt(cost(k))}</button></div>`})});h+=`</div>`}
  if(op==2){h+=`<h2>Kolekcja: ${S.disc.filter(x=>x<200).length}/200</h2><div class="col">`;for(let i=0;i<200;i++){const d=S.disc.includes(i);h+=`<div class="tile${d?"":" no"}">${svg(i)}<div style="color:${RC[rar(i)]};font-weight:700">${d?name(i):"???"}</div></div>`}
   h+=`</div><h2 style="margin-top:14px">Ukryte: ${S.disc.filter(x=>x>=200&&x<300).length}/10</h2><div class="col">`;for(let i=200;i<210;i++){const d=S.disc.includes(i);h+=`<div class="tile${d?"":" no"}">${svg(i)}<div style="font-weight:700">${d?name(i):"???"}</div></div>`}
-  h+=`</div><h2 style="margin-top:14px">Hybrydy: ${S.disc.filter(x=>x>=300).length}/50</h2><div class="col">`;for(let i=300;i<350;i++){const d=S.disc.includes(i);h+=`<div class="tile${d?"":" no"}">${svg(i)}<div style="font-weight:700">${d?name(i):"???"}</div></div>`}h+=`</div><p>Rzadkości: ${RN.map((r,i)=>`<b style="color:${RC[i]}">${r}</b>`).join(", ")}. Ukryte stworzenia mogą pojawić się przy łączeniu.</p>`}
- if(op==9)h+=mgH();if(op==7)h+=shopH();if(op==8)h+=eqH();if(op==5)h+=evoH();if(op==6)h+=profH();if(op==3){const can=S.daily!==today();h+=questH()+`<h2>Nagroda dnia</h2><div class="row"><div class="grow"><b>Seria: ${S.streak} dni</b><small>${can?"Nagroda czeka na odbiór":"Odnowi się o 9:00 (za "+dur(nx9()-Date.now())+")"}</small></div><button class="buy" onclick="claim()" ${can?"":"disabled"}>Odbierz</button></div><h2>Wygląd fabryki</h2>`;
+  h+=`</div><h2 style="margin-top:14px">Hybrydy: ${S.disc.filter(x=>x>=300).length}/50</h2><div class="col">`;for(let i=300;i<350;i++){const d=S.disc.includes(i);h+=`<div class="tile${d?"":" no"}">${svg(i)}<div style="font-weight:700">${d?name(i):"???"}</div></div>`}h+=`</div><p>Rzadkości: ${RN.map((r,i)=>`<b style="color:${RC[i]}">${r}</b>`).join(", ")}. Ukryte stworzenia dostępne są w sklepie i przy kraftowaniu.</p>`}
+ if(op==10)h+=marketH();if(op==9)h+=mgH();if(op==7)h+=shopH();if(op==8)h+=eqH();if(op==5)h+=evoH();if(op==6)h+=profH();if(op==3){const can=S.daily!==today();h+=questH()+`<h2>Nagroda dnia</h2><div class="row"><div class="grow"><b>Seria: ${S.streak} dni</b><small>${can?"Nagroda czeka na odbiór":"Odnowi się o 9:00 (za "+dur(nx9()-Date.now())+")"}</small></div><button class="buy" onclick="claim()" ${can?"":"disabled"}>Odbierz</button></div><h2>Wygląd fabryki</h2>`;
   SK.forEach((n,i)=>{const ok=S.disc.length>=SKN[i];h+=`<div class="row"><div class="grow"><b>${n}</b><small>${ok?"":"Odblokuj: "+SKN[i]+" odkrytych stworków"}</small></div><button class="buy" onclick="S.skin=${i};sfx('ui');draw()" ${ok&&S.skin!==i?"":"disabled"}>${S.skin===i?"Wybrany":"Wybierz"}</button></div>`});
   h+=`<h2>Osiągnięcia</h2>`;h+=achH();
   h+=`<p><small>Osiągnięcia działają lokalnie. W wersji na Androida podłączymy je do Google Play Games.</small></p>`}
@@ -450,7 +450,7 @@ function hud(){const boost=$("#dropBoost");boost.hidden=dropMult()===1;boost.tex
 setInterval(()=>{const nowT=Date.now(),dtt=Math.max(0,Math.min((nowT-lastT)/1000,(8+S.up.off)*3600));lastT=nowT;const g=totalInc()*dtt*(dtt>5?Math.min(1,.5+.05*S.up.off):1);S.s+=g;S.ts+=g;if(dtt>5&&g>1)toast("🌙 Śluz offline: +"+fmt(g));
  if(S.up.auto>0){at+=.1;if(at>=Math.max(.8,6*.9**S.up.auto)){at=0;const c=bcost();if(S.c>=c*4&&spawn()){S.c-=c;S.bought++;drawStage();hud();sbar();facDraw()}}}
  hud()},100);
-setInterval(()=>{const f=S.sl.map((v,i)=>v>=0&&i<slots()?i:-1).filter(i=>i>=0);if(!f.length||B)return;const i=f[Math.random()*f.length|0];ftxt(slotEl(i),"+"+fmt(inc(S.sl[i])*1.3**S.up.coin));if(!op)sfx("coin")},1400);
+setInterval(()=>{const f=S.sl.map((v,i)=>v>=0&&i<slots()?i:-1).filter(i=>i>=0);if(!f.length||B)return;const i=f[Math.random()*f.length|0];ftxt(slotEl(i),"+"+fmt(slotInc(i)*1.3**S.up.coin*(1+.1*S.up.sprod)));if(!op)sfx("coin")},1400);
 setInterval(()=>persistProgress(),300000);
 if(!JKT)setInterval(save,5000);
 /* ===== WALKA ===== */
@@ -461,7 +461,7 @@ SFX.boom=t=>{tone(120,t,.4,"sawtooth",.3,30);tone(300,t,.2,"square",.12,60)};
 SFX.lose=t=>[7,4,0,-5].forEach((n,i)=>tone(fq(n),t+i*.18,.4,"triangle",.2));
 const hpOf=id=>Math.floor(40*1.3**eff(id)),dmOf=id=>Math.floor(10*1.3**eff(id));
 const MN=["Zombie","Szyszak","Wiadrak","Kasko","Kudłacz","Czapnik","Flagowiec","Futbolista","Tańczący","Kopacz","Doktor","Gigant"],mc={};
-const buyTier=()=>Math.max(0,Math.min(S.up.tier,Math.floor(S.bt||0))),bcost=()=>Math.ceil(Math.max(30,Math.floor(wRew(S.wave)*(.4+.2*owned())*.96**S.up.disc))*1.65**buyTier()),mc2=v=>Math.floor(10*3**v*(1-.03*S.up.mrg)),have=k=>UP[k].cur=="s"?S.s:S.c,dnaC=(a,b)=>Math.max(2,3+Math.floor((a+b)/8)-(S.up.evd/2|0));
+const buyTier=()=>Math.max(0,Math.min(S.up.tier,Math.floor(S.bt||0))),normalPrice=t=>30*1.65**Math.min(15,Math.max(0,t))*1.25**Math.max(0,t-15),bcost=()=>Math.ceil(normalPrice(buyTier())*.96**S.up.disc),mc2=v=>Math.floor(10*3**v*(1-.03*S.up.mrg)),have=k=>UP[k].cur=="s"?S.s:S.c,dnaC=(a,b)=>Math.max(2,3+Math.floor((a+b)/8)-(S.up.evd/2|0));
 const lvl=()=>Math.floor(Math.sqrt((S.prod+S.merges*3+S.best*25+S.disc.length*5)/4))+1;
 function noise(t,d,v,f){const n=AC.sampleRate*d|0,bf=AC.createBuffer(1,n,AC.sampleRate),a=bf.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=AC.createBufferSource(),g=AC.createGain(),fl=AC.createBiquadFilter();fl.type="highpass";fl.frequency.value=f;s.buffer=bf;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);g.connect(MG);s.start(t)}
 SFX.swish=t=>noise(t,.18,.25,2500);
@@ -478,7 +478,7 @@ function bopen(){ac();bpick=bpick.filter(i=>S.sl[i]>=0);if(!bw||bw>S.wave)bw=S.w
 function bclose(){$("#bt").hidden=true;B=null;sfx("ui");draw();persistProgress()}
 function bwv(w){if(w>S.wave)return;bw=w;sfx("ui");bdraw()}
 function bpk(i){const k=bpick.indexOf(i);if(k>=0)bpick.splice(k,1);else if(bpick.length<6)bpick.push(i);else toast("Maksymalnie 6 glutków");sfx("ui");bdraw()}
-function bbest(){bpick=S.sl.map((v,i)=>[v,i]).filter(x=>x[0]>=0&&x[1]<slots()).sort((a,b)=>eff(b[0])-eff(a[0])).slice(0,6).map(x=>x[1]);sfx("ui");bdraw()}
+function bbest(){bpick=S.sl.map((v,i)=>[v,i]).filter(x=>x[0]>=0&&x[1]<slots()).sort((a,b)=>pst(b[0],b[1]).dm-pst(a[0],a[1]).dm).slice(0,6).map(x=>x[1]);sfx("ui");bdraw()}
 function banner(t,sub){const d=document.createElement("div");d.className="ban";d.innerHTML=`<b>${t}</b><small>${sub||""}</small>`;document.body.appendChild(d);d.animate([{transform:"translate(-50%,-50%) scale(.2) rotate(-8deg)",opacity:0},{transform:"translate(-50%,-50%) scale(1.15)",opacity:1,offset:.25},{transform:"translate(-50%,-50%) scale(1)",opacity:1,offset:.75},{transform:"translate(-50%,-50%) scale(1.6)",opacity:0}],{duration:1700}).onfinish=()=>d.remove()}
 function shake(){$("#bt").animate([{transform:"translate(0,0)"},{transform:"translate(-9px,5px)"},{transform:"translate(8px,-6px)"},{transform:"translate(-5px,3px)"},{transform:"none"}],{duration:300})}
 function shoot(f,t,ic,cb){const a=document.getElementById(f),b=document.getElementById(t);if(!a||!b){cb();return}
@@ -491,19 +491,38 @@ function bstart(){
  if(!B||B.ph!=="pick")return;
  bpick=[...new Set(bpick)].filter(i=>Number.isInteger(i)&&i>=0&&i<slots()&&S.sl[i]>=0).slice(0,6);if(!bpick.length)return;
  B={ph:"fight",wave:bw,lock:false,et:false,eb:0,rd:1,sel:null,mode:null,fl:[],ko:[],
-  team:bpick.map(i=>{const id=S.sl[i],A=arcOf(id),l=xlv(S.xp[i]),hp=Math.floor(hpOf(id)*A.hp*(l>=15?2:1+l*.03)*(1+.08*S.up.hpb)*(1+sp(1)/100));return{id,slot:i,ar:A,lv:l,earnedXP:0,gainedXP:0,levelAfter:l,hp,mhp:hp,dm:Math.floor(dmOf(id)*A.dm*xm(l)*(1+.08*S.up.atkb)*(1+sp(0)/100)),sh:0,cd:0,done:false}}),en:waveEn(bw)};
+  team:bpick.map(i=>{const id=S.sl[i],A=arcOf(id),l=xlv(S.xp[i]),a=pst(id,i);return{id,slot:i,ar:A,lv:l,earnedXP:0,gainedXP:0,levelAfter:l,hp:a.hp,mhp:a.hp,dm:a.dm,heal:a.heal,spell:bookOf(S.smta[i]),spellCd:0,sh:0,cd:0,done:false}}),en:waveEn(bw)};
  sfx("horn");banner(B.en[0].boss?"BOSS!":"Fala "+bw,B.en[0].boss?"Fala "+bw:"Do boju!");bdraw()}
-function hit(o,d,id,nc){if(o.dg&&Math.random()<o.dg){B.fl.push([id,"UNIK!",0]);return 0}if(o.arm)d*=1-o.arm*Math.max(0,1-.05*S.up.pierce);const c=!nc&&Math.random()<.15+.01*S.up.crit+.002*sp(3)+critB;d=Math.max(1,Math.floor(d*(c?2+.05*S.up.critd:1)));o.hp=Math.max(0,o.hp-d);B.fl.push([id,(c?"KRYT! ":"")+"-"+fmt(d),1,c]);if(o.hp<=0)B.ko.push(id);sfx(c?"crit":"hit");if(c)shake();return d}
+function hit(o,d,id,nc){if(o.hp<=0)return 0;if(o.dg&&Math.random()<o.dg){B.fl.push([id,"UNIK!",0]);return 0}if(o.arm)d*=1-o.arm*Math.max(0,1-.05*S.up.pierce)*(o.cracked?.5:1);const c=!nc&&Math.random()<.15+.01*S.up.crit+.002*sp(3)+critB;d=Math.max(1,Math.floor(d*(c?2+.05*S.up.critd:1)));o.hp=Math.max(0,o.hp-d);B.fl.push([id,(c?"KRYT! ":"")+"-"+fmt(d),1,c]);if(o.hp<=0)B.ko.push(id);sfx(c?"crit":"hit");if(c)shake();return d}
 function bsel(i){if(!B||B.lock||B.ph!="fight")return;const t=B.team[i];if(!t)return;
- if(B.mode=="heal"&&t.hp>0){const a=B.team[B.sel],h=Math.floor(a.mhp*a.ar.hl*(.4+.02*S.up.heal+.003*sp(4)));B.lock=true;sfx("swish");shoot("a"+B.sel,"a"+i,"💚",()=>{t.hp=Math.min(t.mhp,t.hp+h);B.fl.push(["a"+i,"+"+fmt(h),0]);sfx("heal");burst(document.getElementById("a"+i),10);B.lock=false;bfin()});return}
+ if(B.mode==="spellHeal"){if(t.hp>0)castHeal(i);return}
+ if(B.mode=="heal"&&t.hp>0){const a=B.team[B.sel],h=(a.heal??Math.floor(a.mhp*a.ar.hl*(.4+.02*S.up.heal)));B.lock=true;sfx("swish");shoot("a"+B.sel,"a"+i,"💚",()=>{t.hp=Math.min(t.mhp,t.hp+h);B.fl.push(["a"+i,"+"+fmt(h),0]);sfx("heal");burst(document.getElementById("a"+i),10);B.lock=false;bfin()});return}
  if(t.hp<=0||t.done)return;B.sel=B.sel===i&&!B.mode?null:i;B.mode=null;sfx("ui");bdraw()}
 const livingEnemyIndices=()=>B.en.map((e,j)=>e.hp>0?j:-1).filter(j=>j>=0);
 function bmode(m,keyboard=false){if(!B||B.lock||B.ph!=="fight"||B.sel==null)return;const a=B.team[B.sel],i=B.sel;if(!a||a.done||a.hp<=0||(m==="rage"&&a.cd))return;
+ if(m==="spell"){if(!Number.isInteger(a.spell)||a.spellCd)return;const k=a.spell%10;if(k===5){a.spellCd=3;B.team.forEach(t=>{if(t.hp>0){t.sh=1;t.spellShield=.7-.05*(1+(a.spell/10|0))}});sfx("shield");bfin();return}B.mode=k===4?"spellHeal":"spellAtk";bdraw();return}
  if(m=="sh"){a.sh=1;sfx("shield");burst(document.getElementById("a"+i),12);bfin()}
  else if(m=="rage"){a.cd=Math.max(1,3-(S.up.storm/7|0));B.lock=true;sfx("boom");let n=0;B.en.forEach((e,j)=>{if(e.hp>0){n++;shoot("a"+i,"e"+j,"💥",()=>{hit(e,a.dm*a.ar.st*(.7+.05*S.up.storm)*(e.boss?1+.1*S.up.boss:1),"e"+j);if(!--n){B.lock=false;bfin()}})}})}
  else if(m=="atk"){const al=livingEnemyIndices();if(al.length==1&&!keyboard){B.mode="atk";bt(al[0])}else{B.mode="atk";bdraw()}}
  else{B.mode="heal";bdraw()}}
-function bt(j){if(!B||B.lock||B.mode!="atk"||!B.en[j]||B.en[j].hp<=0)return;const a=B.team[B.sel],i=B.sel;B.lock=true;sfx("swish");shoot("a"+i,"e"+j,"🔥",()=>{critB=a.ar.cr;const d=hit(B.en[j],a.dm*(B.en[j].boss?1+.1*S.up.boss:1),"e"+j);critB=0;a.hp=Math.min(a.mhp,a.hp+d*(.02*S.up.vamp+a.ar.vp));B.lock=false;bfin()})}
+function bt(j){if(!B||B.lock||!["atk","spellAtk"].includes(B.mode)||!B.en[j]||B.en[j].hp<=0)return;if(B.mode==="spellAtk"){castAttack(j);return}const a=B.team[B.sel],i=B.sel;B.lock=true;sfx("swish");shoot("a"+i,"e"+j,"🔥",()=>{critB=a.ar.cr;const d=hit(B.en[j],a.dm*(B.en[j].boss?1+.1*S.up.boss:1),"e"+j);critB=0;a.hp=Math.min(a.mhp,a.hp+d*(.02*S.up.vamp+a.ar.vp));B.lock=false;bfin()})}
+function castHeal(j){
+ const battle=B,i=B.sel,a=B.team[i],t=B.team[j],rank=1+(a.spell/10|0);if(a.spellCd||a.spell%10!==4||!t||t.hp<=0)return;
+ B.lock=true;a.spellCd=3;shoot("a"+i,"a"+j,"💚",()=>{if(B!==battle||B.ph!=="fight")return;const h=Math.floor(a.heal*(1.5+.15*rank));t.hp=Math.min(t.mhp,t.hp+h);t.spellRegen=Math.floor(h*.25);B.fl.push(["a"+j,"+"+fmt(h),0]);sfx("heal");B.lock=false;bfin()});
+}
+function castAttack(j){
+ const battle=B,i=B.sel,a=B.team[i],e=B.en[j],k=a.spell%10,rank=1+(a.spell/10|0);if(a.spellCd||k===4||k===5||!e||e.hp<=0)return;
+ B.lock=true;a.spellCd=3;sfx("swish");shoot("a"+i,"e"+j,SN[k].split(" ")[0],()=>{if(B!==battle||B.ph!=="fight")return;
+ let mult=1.15+.12*rank;if(k===6)mult=2.3+.22*rank;
+ if(k===1)e.cracked=2;
+ const d=hit(e,a.dm*mult*(e.boss?1+.1*S.up.boss:1),"e"+j,k===6);
+ if(d>0&&e.hp>0){if(k===0){e.burn=2;e.burnD=Math.max(e.burnD||0,a.dm*(.25+.07*rank))}if(k===2){e.slow=2;e.poisonD=Math.max(e.poisonD||0,a.dm*(.13+.035*rank))}if(k===9)e.stun=1}
+ if(k===3){const other=livingEnemyIndices().find(x=>x!==j);if(other!==undefined)hit(B.en[other],a.dm*(.6+.1*rank),"e"+other,1)}
+ if(k===7)a.wisdomXP=Math.max(a.wisdomXP||0,1+Math.ceil(rank/2));
+ if(k===8)B.goldBonus=Math.max(B.goldBonus||0,.15+.04*rank);
+ a.hp=Math.min(a.mhp,a.hp+d*(.02*S.up.vamp+a.ar.vp));B.lock=false;bfin();
+ });
+}
 function battleActionXP(t,i){
  // A resolved attack, heal, shield or storm is worth one point, up to two each battle.
  if(!t||!B||B.ph!=="fight"||!Number.isInteger(t.slot)||S.sl[t.slot]!==t.id||t.earnedXP>=2||xlv(S.xp[t.slot]||0)>=15)return;
@@ -519,7 +538,7 @@ function battleRewardXP(win){
   // Use the original slot, not the species ID: two identical glutki level independently.
   if(!Number.isInteger(t.slot)||S.sl[t.slot]!==t.id)continue;
   const before=Math.max(0,Math.min(240,Math.floor(Number(S.xp[t.slot])||0)));
-  const after=Math.min(240,before+bonus+(t.earnedXP||0));
+  const after=Math.min(240,before+bonus+(t.earnedXP||0)+(t.wisdomXP||0));
   S.xp[t.slot]=after;t.gainedXP=after-before;t.levelAfter=xlv(after);
  }
 }
@@ -533,14 +552,18 @@ function bfin(){if(!B||B.ph!=="fight"||B.sel==null||B.team[B.sel].done)return;
  bdraw()}
 function eturn(){if(B.lock)return;B.lock=true;B.et=true;B.sel=null;B.mode=null;bdraw();let j=0;const battle=B;
  const alive=()=>B.team.map((t,i)=>t.hp>0?i:-1).filter(i=>i>=0);
- const dmgTo=(t,e,m)=>e.dm*m*(1+B.eb)*(1-.01*S.up.arm)*(t.sh?Math.max(.05,(.3-.01*S.up.shld-.001*sp(5))*t.ar.sh):1);
+ const dmgTo=(t,e,m)=>e.dm*m*(e.slow?.55:1)*(1+B.eb)*(1-.01*S.up.arm)*(t.sh?Math.max(.05,(.3-.01*S.up.shld)*t.ar.sh*(t.spellShield||1)):1);
  const dead=()=>{if(B.team.every(t=>t.hp<=0)){bdraw();bend(false);return true}return false};
  const step=()=>{if(!B||B!==battle||B.ph!="fight")return;while(j<B.en.length&&B.en[j].hp<=0)j++;
   if(j>=B.en.length){
    B.en.forEach((e,k)=>{if(e.hp<=0)return;if(e.hl){e.hp=Math.min(e.mhp,e.hp+e.mhp*e.hl);B.fl.push(["e"+k,"+"+fmt(e.mhp*e.hl),0])}if(e.hla)B.en.forEach((f,m)=>{if(f.hp>0&&f!==e){f.hp=Math.min(f.mhp,f.hp+f.mhp*e.hla);B.fl.push(["e"+m,"+"+fmt(f.mhp*e.hla),0])}});if(e.buf)B.eb=Math.min(1,B.eb+e.buf)});
-   B.team.forEach(t=>{t.done=false;t.sh=0;if(t.cd>0)t.cd--;if(t.hp>0&&S.up.regen)t.hp=Math.min(t.mhp,t.hp+t.mhp*.01*S.up.regen)});
+   B.en.forEach(e=>{if(e.cracked)e.cracked--;if(e.slow){e.slow--;if(!e.slow)e.poisonD=0}});
+   B.team.forEach(t=>{t.done=false;t.sh=0;t.spellShield=0;if(t.cd>0)t.cd--;if(t.spellCd>0)t.spellCd--;if(t.hp>0&&t.spellRegen){t.hp=Math.min(t.mhp,t.hp+t.spellRegen);t.spellRegen=0}if(t.hp>0&&S.up.regen)t.hp=Math.min(t.mhp,t.hp+t.mhp*.01*S.up.regen)});
    B.rd++;B.lock=false;B.et=false;bdraw();return}
-  const e=B.en[j],k=j,al=alive(),ti=e.low?al.reduce((a,b)=>B.team[b].hp<B.team[a].hp?b:a):al[Math.random()*al.length|0],t=B.team[ti];sfx("swish");
+  const e=B.en[j],k=j;
+  if(e.burn||e.slow&&e.poisonD){const d=(e.burn?e.burnD:0)+(e.slow?e.poisonD||0:0);if(e.burn){e.burn--;if(!e.burn)e.burnD=0}e.hp=Math.max(0,e.hp-d);B.fl.push(["e"+k,"🔥 −"+fmt(d),1]);if(e.hp<=0){B.ko.push("e"+k);j++;bdraw();if(B.en.every(f=>f.hp<=0)){bend(true);return}setTimeout(step,250);return}}
+  if(e.stun){e.stun--;B.fl.push(["e"+k,"⏳ Zatrzymany",0]);j++;bdraw();setTimeout(step,250);return}
+  const al=alive(),ti=e.low?al.reduce((a,b)=>B.team[b].hp<B.team[a].hp?b:a):al[Math.random()*al.length|0],t=B.team[ti];sfx("swish");
   const atk=(tt,i2,m,cb)=>shoot("e"+k,"a"+i2,"☄️",()=>{hit(tt,dmgTo(tt,e,m),"a"+i2,1);if(S.up.ctr&&tt.hp>0)hit(e,tt.dm*.05*S.up.ctr,"e"+k,1);cb()});
   const next=()=>{j++;bdraw();if(dead())return;if(B.en.every(e=>e.hp<=0)){bend(true);return}setTimeout(step,300)};
   if(e.aoe)atk(t,ti,e.aoe,()=>{al.forEach(i=>{if(i!==ti&&B.team[i].hp>0)hit(B.team[i],dmgTo(B.team[i],e,e.aoe),"a"+i,1)});next()});
@@ -548,7 +571,7 @@ function eturn(){if(B.lock)return;B.lock=true;B.et=true;B.sel=null;B.mode=null;b
   else atk(t,ti,1,next)};
  setTimeout(step,400)}
 function bend(win){if(!B||B.ph!=="fight")return;battleRewardXP(win);B.ph="end";B.win=win;B.lock=true;
- if(win){const first=bw==S.wave,g=wRew(bw)*(B.en[0].boss?3:1)*(first?1:.25)*(1+.1*S.up.loot)*(1+sp(8)/100)*(1+.08*S.up.rew)*dropMult();S.c+=g;S.total+=g;B.g=g;S.wins++;S.kills+=B.en.length;if(B.en[0].boss)S.bosses++;drops();B.first=first;S.best=Math.max(S.best,bw);if(first)S.wave++;if(first&&bw==500)banner("🏆 500 fal!","Ukończyłeś wszystkie fale!");sfx("claim");save();const wonBattle=B;for(let i=0;i<5;i++)setTimeout(()=>{if(B===wonBattle)burst(document.getElementById("a"+(i%wonBattle.team.length)),22)},300+i*200)}else sfx("lose");
+ if(win){const first=bw==S.wave,g=wRew(bw)*(B.en[0].boss?3:1)*(first?1:.4)*(1+.1*S.up.loot)*(1+(B.goldBonus||0))*(1+.08*S.up.rew)*dropMult();S.c+=g;S.total+=g;B.g=g;S.wins++;S.kills+=B.en.length;if(B.en[0].boss)S.bosses++;drops();B.first=first;S.best=Math.max(S.best,bw);if(first)S.wave++;if(first&&bw==500)banner("🏆 500 fal!","Ukończyłeś wszystkie fale!");sfx("claim");save();const wonBattle=B;for(let i=0;i<5;i++)setTimeout(()=>{if(B===wonBattle)burst(document.getElementById("a"+(i%wonBattle.team.length)),22)},300+i*200)}else sfx("lose");
  persistProgress();
  const finished=B;setTimeout(()=>{if(B===finished)bdraw()},500)}
 document.addEventListener("keydown",e=>{
@@ -556,32 +579,32 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&(B.mode||B.sel!=null)){e.preventDefault();if(B.mode)B.mode=null;else B.sel=null;bdraw();return}
  if(!/^[1-6]$/.test(e.key))return;
  e.preventDefault();ac();const i=Number(e.key)-1;
- if(B.mode==="atk"){const target=livingEnemyIndices()[i];if(target!==undefined)bt(target);return}
- if(B.mode==="heal"){if(B.team[i]?.hp>0)bsel(i);return}
+ if(B.mode==="atk"||B.mode==="spellAtk"){const target=livingEnemyIndices()[i];if(target!==undefined)bt(target);return}
+ if(B.mode==="heal"||B.mode==="spellHeal"){if(B.team[i]?.hp>0)bsel(i);return}
  if(B.sel==null){bsel(i);return}
- if(i===4){eturn();return}
+ if(i===4){eturn();return}if(i===5){bmode("spell",true);return}
  const m=["atk","heal","sh","rage"][i];if(m)bmode(m,true);
 });
 const bnodes=()=>{let h="";for(let w=1;w<=500;w++){const c=w<S.wave?"ok":w==S.wave?"cur":"lk";h+=`<button class="nd ${c}${w%5==0?" bs":""}${w==bw?" on":""}" onclick="bwv(${w})" ${w>S.wave?"disabled":""}>${w<S.wave?"✓":w%5==0?"💀":w}</button>`}return h};
 function bdraw(){areaSet();const el=$("#bc");let h="";
  if(B.ph=="pick"){
   const m0=document.getElementById("map"),sx=m0?m0.scrollLeft:-1;
-  h=`<div class="bh"><div class="pill">⚔️ Mapa fal (${Math.min(S.wave-1,500)}/500)</div><div class="pill" style="font-size:clamp(14px,2.6vh,22px)">Drużyna ${bpick.length}/6 · rekord: fala ${S.best}</div><button class="ib" onclick="bclose()" aria-label="Zamknij">✕</button></div><div class="map" id="map">${bnodes()}</div><div class="pv">Fala ${bw} · ${arN(bw)}${bw%5==0?" (BOSS)":""}: ${waveEn(bw).map(o=>`<div class="pvc">${msvg(o.k,o.boss)}❤${fmt(o.hp)} ⚔${fmt(o.dm)}</div>`).join("")}${bw<S.wave?" · powtórka: 25% nagrody":""}</div><div class="pk">`;
-  S.sl.slice(0,slots()).forEach((id,i)=>{if(id<0)return;h+=`<button class="cd${bpick.includes(i)?" sel":""}" style="--rc:${rcOf(id)}" title="${arcOf(id).n}" onclick="bpk(${i})"><div class="nm">${arcOf(id).e} ${id>=200?"★":"Poz. "+(id+1)}${xlv(S.xp[i])?" · Lv"+xlv(S.xp[i]):""}</div>${svg(id)}<div class="bd"><b>⚔${fmt(pst(id,i).dm)}</b><b>❤${fmt(pst(id,i).hp)}</b></div></button>`});
+  h=`<div class="bh"><div class="pill">⚔️ Mapa fal (${Math.min(S.wave-1,500)}/500)</div><div class="pill" style="font-size:clamp(14px,2.6vh,22px)">Drużyna ${bpick.length}/6 · rekord: fala ${S.best}</div><button class="ib" onclick="bclose()" aria-label="Zamknij">✕</button></div><div class="map" id="map">${bnodes()}</div><div class="pv">Fala ${bw} · ${arN(bw)}${bw%5==0?" (BOSS)":""}: ${waveEn(bw).map(o=>`<div class="pvc">${msvg(o.k,o.boss)}❤${fmt(o.hp)} ⚔${fmt(o.dm)}</div>`).join("")}${bw<S.wave?" · powtórka: 40% nagrody":""}</div><div class="pk">`;
+  S.sl.slice(0,slots()).forEach((id,i)=>{if(id<0)return;h+=`<button class="cd${bpick.includes(i)?" sel":""}" style="--rc:${rcOf(id)}" title="${arcOf(id).n}${bookOf(S.smta[i])!==null?" · "+bookLabel(bookOf(S.smta[i])):""}" onclick="bpk(${i})"><div class="nm">${arcOf(id).e} ${isHidden(id)?"★"+(id-199):id>=300?"🧬":"Poz. "+(id+1)}${xlv(S.xp[i])?" · Lv"+xlv(S.xp[i]):""}</div>${svg(id)}<div class="bd"><b>⚔${fmt(pst(id,i).dm)}</b><b>❤${fmt(pst(id,i).hp)}</b></div></button>`});
   h+=`</div><div class="acts"><button class="sb" onclick="bbest()">⭐ Najlepsza szóstka</button><button class="sb" onclick="bstart()" ${bpick.length?"":"disabled"}>⚔️ Walcz!</button></div>`;
   el.innerHTML=h;const m1=document.getElementById("map");if(m1){if(sx>=0)m1.scrollLeft=sx;else{const c=m1.querySelector(".nd.on");if(c)m1.scrollLeft=c.offsetLeft-m1.clientWidth/2}}
  }else{
   h=`<div class="bh"><div class="pill">⚔️ Fala ${bw} · ${arN(bw)}${B.en[0].boss?" · BOSS":""}</div><div class="pill" style="font-size:clamp(14px,2.6vh,22px)">Runda ${B.rd}</div><button class="ib" onclick="bclose()" aria-label="Zamknij">✕</button></div><div class="arena"><div class="team">`;
-  B.team.forEach((o,i)=>{const dead=o.hp<=0;h+=`<button id="a${i}" class="cd${dead?" dead":""}${o.done?" done":""}${B.sel===i?" sel":""}${B.mode=="heal"&&!dead?" tg":""}" style="--rc:${rcOf(o.id)}" onclick="bsel(${i})"><div class="nm">${i+1} · ${o.ar.e} ${o.id>=200?"★":"Poz. "+(o.id+1)}${(o.levelAfter??o.lv)?" · Lv"+(o.levelAfter??o.lv):""}</div>${svg(o.id)}${o.sh?'<i class="bub"></i>':""}<div class="hp"><span style="width:${o.hp/o.mhp*100}%"></span><em>${fmt(Math.ceil(o.hp))}</em></div><div class="bd"><b>⚔${fmt(o.dm)}</b>${o.cd?`<b>💥${o.cd}</b>`:""}${B.ph==="fight"&&o.earnedXP?`<b class="xp-chip">+${o.earnedXP} EXP</b>`:B.ph==="end"&&o.gainedXP?`<b class="xp-chip">+${o.gainedXP} EXP</b>`:""}</div></button>`});
+  B.team.forEach((o,i)=>{const dead=o.hp<=0;h+=`<button id="a${i}" class="cd${dead?" dead":""}${o.done?" done":""}${B.sel===i?" sel":""}${["heal","spellHeal"].includes(B.mode)&&!dead?" tg":""}" style="--rc:${rcOf(o.id)}" onclick="bsel(${i})"><div class="nm">${i+1} · ${o.ar.e} ${isHidden(o.id)?"★"+(o.id-199):o.id>=300?"🧬":"Poz. "+(o.id+1)}${(o.levelAfter??o.lv)?" · Lv"+(o.levelAfter??o.lv):""}</div>${svg(o.id)}${o.sh?'<i class="bub"></i>':""}<div class="hp"><span style="width:${o.hp/o.mhp*100}%"></span><em>${fmt(Math.ceil(o.hp))}</em></div><div class="bd"><b>⚔${fmt(o.dm)}</b>${o.cd?`<b>💥${o.cd}</b>`:""}${Number.isInteger(o.spell)?`<b title="${bookLabel(o.spell)}">📖${o.spellCd||""}</b>`:""}${B.ph==="fight"&&o.earnedXP?`<b class="xp-chip">+${o.earnedXP} EXP</b>`:B.ph==="end"&&o.gainedXP?`<b class="xp-chip">+${o.gainedXP} EXP</b>`:""}</div></button>`});
   h+=`</div><div class="vs">VS</div><div class="team" style="grid-template-columns:repeat(${B.en.length==1?1:B.en.length<=3?B.en.length:B.en.length==4?2:3},1fr)">`;
   const n=B.en.length,live=livingEnemyIndices();
-  B.en.forEach((o,j)=>{const dead=o.hp<=0,ar=n<=3?"grid-row:1/3":"";h+=`<button id="e${j}" class="cd en${dead?" dead":""}${B.mode=="atk"&&!dead?" tg":""}" style="${ar}" onclick="bt(${j})"><div class="nm">${dead?"✕ · ":live.indexOf(j)+1+" · "}${o.boss?"BOSS ":""}${MN[o.k]}</div>${msvg(o.k,o.boss)}<div class="hp"><span style="width:${o.hp/o.mhp*100}%"></span><em>${fmt(Math.ceil(o.hp))}</em></div><div class="bd"><b>⚔${fmt(o.dm)}</b>${trs(o)}</div></button>`});
+  B.en.forEach((o,j)=>{const dead=o.hp<=0,ar=n<=3?"grid-row:1/3":"";h+=`<button id="e${j}" class="cd en${dead?" dead":""}${["atk","spellAtk"].includes(B.mode)&&!dead?" tg":""}" style="${ar}" onclick="bt(${j})"><div class="nm">${dead?"✕ · ":live.indexOf(j)+1+" · "}${o.boss?"BOSS ":""}${MN[o.k]}</div>${msvg(o.k,o.boss)}<div class="hp"><span style="width:${o.hp/o.mhp*100}%"></span><em>${fmt(Math.ceil(o.hp))}</em></div><div class="bd"><b>⚔${fmt(o.dm)}</b>${trs(o)}${o.burn?"<b>🔥</b>":""}${o.slow?"<b>🟢</b>":""}${o.cracked?"<b>🪨</b>":""}${o.stun?"<b>⏳</b>":""}</div></button>`});
   h+=`</div></div><div class="acts">`;
   if(B.ph=="end")h+=`<div class="endbox"><h2>${B.win?"🏆 Zwycięstwo!":"💀 Porażka"}</h2><p>${B.win?"Nagroda: <span class='coin-icon' aria-label='monety' role='img'></span> "+fmt(B.g)+(B.dr?" · "+B.dr:"")+(B.first?" · odblokowana fala "+S.wave:" (powtórka)"):"Połącz glutki w silniejsze albo skrzyżuj hybrydy i spróbuj ponownie."}</p>${battleXPResult()}<div class="acts"><button class="sb" onclick="${B.win?"bw=Math.min(bw+1,S.wave,500);":""}B={ph:'pick',fl:[],ko:[]};bdraw()">${B.win?"Następna fala":"Spróbuj ponownie"}</button><button class="sb" onclick="B={ph:'pick',fl:[],ko:[]};bdraw()">Mapa fal</button></div></div>`;
   else if(B.lock){if(B.et)h+=`<div class="pill">Tura potworów…</div>`}
   else{
-   if(B.sel!=null&&!B.mode){const a=B.team[B.sel];h+=`<button class="sb" onclick="bmode('atk')">1 · ⚔️ Atak ${fmt(a.dm)}</button><button class="sb" onclick="bmode('heal')">2 · 💚 Lecz ${fmt(Math.floor(a.mhp*a.ar.hl*(.4+.02*S.up.heal+.003*sp(4))))}</button><button class="sb" onclick="bmode('sh')">3 · 🛡️ Tarcza</button><button class="sb" onclick="bmode('rage')" ${a.cd?"disabled":""}>4 · 💥 Burza ${a.cd?"("+a.cd+")":""}</button>`}
-   else if(B.mode)h+=`<div class="pill">${B.mode=="atk"?"Wybierz potwora ("+(live.length===1?"1":"1–"+live.length)+")":"Kogo leczyć? (1–"+B.team.length+")"}</div><button class="sb" onclick="B.mode=null;bdraw()">↩ Wróć</button>`;
+   if(B.sel!=null&&!B.mode){const a=B.team[B.sel];h+=`<button class="sb" onclick="bmode('atk')">1 · ⚔️ Atak ${fmt(a.dm)}</button><button class="sb" onclick="bmode('heal')">2 · 💚 Lecz ${fmt((a.heal??Math.floor(a.mhp*a.ar.hl*(.4+.02*S.up.heal))))}</button><button class="sb" onclick="bmode('sh')">3 · 🛡️ Tarcza</button><button class="sb" onclick="bmode('rage')" ${a.cd?"disabled":""}>4 · 💥 Burza ${a.cd?"("+a.cd+")":""}</button>${Number.isInteger(a.spell)?`<button class="sb" onclick="bmode('spell')" ${a.spellCd?"disabled":""}>6 · ${SPELL_NAMES[a.spell%10]} ${a.spellCd?"("+a.spellCd+")":""}</button>`:""}`}
+   else if(B.mode)h+=`<div class="pill">${["atk","spellAtk"].includes(B.mode)?"Wybierz potwora ("+(live.length===1?"1":"1–"+live.length)+")":"Kogo leczyć? (1–"+B.team.length+")"}</div><button class="sb" onclick="B.mode=null;bdraw()">↩ Wróć</button>`;
    else h+=`<div class="pill">Wybierz glutka, który zagra (1–6)</div>`;
    h+=`<button class="sb" onclick="eturn()">${B.sel!=null&&!B.mode?"5 · ":""}⏭ Koniec tury</button>`}
   h+=`</div>`;el.innerHTML=h}
@@ -594,8 +617,8 @@ const evT=(a,b)=>Math.min(216e5,5000*1.25**((a+b)/2))*.93**S.up.evspd*Math.max(.
 const dur=ms=>{const s=Math.ceil(ms/1000);return s>=3600?(s/3600|0)+" h "+((s%3600)/60|0)+" min":s>=60?(s/60|0)+" min "+s%60+" s":s+" s"};
 let ep=[];
 function epk(i){const k=ep.indexOf(i);if(k>=0)ep.splice(k,1);else if(ep.length<2)ep.push(i);sfx("ui");draw()}
-function estart(c){if(lvl()<25||ep.length<2||S.evo[c])return;const[a,b]=ep.map(i=>S.sl[i]);if(S.it.dna<dnaC(a,b)){toast("Za mało 🧬 DNA!");sfx("err");return}S.it.dna-=dnaC(a,b);ep.forEach(i=>{S.sl[i]=-1;S.xp[i]=0});S.evo[c]={a,b,end:Date.now()+evT(a,b),id:hybX(a,b)};ep=[];sfx("evo");draw()}
-function eget(c){const e=S.evo[c];if(!e||Date.now()<e.end)return;const i=S.sl.slice(0,slots()).indexOf(-1);if(i<0){toast("Brak miejsca w fabryce!");sfx("err");return}S.sl[i]=e.id;S.xp[i]=0;S.evo[c]=null;S.evn++;see(e.id%1000);sfx("claim");draw();burst($(".mp"),30)}
+function estart(c){if(lvl()<25||ep.length<2||S.evo[c])return;const[a,b]=ep.map(i=>S.sl[i]);if(S.it.dna<dnaC(a,b)){toast("Za mało 🧬 DNA!");sfx("err");return}S.it.dna-=dnaC(a,b);ep.forEach(i=>clearSlot(i));S.evo[c]={a,b,end:Date.now()+evT(a,b),id:hybX(a,b)};ep=[];sfx("evo");draw()}
+function eget(c){const e=S.evo[c];if(!e||Date.now()<e.end)return;const i=S.sl.slice(0,slots()).indexOf(-1);if(i<0){toast("Brak miejsca w fabryce!");sfx("err");return}S.sl[i]=e.id;S.xp[i]=0;S.smta[i]=null;S.evo[c]=null;S.evn++;see(e.id%1000);sfx("claim");draw();burst($(".mp"),30)}
 function evoH(){if(lvl()<25)return`<h2>🧬 Laboratorium ewolucji</h2><p>🔒 Ewolucja odblokowuje się na poziomie gracza 25. Twój poziom: <b>${lvl()}</b>. Poziom rośnie, gdy produkujesz i łączysz glutki, pokonujesz fale i odkrywasz stworki.</p><div class="bar"><span style="width:${Math.min(100,lvl()/25*100)}%"></span></div>`;let h=`<h2>🧬 Laboratorium ewolucji</h2><p>Skrzyżuj dwa glutki, aby uzyskać hybrydę (50 do odkrycia). Im lepsze glutki łączysz, tym dłużej trwa krzyżowanie. Wynik zależy od pary.</p>`;
  while(S.evo.length<2+S.up.chamb)S.evo.push(null);for(let c=0;c<2+S.up.chamb;c++){const e=S.evo[c];h+=`<div class="row" data-ev="${c}">`;
   if(e)h+=`<div style="width:60px">${svg(e.a)}</div>➕<div style="width:60px">${svg(e.b)}</div><div class="grow"><b>Komora ${c+1}: krzyżowanie…</b><div class="bar"><span></span></div><small id="et${c}"></small></div><button class="buy" id="eb${c}" onclick="eget(${c})" disabled>Odbierz</button>`;
@@ -652,26 +675,52 @@ let facK=-1;
 /* ===== PLECAK ===== */
 const bagCap=()=>10+2*S.up.bag;let delArm=-1;
 function sbar(){const e=$("#selbar");if(!e)return;let h=`<button class="sb" onclick="opn(8)">🎒<span class=lb> Ekwipunek</span></button>`;
- if(sel!==null&&S.sl[sel]>=0)h+=`<button class="sb" onclick="stash(${sel})">📥<span class=lb> Odłóż</span></button><button class="sb" onclick="delS(${sel})">${delArm===sel?"❗ Na pewno?":"🗑<span class=lb> Usuń</span>"}</button>`;e.innerHTML=h}
-function stash(i){if(S.bp.length>=bagCap()){toast("Plecak pełny!");sfx("err");return}S.bp.push(S.sl[i]);S.bx.push(S.xp[i]);S.sl[i]=-1;S.xp[i]=0;sel=null;sfx("ui");draw()}
-function delS(i){if(delArm!==i){delArm=i;sfx("ui");sbar();return}S.sl[i]=-1;S.xp[i]=0;sel=null;delArm=-1;sfx("err");draw()}
-function unstash(j){const i=S.sl.slice(0,slots()).indexOf(-1);if(i<0){toast("Brak miejsca w fabryce!");sfx("err");return}S.sl[i]=S.bp[j];S.xp[i]=S.bx[j]||0;S.bp.splice(j,1);S.bx.splice(j,1);fx={i,k:"drop"};sfx("drop");draw()}
-function delB(j){if(delArm!==100+j){delArm=100+j;sfx("ui");draw();return}S.bp.splice(j,1);S.bx.splice(j,1);delArm=-1;sfx("err");draw()}
+ if(sel!==null&&S.sl[sel]>=0)h+=`<button class="sb" onclick="exS=${sel};eqT=2;opn(8)" title="Statystyki glutka">📊<span class=lb> Statystyki</span></button>`+`<button class="sb" onclick="stash(${sel})">📥<span class=lb> Odłóż</span></button><button class="sb" onclick="delS(${sel})">${delArm===sel?"❗ Na pewno?":"🗑<span class=lb> Usuń</span>"}</button>`;e.innerHTML=h}
+function stash(i){if(S.bp.length>=bagCap()){toast("Plecak pełny!");sfx("err");return}S.bp.push(S.sl[i]);S.bx.push(S.xp[i]);S.bmta.push(S.smta[i]);clearSlot(i);sel=null;sfx("ui");draw()}
+function delS(i){if(delArm!==i){delArm=i;sfx("ui");sbar();return}clearSlot(i);sel=null;delArm=-1;sfx("err");draw()}
+function unstash(j){const i=S.sl.slice(0,slots()).indexOf(-1);if(i<0){toast("Brak miejsca w fabryce!");sfx("err");return}if(j<0||j>=S.bp.length)return;S.sl[i]=S.bp[j];S.xp[i]=S.bx[j]||0;S.smta[i]=S.bmta[j];removeBag(j);fx={i,k:"drop"};sfx("drop");draw()}
+function delB(j){if(delArm!==100+j){delArm=100+j;sfx("ui");draw();return}removeBag(j);delArm=-1;sfx("err");draw()}
 function bpH(){let h=`<h2>🎒 Plecak (${S.bp.length}/${bagCap()})</h2><p>Odkładaj tu glutki, aby zwolnić miejsce. Usunięcie jest nieodwracalne (trzeba je potwierdzić drugim kliknięciem).</p><div class="col">`;
- S.bp.forEach((id,j)=>{h+=`<div class="tile">${svg(id)}<div>${name(id)}</div><button class="buy" style="min-width:0;padding:4px 8px;font-size:13px" onclick="unstash(${j})">📤</button> <button class="buy" style="min-width:0;padding:4px 8px;font-size:13px" onclick="delB(${j})">${delArm===100+j?"❗":"🗑"}</button></div>`});return h+"</div>"}
+ S.bp.forEach((id,j)=>{h+=`<div class="tile">${svg(id)}<div>${name(id)} · Lv ${xlv(S.bx[j]||0)} ${bookBadge(S.bmta[j])}</div><small>${statLine(creatureStats(id,S.bx[j],S.bmta[j]))}</small><button class="buy" style="min-width:0;padding:4px 8px;font-size:13px" onclick="unstash(${j})">📤</button> <button class="buy" style="min-width:0;padding:4px 8px;font-size:13px" onclick="delB(${j})">${delArm===100+j?"❗":"🗑"}</button></div>`});return h+"</div>"}
+/* ===== RYNEK NPC ===== */
+const MARKET_ITEMS={bone:{n:"🦴 Kości",p:12},dna:{n:"🧬 DNA",p:80},crys:{n:"💎 Kryształy",p:400},dust:{n:"✨ Pył",p:8},a:{n:"🍎 Jabłka",food:0},m:{n:"🍖 Mięso",food:1},e:{n:"🧪 Eliksiry",food:2}};
+const marketStock=k=>["a","m","e"].includes(k)?S.fd:S.it;
+const marketUnit=k=>{const x=MARKET_ITEMS[k];return x.food!==undefined?Math.floor(fpr(x.food)*.3):Math.floor(x.p*Math.max(1,Math.sqrt(wRew(S.wave)/60)))};
+const MARKET_TRADES=[["bone",10,"dna",1],["dna",5,"crys",1],["crys",1,"dust",40],["dust",10,"m",1],["m",5,"e",1],["bone",5,"a",1]];
+let marketArm=null;
+function marketDone(t){marketArm=null;sfx("claim");draw();toast(t);persistProgress()}
+function marketSale(k,n){if(!Object.hasOwn(MARKET_ITEMS,k)||![1,10,100].includes(n)||marketStock(k)[k]<n)return;const c=marketUnit(k)*n;marketStock(k)[k]-=n;S.c+=c;S.total+=c;marketDone("Sprzedano za "+fmt(c)+" monet")}
+function marketTrade(i){const t=MARKET_TRADES[i];if(!t)return;const [k,n,y,m]=t;if(marketStock(k)[k]<n)return;marketStock(k)[k]-=n;marketStock(y)[y]=(marketStock(y)[y]||0)+m;marketDone("Wymiana zakończona")}
+function bagQuote(j){const id=S.bp[j],tier=Math.min(199,Math.max(0,eff(id))),base=isHidden(id)?SP(id-200).coins:normalPrice(tier)*.7;
+ return {c:Math.max(1,Math.floor(base*.45*(1+.015*xlv(S.bx[j]||0))*.96**S.up.disc)),bone:Math.max(1,Math.floor(1+tier*.65)),dust:Math.max(1,Math.floor(1+tier*.3))}}
+function marketBag(j,key){if(!Number.isInteger(j)||j<0||j>=S.bp.length||!["c","bone","dust"].includes(key))return;
+ const mark="bag:"+j+":"+key+":"+S.bp[j]+":"+S.bx[j];if(marketArm!==mark){marketArm=mark;draw();return}const q=bagQuote(j);removeBag(j);
+ if(key==="c"){S.c+=q.c;S.total+=q.c}else S.it[key]+=q[key];marketDone("Glutek wymieniony · "+fmt(q[key])+(key==="c"?" monet":key==="bone"?" kości":" pyłu"))}
+const bookQuote=n=>Math.floor(150*2.2**(n/10|0));
+function marketBook(n,key){if(!Number.isInteger(n)||n<0||n>=80||!(S.bo[n]||S.bk[n])||bookOwner(n)||!["c","dust"].includes(key))return;const mark="book:"+n+":"+key;if(marketArm!==mark){marketArm=mark;draw();return}
+ S.bo[n]=false;S.bk[n]=false;if(key==="c"){S.c+=bookQuote(n);S.total+=bookQuote(n)}else S.it.dust+=10+5*(n/10|0);marketDone("Księga sprzedana lub wymieniona")}
+function marketH(){
+ let h=`<h2>🏪 Rynek NPC</h2><p>Sprzedawaj nadwyżki za monety lub wymieniaj je na inne zasoby. Glutki sprzedajesz z plecaka; w fabryce użyj przycisku Odłóż. Sprzedaż glutka lub księgi wymaga potwierdzenia; zaklęcie sprzedanego glutka wróci do ekwipunku.</p><h2>Sprzedaż zasobów</h2>`;
+ for(const [k,item] of Object.entries(MARKET_ITEMS)){const n=marketStock(k)[k]||0;h+=`<div class="row"><div class="grow"><b>${item.n} · ${fmt(n)}</b><small>1 szt. = ${fmt(marketUnit(k))} monet</small></div>${[1,10,100].map(q=>`<button class="buy" onclick="marketSale('${k}',${q})" ${n<q?"disabled":""}>×${q}</button>`).join("")}</div>`}
+ h+="<h2>Wymiana zasobów</h2>";MARKET_TRADES.forEach(([k,n,y,m],i)=>{h+=`<div class="row"><div class="grow"><b>${n} × ${MARKET_ITEMS[k].n} → ${m} × ${MARKET_ITEMS[y].n}</b></div><button class="buy" onclick="marketTrade(${i})" ${marketStock(k)[k]<n?"disabled":""}>Wymień</button></div>`});
+ h+="<h2>Glutki w plecaku</h2>";if(!S.bp.length)h+="<p>Plecak jest pusty. Odłóż glutka z fabryki, by go sprzedać lub wymienić.</p>";
+ S.bp.forEach((id,j)=>{const q=bagQuote(j);h+=`<div class="row"><div style="width:64px;flex-shrink:0">${svg(id)}</div><div class="grow"><b>${name(id)} · Lv ${xlv(S.bx[j]||0)} ${bookBadge(S.bmta[j])}</b><small>${statLine(creatureStats(id,S.bx[j],S.bmta[j]))}</small></div><div style="display:grid;gap:4px">${["c","bone","dust"].map(k=>`<button class="buy" onclick="marketBag(${j},'${k}')">${marketArm==="bag:"+j+":"+k+":"+id+":"+S.bx[j]?"Potwierdź " :""}${k==="c"?"💰":k==="bone"?"🦴":"✨"} ${fmt(q[k])}</button>`).join("")}</div></div>`});
+ h+="<h2>Nieprzypisane księgi</h2>";let count=0;for(let n=0;n<80;n++){if(!(S.bo[n]||S.bk[n])||bookOwner(n))continue;count++;h+=`<div class="row"><div class="grow"><b>${bookLabel(n)}</b><small>${S.bk[n]?"Odblokowana":"Nieodblokowana"}</small></div>${["c","dust"].map(k=>`<button class="buy" onclick="marketBook(${n},'${k}')">${marketArm==="book:"+n+":"+k?"Potwierdź ":""}${k==="c"?"💰 "+fmt(bookQuote(n)):"✨ "+(10+5*(n/10|0))}</button>`).join("")}</div>`}
+ return h+(count?"":"<p>Brak wolnych ksiąg. Przypisane księgi można najpierw zdjąć w zakładce Zaklęcia.</p>");
+}
 /* ===== SKLEP I DROPY ===== */
-const SP=k=>({coins:Math.floor(2e4*4**k),crys:1+k,bone:40+20*k,dna:2+k,cry2:2+2*k});
+const SP=k=>({coins:Math.floor(1e4*2.4**k),crys:1+k,bone:40+20*k,dna:2+k,cry2:2+2*k});
 function shopK(){if(!S.shop||Date.now()>=S.shop.end)S.shop={k:Math.random()*10|0,end:nx9(),sold:false};return S.shop.k}
-function shopBuy(m){ac();const k=shopK(),p=SP(k),id=200+k;if(S.shop.sold)return;
+function shopBuy(m){ac();const k=shopK(),p=SP(k),id=200+k;if(S.shop.sold||!["b","c"].includes(m))return;const reference=hiddenReference();if(!reference){toast("Potrzebujesz zwykłego glutka lub hybrydy w fabryce.");return}
  if(m=="b"?(S.c<p.coins||S.it.crys<p.crys):(S.it.bone<p.bone||S.it.crys<p.cry2||S.it.dna<p.dna)){toast("Za mało zasobów!");sfx("err");return}
  const i=S.sl.slice(0,slots()).indexOf(-1);if(i<0&&S.bp.length>=bagCap()){toast("Brak miejsca w fabryce i plecaku!");sfx("err");return}
  if(m=="b"){S.c-=p.coins;S.it.crys-=p.crys}else{S.it.bone-=p.bone;S.it.crys-=p.cry2;S.it.dna-=p.dna}
- if(i>=0){S.sl[i]=id;S.xp[i]=0;fx={i,k:"pop"}}else{S.bp.push(id);S.bx.push(0)}
- S.shop.sold=true;see(id);sfx("claim");draw();burst($(".mp"),30)}
+ const meta={hidden:rollHidden(id,reference)};if(i>=0){S.sl[i]=id;S.xp[i]=0;S.smta[i]=meta;fx={i,k:"pop"}}else{S.bp.push(id);S.bx.push(0);S.bmta.push(meta)}
+ S.shop.sold=true;see(id);sfx("claim");draw();burst($(".mp"),30);toast(name(id)+" · los ×"+meta.hidden.roll+" · "+statLine(meta.hidden));persistProgress()}
 function shopH(){const k=shopK(),p=SP(k),id=200+k,L=S.shop.end-Date.now();
- let h=`<h2>🛒 Sklep</h2><p>Oferta dnia zmienia się za <b>${dur(L)}</b>. Im rzadszy stworek, tym drożej. Ukryte stworki zdobędziesz tylko tutaj.</p><div class="row"><div style="width:110px">${svg(id)}</div><div class="grow"><b>${name(id)}</b><small>Kup: <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(p.coins)} + 💎 ${p.crys}<br>Skraftuj: 🦴 ${p.bone} + 💎 ${p.cry2} + 🧬 ${p.dna}</small></div>`;
+ let h=`<h2>🛒 Sklep</h2><p>Oferta dnia zmienia się za <b>${dur(L)}</b>. Im rzadszy stworek, tym drożej. Ukryte stworki: losujesz mnożnik 10–15 × numer ukrytego dla ataku, HP i leczenia najsilniejszego zwykłego glutka lub hybrydy w fabryce. Produkcja: 100× najlepsza zwykła produkcja. Statystyki zostają zapisane.</p><div class="row"><div style="width:110px">${svg(id)}</div><div class="grow"><b>${name(id)}</b><small>Kup: <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(p.coins)} + 💎 ${p.crys}<br>Skraftuj: 🦴 ${p.bone} + 💎 ${p.cry2} + 🧬 ${p.dna}</small></div>`;
  h+=S.shop.sold?`<b>Wyprzedane</b>`:`<div style="display:flex;flex-direction:column;gap:6px"><button class="buy" onclick="shopBuy('b')">Kup</button><button class="buy" onclick="shopBuy('c')">Skraftuj</button></div>`;
- return h+`</div><h2>🎟 Wpisz kod</h2><p id="shopBoost">${dropMult()>1?"🎁 ×10 · "+dur(S.dropUntil-Date.now()):""}</p><div class="row"><input id="cd" type="text" maxlength="24" placeholder="Wpisz kod…" onkeydown="if(event.key=='Enter')redeem()"><button class="buy" onclick="redeem()">Zrealizuj</button></div><p>Masz: <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(S.c)} · 🧬 ${S.it.dna} · 🦴 ${S.it.bone} · 💎 ${S.it.crys}. Kości wypadają z potworów, a DNA i kryształy z bossów.</p>`}
+ return h+`</div><p><button class="buy" onclick="opn(10)">🏪 Rynek</button></p><h2>🎟 Wpisz kod</h2><p id="shopBoost">${dropMult()>1?"🎁 ×10 · "+dur(S.dropUntil-Date.now()):""}</p><div class="row"><input id="cd" type="text" maxlength="24" placeholder="Wpisz kod…" onkeydown="if(event.key=='Enter')redeem()"><button class="buy" onclick="redeem()">Zrealizuj</button></div><p>Masz: <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(S.c)} · 🧬 ${S.it.dna} · 🦴 ${S.it.bone} · 💎 ${S.it.crys}. Kości wypadają z potworów, a DNA i kryształy z bossów.</p>`}
 const dropMult=()=>Number(S.dropUntil)>Date.now()?10:1;
 function drops(){const mult=dropMult(),n=B.en.length,boss=B.en[0].boss,mega=bw%25==0,L=.02*S.up.luck,bo=Math.floor(n*(.3+Math.random())),
  dn=boss?(Math.random()<.4+L?1:0)+(mega?2:0)+(bw/100|0):0,cr=boss?(mega?1+(bw/150|0):Math.random()<.2+L?1:0):0,
@@ -721,9 +770,9 @@ const dend=e=>{if(!dg)return;const d=dg;dg=null;document.querySelectorAll(".slot
  const t=document.elementFromPoint(e.clientX,e.clientY),s=t&&t.closest(".slot[data-i]");if(!s||e.type=="pointercancel"){draw();return}dropTo(d.i,+s.dataset.i)};
 addEventListener("pointerup",dend);addEventListener("pointercancel",dend);
 function dropTo(a,b){const va=S.sl[a];if(a===b||b>=slots()){draw();return}const vb=S.sl[b];sel=null;
- if(vb<0){S.xp[b]=S.xp[a];S.xp[a]=0;S.sl[b]=va;S.sl[a]=-1;fx={i:b,k:"drop"};sfx("drop");draw();return}
- if(vb===va&&va<199){const c=mc2(va);if(S.s<c){toast("Za mało śluzu! Łączenie kosztuje 🟢 "+fmt(c));sfx("err");draw();return}S.s-=c;let n=va+1;if(Math.random()<.02*S.up.lucky+.002*sp(6))n=Math.min(199,n+1);S.xp[b]=Math.floor(Math.max(S.xp[a],S.xp[b])/2);S.xp[a]=0;S.sl[b]=n;S.sl[a]=-1;S.merges++;fx={i:b,k:"pop"};sfx("merge");see(n);draw();burst(slotEl(b),18);return}
- [S.xp[a],S.xp[b]]=[S.xp[b],S.xp[a]];S.sl[a]=vb;S.sl[b]=va;sfx("ui");draw()}
+ if(vb<0){S.xp[b]=S.xp[a];S.smta[b]=S.smta[a];S.sl[b]=va;clearSlot(a);fx={i:b,k:"drop"};sfx("drop");draw();return}
+ if(vb===va&&va<199){const c=mc2(va);if(S.s<c){toast("Za mało śluzu! Łączenie kosztuje 🟢 "+fmt(c));sfx("err");draw();return}S.s-=c;let n=va+1;if(Math.random()<.02*S.up.lucky+.002*sp(6))n=Math.min(199,n+1);S.xp[b]=Math.floor(Math.max(S.xp[a],S.xp[b])/2);S.smta[b]=bookOf(S.smta[b])!==null?S.smta[b]:S.smta[a];S.sl[b]=n;clearSlot(a);S.merges++;fx={i:b,k:"pop"};sfx("merge");see(n);draw();burst(slotEl(b),18);return}
+ [S.xp[a],S.xp[b]]=[S.xp[b],S.xp[a]];[S.smta[a],S.smta[b]]=[S.smta[b],S.smta[a]];S.sl[a]=vb;S.sl[b]=va;sfx("ui");draw()}
 /* ===== MINI GRY ===== */
 let MGS=null;
 const mgMenu=()=>`<div class="ug"><button class="buy" onclick="mgKret()">🔨 Złap glutka</button><button class="buy" onclick="mgMem()">🃏 Pamięć</button><button class="buy" onclick="mgCatch()"><span class='coin-icon' aria-label='monety' role='img'></span> Łap monety</button></div>`;
@@ -750,8 +799,22 @@ function mgCatch(){ac();MGS={t:20,s:0,iv:[]};$("#mgA").innerHTML=`<div class="pi
 
 /* ===== EKWIPUNEK: GLUTKI + ZAKLĘCIA ===== */
 const SN=["🔥 Płomienia","🪨 Skały","🟢 Śluzu","⚡ Błyskawicy","💚 Życia","🛡 Tarczy","🍀 Szczęścia","✨ Mądrości","💰 Złota","⏳ Czasu"],RM=["I","II","III","IV","V","VI","VII","VIII"];
-const SE=[v=>`+${v}% obrażeń w walce`,v=>`+${v}% HP w walce`,v=>`+${v}% produkcji śluzu`,v=>`+${(v*.2).toFixed(1)}% szans na krytyka`,v=>`+${(v*.3).toFixed(1)}% siły leczenia`,v=>`−${(v*.1).toFixed(1)}% obrażeń przez tarczę`,v=>`+${(v*.2).toFixed(1)}% szans na wyższy poziom przy łączeniu`,v=>`+${v}% magicznego pyłu z walk`,v=>`+${v}% monet z fal`,v=>`−${(v*.2).toFixed(1)}% czasu ewolucji`];
-const sp=k=>{let v=0;for(let t=0;t<8;t++)if(S.bk[t*10+k])v+=3*(t+1);return v};
+const SPELL_NAMES=["Ognisty strzał","Kamienny pocisk","Trujący szlam","Łańcuch piorunów","Przywrócenie życia","Bariera","Szczęśliwy cios","Impuls mądrości","Złoty pocisk","Zatrzymanie czasu"];
+const SE=["Ognisty pocisk podpala wroga na 2 rundy. Wyższa ranga wzmacnia obrażenia.","Silny pocisk osłabia pancerz wroga na 2 rundy.","Trujący szlam zadaje obrażenia i osłabia atak wroga na 2 rundy.","Piorun trafia także drugiego żywego wroga.","Silne leczenie wybranego sojusznika i regeneracja w następnej rundzie.","Chroni całą żywą drużynę tarczą.","Wzmocniony cios o dużych dodatkowych obrażeniach.","Cios daje temu glutkowi dodatkowe EXP po walce.","Cios zwiększa nagrodę monetami za zwycięstwo (raz na walkę dla drużyny).","Pocisk zatrzymuje najbliższy atak wroga."];
+const sp=()=>0;
+const bookOf=m=>Number.isInteger(m?.spell)&&m.spell>=0&&m.spell<80?m.spell:null;
+const bookLabel=n=>SN[n%10]+" "+RM[n/10|0];
+const bookBadge=m=>bookOf(m)===null?"":" 📖";
+function bookOwner(n){for(let i=0;i<slots();i++)if(S.sl[i]>=0&&bookOf(S.smta[i])===n)return {bag:false,i,id:S.sl[i]};for(let i=0;i<S.bp.length;i++)if(bookOf(S.bmta[i])===n)return {bag:true,i,id:S.bp[i]};return null}
+function assignBook(n,i,bag=false){
+ const ids=bag?S.bp:S.sl,ms=bag?S.bmta:S.smta;
+ if(!Number.isInteger(n)||n<0||n>=80||!Number.isInteger(i)||i<0||i>=(bag?ids.length:slots())||ids[i]<0||!(S.bo[n]||S.bk[n]))return;
+ if(!S.bk[n]){const c=bkC(n);if(S.s<c.s||S.it.dust<c.d){toast("Za mało śluzu lub pyłu");return}S.s-=c.s;S.it.dust-=c.d;S.bk[n]=true;S.bo[n]=true}
+ const old=bookOwner(n);if(old){const a=old.bag?S.bmta:S.smta;a[old.i]={...a[old.i],spell:null}}
+ ms[i]={...ms[i],spell:n};sfx("claim");draw();toast(name(ids[i])+" · "+bookLabel(n));persistProgress();
+}
+function unbindBook(n){const o=bookOwner(n);if(!o)return;const ms=o.bag?S.bmta:S.smta;ms[o.i]={...ms[o.i],spell:null};draw();persistProgress()}
+
 const bkC=n=>({s:Math.floor(2000*1.45**n),d:Math.ceil(5*1.1**n)});
 const EMB=[
 `<path d="M36 17C45 28 49 34 45 42C42 48 30 48 27 42C24 36 31 32 32 25C35 27 36 29 36 32C39 28 39 22 36 17z" fill="#ff9a1a" stroke="#2b1a0a" stroke-width="2.5" stroke-linejoin="round"/><path d="M36 33C40 38 41 42 36 44C31 42 32 38 36 33z" fill="#ffe14a"/>`,
@@ -778,21 +841,26 @@ const bookSvg=(k,t,st)=>{const h=(k*36+t*9)%360,l=st==2?58:st==1?46:20,sa=st?78:
  if(st&&t==7)g+=`<path d="M20 4L16 -8L26 -2L33 -12L40 -2L50 -8L46 4z" fill="#ffd24d" stroke="#2b1a0a" stroke-width="2"/>`;
  return`<svg viewBox="-6 -14 72 88" aria-hidden="true">${g}</svg>`};
 let eqT=0,eqS=-1;
-function learn(n){ac();const c=bkC(n);if(!(S.bo[n]||S.bk[n])||S.bk[n]||S.s<c.s||S.it.dust<c.d){sfx("err");return}S.s-=c.s;S.it.dust-=c.d;S.bk[n]=true;sfx("claim");draw();burst($(".mp"),30)}
+
 function bookDrop(cnt){let out="";for(let c=0;c<cnt;c++){if(Math.random()>(cnt>1?(c==0?1:.5):.25+.02*S.up.luck))continue;const tm=Math.min(7,Math.floor(bw/60)),pool=[];for(let n=0;n<=tm*10+9;n++)if(!S.bo[n]&&!S.bk[n])pool.push(n);if(!pool.length){S.it.dust+=10;out+=" ✨+10";continue}const n=pool[Math.random()*pool.length|0];S.bo[n]=true;out+=" 📕"+SN[n%10].split(" ")[1]+" "+RM[n/10|0]}return out}
-function eqH(){const own=n=>!!(S.bo[n]||S.bk[n]),stt=n=>S.bk[n]?2:own(n)?1:0,found=Array.from({length:80},(_,n)=>n).filter(own).length;
- let h=`<h2>🎒 Ekwipunek</h2><div class="tabs"><button class="buy${eqT==0?" on":""}" onclick="eqT=0;sfx('ui');draw()">🟢 Glutki (${S.bp.length}/${bagCap()})</button><button class="buy${eqT==1?" on":""}" onclick="eqT=1;sfx('ui');draw()">📖 Zaklęcia (${S.bk.filter(Boolean).length} aktywne · ${found}/80 znalezione)</button><button class="buy${eqT==2?" on":""}" onclick="eqT=2;sfx('ui');draw()">🍖 EXP</button></div>`;
- if(eqT==0)return h+bpH().replace(/<h2>.*?<\/h2>/,"");if(eqT==2)return h+expH();
- h+=`<p>Księgi zaklęć wypadają z bossów (wyższe poziomy z dalszych fal). Zaklnij znalezioną księgę za 🟢 śluz i ✨ pył, a efekt działa na stałe. Masz ✨ ${fmt(S.it.dust)} · 🟢 ${fmt(S.s)}.</p>`;
- if(eqS>=0){const t=eqS/10|0,k=eqS%10,c=bkC(eqS),st=stt(eqS);h+=`<div class="row"><div style="width:70px">${bookSvg(k,t,st)}</div><div class="grow"><b>${st?"Księga "+SN[k]+" "+RM[t]:"Nieznana księga"}</b><small>${st?SE[k](3*(t+1))+(st==2?" · zaklęcie aktywne":" · koszt: 🟢 "+fmt(c.s)+" + ✨ "+c.d):"Wypadnie z bossa od fali "+Math.max(5,60*t)}</small></div>${st==1?`<button class="buy" onclick="learn(${eqS})" ${S.s<c.s||S.it.dust<c.d?"disabled":""}>Zaklnij</button>`:st==2?"<b>✓</b>":""}</div>`}
- h+=`<div class="books">`;for(let n=0;n<80;n++){const t=n/10|0,k=n%10,st=stt(n);h+=`<button class="bk${st==2?" on":""}${st?"":" lk"}${eqS==n?" sel":""}" title="${st?"Księga "+SN[k]+" "+RM[t]:"Nieznana księga"}" onclick="eqS=${n};sfx('ui');draw()">${bookSvg(k,t,st)}</button>`}
+function eqH(){const own=n=>!!(S.bo[n]||S.bk[n]),stt=n=>bookOwner(n)?2:own(n)?1:0,found=Array.from({length:80},(_,n)=>n).filter(own).length;
+ let h=`<h2>🎒 Ekwipunek</h2><div class="tabs"><button class="buy${eqT==0?" on":""}" onclick="marketArm=null;eqT=0;draw()">🟢 Plecak (${S.bp.length}/${bagCap()})</button><button class="buy${eqT==1?" on":""}" onclick="marketArm=null;eqT=1;draw()">📖 Zaklęcia (${found}/80)</button><button class="buy${eqT==2?" on":""}" onclick="marketArm=null;eqT=2;draw()">🍖 EXP</button><button class="buy${eqT==3?" on":""}" onclick="marketArm=null;eqT=3;draw()">🏪 Rynek</button></div>`;
+ if(eqT==0)return h+bpH().replace(/<h2>.*?<\/h2>/,"");if(eqT==2)return h+expH();if(eqT==3)return h+marketH();
+ h+=`<p>Jedna księga na jednego glutka. Zaklęcie pozostaje do zmiany i daje dodatkową akcję w walce (klawisz 6). Odblokowanie księgi kosztuje śluz i pył tylko raz; przenoszenie i wymiana są bezpłatne. Poprzednia księga wraca do ekwipunku.</p>`;
+ if(eqS>=0){const t=eqS/10|0,k=eqS%10,c=bkC(eqS),st=stt(eqS),o=bookOwner(eqS),ready=own(eqS)&&(S.bk[eqS]||S.s>=c.s&&S.it.dust>=c.d);
+ h+=`<div class="row"><div style="width:70px">${bookSvg(k,t,st)}</div><div class="grow"><b>${st?"Księga "+bookLabel(eqS):"Nieznana księga"}</b><small>${st?SE[k]+" · odnowienie 3 rundy · "+(S.bk[eqS]?"Gotowa do przypisania":"Koszt: 🟢 "+fmt(c.s)+" + ✨ "+c.d):"Wypada od fali "+Math.max(5,60*t)}${o?" · Przypisana: "+name(o.id)+(o.bag?" (plecak)":" (pole "+(o.i+1)+")"):""}</small></div>${o?`<button class="buy" onclick="unbindBook(${eqS})">Zdejmij</button>`:""}</div>`;
+ if(st){h+=`<h2>Wybierz glutka</h2><div class="col">`;
+ const card=(id,i,m,bag)=>`<button class="tile" onclick="assignBook(${eqS},${i},${bag})" ${!ready?"disabled":""}>${svg(id)}<div>${bag?"Plecak "+(i+1):"Pole "+(i+1)} · ${name(id)}</div><small>${bookOf(m)===null?"Brak księgi":bookLabel(bookOf(m))}</small><b>${o&&o.i===i&&o.bag===bag?"Przypisana":o?"Przenieś":"Zaklnij"}</b></button>`;
+ S.sl.slice(0,slots()).forEach((id,i)=>{if(id>=0)h+=card(id,i,S.smta[i],false)});S.bp.forEach((id,i)=>h+=card(id,i,S.bmta[i],true));h+="</div>"}}
+ h+=`<div class="books">`;for(let n=0;n<80;n++){const t=n/10|0,k=n%10,st=stt(n);h+=`<button class="bk${st==2?" on":""}${st?"":" lk"}${eqS==n?" sel":""}" title="${st?"Księga "+bookLabel(n):"Nieznana księga"}" onclick="eqS=${n};sfx('ui');draw()">${bookSvg(k,t,st)}</button>`}
  return h+`</div>`}
+
 /* ===== KODY ===== */
 const CODES={karmelek:{c:20000,m:"🍬 Karmelek! +20 000 monet"}};
 function redeem(){ac();const v=($("#cd").value||"").trim().toLowerCase(),c=CODES[v];if(v==="jktgames"){S.dropUntil=Date.now()+600000;$("#cd").value="";toast("🎁 Drop ×10 przez 10 minut!");sfx("claim");draw();persistProgress();return}if(!Object.hasOwn(CODES,v)||!c){toast("Nieprawidłowy kod");sfx("err");return}if(S.codes.includes(v)){toast("Kod już wykorzystany");sfx("err");return}S.codes.push(v);S.c+=c.c;S.total+=c.c;toast(c.m);sfx("claim");save();draw();persistProgress();burst($(".mp"),30)}
 
 /* ===== CENA GLUTKA, RESTART, MUZYKA ===== */
-const wRew=w=>40*1.09**(Math.max(1,w)-1);
+const wRew=w=>Math.floor(60*1.10**(Math.max(1,Math.min(500,w))-1));
 const owned=()=>S.sl.slice(0,slots()).filter(v=>v>=0).length+S.bp.length+S.evo.filter(Boolean).length*2;
 let rsArm=false,curT="";
 function rsGame(){if(!rsArm){rsArm=true;sfx("ui");draw();setTimeout(()=>{rsArm=false;if(op==6)draw()},5000);return}
@@ -866,7 +934,39 @@ const ARC=[
 {n:"Burzownik",e:"🌩️",hp:.9,dm:.85,hl:1,cr:.05,vp:0,sh:1,st:1.8}];
 const arcOf=id=>ARC[(Math.imul((id%1000)+1,2654435761)>>>0)%8];
 const xlv=x=>{let l=0;while(l<15){const n=2*(l+1);if(x<n)break;x-=n;l++}return l},xneed=l=>2*(l+1),xm=l=>l>=15?3:1+l*.04;
-const pst=(id,i)=>{const A=arcOf(id),l=xlv(S.xp[i]);return{dm:Math.floor(dmOf(id)*A.dm*xm(l)),hp:Math.floor(hpOf(id)*A.hp*(l>=15?2:1+l*.03))}};
+const isHidden=id=>id>=200&&id<210;
+const numStat=n=>Math.min(1e150,Math.max(1,Number(n)||1));
+const clearSlot=i=>{S.sl[i]=-1;S.xp[i]=0;S.smta[i]=null};
+const removeBag=j=>{S.bp.splice(j,1);S.bx.splice(j,1);S.bmta.splice(j,1)};
+function creatureStats(id,xp=0,meta=null,level=xlv(xp||0)){
+ const A=arcOf(id),hm=level>=15?2:1+level*.03,h=isHidden(id)&&meta?.hidden?.roll>=10?meta.hidden:null;
+ const dm=h?h.dm*xm(level):dmOf(id)*A.dm*xm(level)*(1+.08*S.up.atkb);
+ const hp=h?h.hp*hm:hpOf(id)*A.hp*hm*(1+.08*S.up.hpb);
+ const heal=h?h.heal*hm:hp*A.hl*(.4+.02*S.up.heal);
+ return {dm:Math.floor(numStat(dm)),hp:Math.floor(numStat(hp)),heal:Math.floor(numStat(heal)),inc:numStat(h?h.inc:inc(id))};
+}
+const pst=(id,i)=>creatureStats(id,S.xp[i],S.smta[i]);
+const slotInc=i=>isHidden(S.sl[i])&&S.smta[i]?.hidden?S.smta[i].hidden.inc:inc(S.sl[i]);
+const statLine=a=>"⚔ "+fmt(a.dm)+" · ❤ "+fmt(a.hp)+" · 💚 "+fmt(a.heal)+" · 🟢 "+fmt(a.inc)+"/s";
+function hiddenReference(){
+ let best=null,production=0;
+ S.sl.slice(0,slots()).forEach((id,i)=>{if(id<0||isHidden(id))return;const a=pst(id,i);if(!best||a.dm>best.dm||a.dm===best.dm&&a.hp>best.hp)best=a;production=Math.max(production,a.inc)});
+ return best?{...best,inc:production}:null;
+}
+function rollHidden(id,reference,random=Math.random){
+ const roll=10+Math.min(5,Math.max(0,Math.floor(random()*6))),m=roll*(id-199);
+ return {roll,dm:numStat(reference.dm*m),hp:numStat(reference.hp*m),heal:numStat(reference.heal*m),inc:numStat(reference.inc*100)};
+}
+function normalizeCreatures(){
+ S.smta=Array.isArray(S.smta)?S.smta:[];S.bmta=Array.isArray(S.bmta)?S.bmta:[];
+ const seen=new Set();
+ const normalize=(id,m)=>{if(id<0)return null;const out={};const n=bookOf(m);if(n!==null&&(S.bo[n]||S.bk[n])&&!seen.has(n)){out.spell=n;seen.add(n);S.bk[n]=true;S.bo[n]=true}
+ if(isHidden(id)){const h=m?.hidden;if(h&&["dm","hp","heal","inc"].every(k=>Number.isFinite(h[k])&&h[k]>0)){out.hidden={roll:Number.isInteger(h.roll)&&h.roll>=10&&h.roll<=15?h.roll:0,dm:numStat(h.dm),hp:numStat(h.hp),heal:numStat(h.heal),inc:numStat(h.inc)}}
+ else{const a=creatureStats(id,0);out.hidden={roll:0,...a}}}
+ return Object.keys(out).length?out:null};
+ S.smta=S.sl.map((id,i)=>normalize(id,S.smta[i]));S.bmta=S.bp.map((id,i)=>normalize(id,S.bmta[i]));
+}
+
 const hybX=(a,b)=>1000*(Math.floor((a+b)/2)+1)+hyb(a,b);
 const ET=[{hp:1,dm:1},{hp:1.2,dm:1,arm:.15},{hp:1.8,dm:.8,arm:.3},{hp:1,dm:1.5},{hp:.9,dm:.65,dbl:1},{hp:1,dm:1,hl:.06},{hp:1,dm:.9,buf:.12},{hp:1.4,dm:1.3,arm:.15},{hp:.8,dm:1.1,dg:.3},{hp:1,dm:1.2,low:1},{hp:.9,dm:.8,hla:.08},{hp:2.2,dm:1.1,aoe:.45}];
 const trs=o=>`${o.arm?`<b>🛡${Math.round(o.arm*100)}%</b>`:""}${o.dg?"<b>💨</b>":""}${o.dbl?"<b>⚔×2</b>":""}${o.aoe?"<b>💥</b>":""}${o.hl||o.hla?"<b>💚</b>":""}${o.low?"<b>🎯</b>":""}${o.buf?"<b>🚩</b>":""}`;
@@ -875,8 +975,8 @@ const fpr=i=>Math.floor(Math.max(FOODS[i].min,wRew(S.wave)*FOODS[i].p));
 function expH(){let h=`<h2>🍖 Karmienie (EXP)</h2><p>Glutki zdobywają EXP za akcje i ukończone walki. Możesz też karmić wybranego glutka, aby podnieść jego poziom (maks. 15). Poziom 15 daje ogromny skok siły. Jedzenie kupisz za monety albo zdobędziesz w walkach. Masz: ${FOODS.map((f,i)=>f.e+" "+S.fd[FK[i]]).join(" · ")}.</p><div class="col">`;
  S.sl.slice(0,slots()).forEach((id,i)=>{if(id<0)return;const l=xlv(S.xp[i]);h+=`<button class="tile" style="${exS===i?"outline:4px solid #fff23b":""}" onclick="exS=${i};sfx('ui');draw()">${svg(id)}<div>${arcOf(id).e} ${id>=200?"★":"Poz. "+(id+1)} · Lv ${l}</div></button>`});h+="</div>";
  if(exS>=0&&S.sl[exS]>=0){const id=S.sl[exS],x=S.xp[exS],l=xlv(x),A=arcOf(id);let rem=x;for(let q=0;q<l;q++)rem-=xneed(q);const nd=l<15?xneed(l):1;
-  const st=lv=>`⚔ ${fmt(Math.floor(dmOf(id)*A.dm*xm(lv)))} · ❤ ${fmt(Math.floor(hpOf(id)*A.hp*(lv>=15?2:1+lv*.03)))}`;
-  h+=`<div class="row"><div style="width:80px">${svg(id)}</div><div class="grow"><b>${name(id)} · ${A.e} ${A.n} · Lv ${l}${l>=15?" MAX":""}</b><small>Teraz: ${st(l)}${l<15?" · następny poziom: "+st(l+1):""}</small><div class="bar"><span style="width:${l>=15?100:rem/nd*100}%"></span></div></div></div>`;
+  const st=lv=>statLine(creatureStats(id,x,S.smta[exS],lv));
+  h+=`<div class="row"><div style="width:80px">${svg(id)}</div><div class="grow"><b>${name(id)} · ${A.e} ${A.n} · Lv ${l}${l>=15?" MAX":""}</b><small>${isHidden(id)?(S.smta[exS]?.hidden?.roll?"Wylosowany mnożnik: "+S.smta[exS].hidden.roll+" × "+(id-199)+" · ":"Starszy ukryty · "):""}${bookOf(S.smta[exS])!==null?"📖 "+bookLabel(bookOf(S.smta[exS]))+" · ":""}Teraz: ${st(l)}${l<15?" · następny poziom: "+st(l+1):""}</small><div class="bar"><span style="width:${l>=15?100:rem/nd*100}%"></span></div></div></div>`;
   FOODS.forEach((f,i)=>{const hv=S.fd[FK[i]],g=Math.ceil(f.x*(1+.1*S.up.feed));h+=`<div class="row"><div style="font-size:34px">${f.e}</div><div class="grow"><b>${f.n} (+${g} EXP) · masz ${hv}</b><small>Cena: <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(fpr(i))}</small></div><button class="buy" onclick="feed(${i},0)" ${hv&&l<15?"":"disabled"}>Nakarm</button><button class="buy" onclick="feed(${i},1)" ${S.c>=fpr(i)&&l<15?"":"disabled"}>Kup i nakarm</button></div>`})}
  else h+=`<p>Wybierz glutka powyżej.</p>`;return h}
 function feed(i,buy){ac();if(exS<0||S.sl[exS]<0||xlv(S.xp[exS])>=15)return;if(buy){const c=fpr(i);if(S.c<c){sfx("err");return}S.c-=c}else{if(!S.fd[FK[i]]){sfx("err");return}S.fd[FK[i]]--}
@@ -939,16 +1039,24 @@ const QT=[
 {k:"evn",t:g=>"Odbierz hybrydę z ewolucji",g:i=>1,v:()=>S.evn,ok:()=>lvl()>=25},
 {k:"bkn",t:g=>"Zaklnij księgę",g:i=>1,v:()=>S.bk.filter(Boolean).length,ok:()=>S.bo.some((x,n)=>x&&!S.bk[n])}];
 const qSnap=()=>{const b={};QT.forEach(T=>{b[T.k]=T.z?0:T.v()});return b};
-function ensureQ(){const k=dayKey();if(S.q&&S.q.day===k&&S.q.v==2)return;const had=!!S.q;
- const r=rng([...k].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7)),gi=Math.min(2,Math.floor(lvl()/15)),pool=QT.filter(T=>!T.ok||T.ok()).map(T=>[r(),T]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1]);
- S.q={v:2,day:k,base:qSnap(),cl:[],list:pool.map(T=>({k:T.k,g:T.g(gi)})),bonus:0};if(had)toast("📜 Nowe zadania dzienne!")}
-const qT=i=>QT.find(x=>x.k==S.q.list[i].k),qp=i=>Math.max(0,qT(i).v()-(S.q.base[S.q.list[i].k]||0)),qRew=()=>({c:Math.floor(wRew(S.wave)*1.2),d:1+Math.floor(S.wave/12)});
+const questLevel=()=>Math.min(10,Math.max(1,Math.floor((lvl()-1)/10)+1));
+function questReward(t,rank){const weight={prod:1.1,merges:1.4,wins:1.5,kills:1.3,mgp:.9,ft:1,bosses:2,total:1.2,ts:1,upsum:1.3,disc:1.5,best:2,daily:.65,evn:2,bkn:1.5}[t.k]||1;
+ const base=Math.max(100,wRew(S.wave)*1.5,normalPrice(S.up.tier)*1.5);
+ return {c:Math.floor(base*(1+.45*(rank-1))*weight),d:Math.max(1,Math.floor(rank*weight*(1+S.wave/30)))};
+}
+function ensureQ(){const k=dayKey(),rank=questLevel();if(S.q&&S.q.day===k){
+ if(S.q.v!==3){S.q.v=3;S.q.level=rank;for(const t of S.q.list){t.level=rank;t.reward=questReward(t,rank)}}return}
+ const had=!!S.q,r=rng([...k].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7)),gi=Math.min(2,Math.floor((rank-1)/2)),pool=QT.filter(T=>!T.ok||T.ok()).map(T=>[r(),T]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1]);
+ const fixed=["disc","best","daily","evn","bkn"];
+ S.q={v:3,day:k,level:rank,base:qSnap(),cl:[],list:pool.map(T=>{const g=fixed.includes(T.k)?T.g(gi):Math.ceil(T.g(gi)*(1+.40*(rank-1)));const t={k:T.k,g,level:rank};t.reward=questReward(t,rank);return t}),bonus:0};if(had)toast("📜 Nowe zadania dzienne!")}
+const qT=i=>QT.find(x=>x.k==S.q.list[i].k),qp=i=>Math.max(0,qT(i).v()-(S.q.base[S.q.list[i].k]||0)),qRew=i=>S.q.list[i].reward;
+
 const questClaimable=()=>{ensureQ();return S.q.list.some((t,i)=>!S.q.cl[i]&&qp(i)>=t.g)};
-function questH(){ensureQ();const q=S.q,rw=qRew();let h=`<h2>📜 Zadania dnia (${q.cl.filter(Boolean).length}/${q.list.length})</h2><p>Co dzień o 9:00 losują się nowe (za ${dur(nx9()-Date.now())}).</p><div class="ug">`;
- q.list.forEach((t,i)=>{const T=qT(i),p=Math.min(qp(i),t.g),ok=p>=t.g,cl=q.cl[i];h+=`<div class="row"><div class="grow"><b>${cl?"✓ ":""}${T.t(t.g)}</b><small><span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(rw.c)} · ✨ ${rw.d}</small><div class="bar"><span style="width:${p/t.g*100}%"></span></div></div>${cl?"<small>odebrane</small>":ok?`<button class="buy" onclick="claimQ(${i})">Odbierz</button>`:`<small>${fmt(p)}/${fmt(t.g)}</small>`}</div>`});
- h+=`</div><p>${q.bonus?"✓ Wszystkie zadania wykonane, bonus odebrany!":"Za wszystkie "+q.list.length+" zadań: bonus 💎 2 + 🧪 1 + 🧬 1."}</p>`;return h}
-function claimQ(i){const q=S.q;if(q.cl[i]||qp(i)<q.list[i].g)return;const rw=qRew();S.c+=rw.c;S.total+=rw.c;S.it.dust+=rw.d;q.cl[i]=1;sfx("claim");
- if(q.cl.filter(Boolean).length==q.list.length&&!q.bonus){q.bonus=1;S.it.crys+=2;S.fd.e++;S.it.dna++;toast("🎉 Bonus za wszystkie zadania: 💎 🧪 🧬")}draw()}
+function questH(){ensureQ();const q=S.q;let h=`<h2>📜 Zadania dnia (${q.cl.filter(Boolean).length}/${q.list.length})</h2><p>Poziom zadań: ${q.level}/10 · Co dzień o 9:00 losują się nowe (za ${dur(nx9()-Date.now())}).</p><div class="ug">`;
+ q.list.forEach((t,i)=>{const rw=qRew(i),T=qT(i),p=Math.min(qp(i),t.g),ok=p>=t.g,cl=q.cl[i];h+=`<div class="row"><div class="grow"><b>${cl?"✓ ":""}${T.t(t.g)}</b><small><span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(rw.c)} · ✨ ${rw.d}</small><div class="bar"><span style="width:${p/t.g*100}%"></span></div></div>${cl?"<small>odebrane</small>":ok?`<button class="buy" onclick="claimQ(${i})">Odbierz</button>`:`<small>${fmt(p)}/${fmt(t.g)}</small>`}</div>`});
+ h+=`</div><p>${q.bonus?"✓ Wszystkie zadania wykonane, bonus odebrany!":"Za wszystkie "+q.list.length+" zadań: bonus 💎 "+(2+Math.floor(q.level/2))+" + 🧪 "+Math.ceil(q.level/3)+" + 🧬 "+q.level+"."}</p>`;return h}
+function claimQ(i){ensureQ();const q=S.q;if(!q.list[i]||q.cl[i]||qp(i)<q.list[i].g)return;const rw=qRew(i);S.c+=rw.c;S.total+=rw.c;S.it.dust+=rw.d;q.cl[i]=1;sfx("claim");
+ if(q.cl.filter(Boolean).length==q.list.length&&!q.bonus){q.bonus=1;S.it.crys+=2+Math.floor(q.level/2);S.fd.e+=Math.ceil(q.level/3);S.it.dna+=q.level;toast("🎉 Bonus za wszystkie zadania: 💎 🧪 🧬")}draw()}
 let lastT=Date.now();
 function setNick(v){S.nick=v.replace(/[<>&"]/g,"").trim().slice(0,16)||"Gracz";save();pHud()}
 addEventListener("pagehide",()=>{if(!JKT)save()});document.addEventListener("visibilitychange",()=>{if(document.hidden&&!JKT)save()});
@@ -979,7 +1087,7 @@ if(JKT)window.addEventListener("message",e=>{
 if(!JKT)(()=>{try{localStorage.setItem("glutki_t","1");localStorage.removeItem("glutki_t")}catch(e){stOK=false;setTimeout(()=>toast("⚠️ Przeglądarka blokuje zapis. Użyj Profil → Zapis gry, aby wyeksportować postęp."),7000)}})();
 let svTO=0;function sv(){if(JKT)return;const n=Date.now();if(n-svT>1500){svT=n;save()}else if(!svTO)svTO=setTimeout(()=>{svTO=0;svT=Date.now();save()},1600)}
 addEventListener("beforeunload",save);
-function normS(){for(const k in UP)S.up[k]=S.up[k]||0;S.it=S.it||{dna:0,bone:0,crys:0};S.it.dust=S.it.dust||0;S.bp=S.bp||[];S.bk=S.bk||[];S.bo=S.bo||[];S.codes=S.codes||[];S.ach=S.ach||[];while(S.sl.length<24)S.sl.push(-1);S.xp=S.xp||[];while(S.xp.length<24)S.xp.push(0);S.bx=S.bx||[];while(S.bx.length<S.bp.length)S.bx.push(0);S.dropUntil=Number.isFinite(S.dropUntil)?S.dropUntil:0;ensureQ()}
+function normS(){S.fd={a:0,m:0,e:0,...S.fd};for(const k in UP)S.up[k]=S.up[k]||0;S.it=S.it||{dna:0,bone:0,crys:0};S.it={dna:0,bone:0,crys:0,dust:0,...S.it};S.bp=S.bp||[];S.bk=S.bk||[];S.bo=S.bo||[];S.codes=S.codes||[];S.ach=S.ach||[];while(S.sl.length<24)S.sl.push(-1);S.xp=S.xp||[];while(S.xp.length<24)S.xp.push(0);S.bx=S.bx||[];while(S.bx.length<S.bp.length)S.bx.push(0);normalizeCreatures();S.dropUntil=Number.isFinite(S.dropUntil)?S.dropUntil:0;ensureQ()}
 function zapisH(){return `<h2>💾 Zapis gry</h2><div class="row"><div class="grow"><b>Automatyczny zapis co 5 minut</b><small id="saveInfo">${saveLabel()}</small><small>Zapis także przy zamknięciu. Trwająca walka nie jest wznawiana.</small></div><button class="buy" onclick="persistProgress(false,true)">Zapisz teraz</button></div><div class="row"><div class="grow"><b>Kopia zapasowa</b><small>Pokaż kod zapisu, skopiuj go i wklej później (np. na innym urządzeniu lub gdy przeglądarka blokuje zapis).</small></div><button class="buy" onclick="expSave()">Pokaż kod</button></div><textarea id="sv" rows="3" placeholder="Tu pojawi się kod zapisu albo wklej własny kod…"></textarea><div class="row"><div class="grow"><small>Wczytanie kodu nadpisuje obecny postęp (wymaga drugiego kliknięcia).</small></div><button class="buy" onclick="impSave()">Wczytaj kod</button></div>`}
 function expSave(){const t=$("#sv");t.value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast("Skopiowano kod zapisu"),()=>toast("Zaznacz i skopiuj kod ręcznie"))}catch(e){toast("Zaznacz i skopiuj kod ręcznie")}}
 function impSave(){const t=$("#sv");let o;try{o=JSON.parse(decodeURIComponent(escape(atob(t.value.trim()))))}catch(e){toast("Nieprawidłowy kod zapisu");sfx("err");return}
@@ -987,7 +1095,7 @@ function impSave(){const t=$("#sv");let o;try{o=JSON.parse(decodeURIComponent(es
  if(!impArm){impArm=true;toast("Kliknij jeszcze raz, aby nadpisać obecny postęp");setTimeout(()=>{impArm=false},5000);return}
  impArm=false;S=Object.assign(def(),o);normS();save();sel=null;ep=[];bpick=[];facK=-1;op=0;sfx("claim");draw();persistProgress();toast("Zapis wczytany")}
 
-for(const k in UP)S.up[k]=S.up[k]||0;while(S.sl.length<24)S.sl.push(-1);while(S.xp.length<24)S.xp.push(0);while(S.bx.length<S.bp.length)S.bx.push(0);S.ach=S.ach||[];ensureQ();achScan(true);setInterval(()=>achScan(false),1500);setInterval(ensureQ,1000);S.it=S.it||{dna:0,bone:0,crys:0};S.it.dust=S.it.dust||0;S.bp=S.bp||[];S.bk=S.bk||[];S.bo=S.bo||[];S.codes=S.codes||[];
+normS();achScan(true);setInterval(()=>achScan(false),1500);setInterval(ensureQ,1000);
 if(S.t){const sec=Math.min((Date.now()-S.t)/1000,(8+S.up.off)*3600),g=totalInc()*sec*Math.min(1,.5+.05*S.up.off);if(g>1&&sec>30){S.s+=g;S.ts+=g;setTimeout(()=>toast("🌙 Śluz offline: +"+fmt(g)+" ("+dur(sec*1000)+")"),800)}}
 addEventListener("pointerdown",()=>ac(),{once:true});
 draw();
