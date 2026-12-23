@@ -193,6 +193,7 @@ button{font-family:inherit}
 #sv{width:100%;box-sizing:border-box;font:12px monospace;padding:6px;border:3px solid #2b1a0a;border-radius:10px;background:#fff;color:#3b2a1a;margin-bottom:8px}
 @media(orientation:portrait){#rot{display:flex}}
 @media(prefers-reduced-motion:reduce){.cl,.sm,.spin,.belt,.slot svg,.make{animation:none}}
+.coin-icon{display:inline-block;width:1em;height:1em;box-sizing:border-box;vertical-align:-.13em;border-radius:50%;border:2px solid #ffdc72;background:radial-gradient(circle at 34% 27%,#fff5b0 0%,#ffc447 35%,#d98b0b 82%);box-shadow:inset 0 0 0 1px #a76b17,0 1px 3px #0005;position:relative;flex-shrink:0}.coin-icon:after{content:"";position:absolute;inset:23% 36%;border-radius:1px;background:#a96611;box-shadow:1px 0 #ffed9a}
 </style></head>
 <body>
 <div id="stage">
@@ -210,10 +211,10 @@ button{font-family:inherit}
 <g class="spin" style="animation-duration:12s"><circle cx="1260" cy="310" r="34" fill="none" stroke="#9aa4ad" stroke-width="14" stroke-dasharray="11 10"/><circle cx="1260" cy="310" r="25" fill="#c8d0d6" stroke="#7a848c" stroke-width="5"/></g>
 <rect y="330" width="1600" height="570" fill="url(#fl)"/><rect y="330" width="1600" height="570" fill="url(#ck)"/><g id="dec"></g><rect y="322" width="1600" height="40" fill="#4a4f58" stroke="#2a2d33" stroke-width="5"/><line x1="0" y1="342" x2="1600" y2="342" stroke="#ffd24d" stroke-width="12" stroke-dasharray="24 24" class="belt"/>
 </svg>
-<div class="hud"><button class="av" id="av" onclick="opn(6)" aria-label="Profil"></button><div class="pill" id="coins">0</div><div class="pill" id="slm">0</div><div class="pill" id="ips" style="font-size:clamp(14px,2.6vh,22px)"></div><div class="pill" id="itm" style="font-size:clamp(14px,2.6vh,22px)"></div><div class="pill" id="dc" style="font-size:clamp(14px,2.6vh,22px)"></div><div class="pill" id="dropBoost" hidden style="font-size:clamp(12px,2vh,18px)"></div></div>
+<div class="hud"><button class="av" id="av" onclick="opn(6)" aria-label="Profil"></button><div class="pill" id="coins"><span class="coin-icon" aria-label="monety" role="img"></span> <span id="coinValue">0</span></div><div class="pill" id="slm">0</div><div class="pill" id="ips" style="font-size:clamp(14px,2.6vh,22px)"></div><div class="pill" id="itm" style="font-size:clamp(14px,2.6vh,22px)"></div><div class="pill" id="dc" style="font-size:clamp(14px,2.6vh,22px)"></div><div class="pill" id="dropBoost" hidden style="font-size:clamp(12px,2vh,18px)"></div></div>
 <div class="ico"><button class="ib" id="bm" onclick="tgl('m')" aria-label="Muzyka">🎵</button><button class="ib" id="bs" onclick="tgl('s')" aria-label="Efekty">🔊</button><button class="ib" onclick="fs()" aria-label="Pełny ekran">⛶</button></div>
 <div class="floor" id="floor"></div>
-<div id="bot"><div class="selbar" id="selbar"></div><div id="tsel"></div><button class="make" id="mk" onclick="make()">Kup <span class="lb">glutka </span>· 🪙 <span id="mkPrice"></span></button></div>
+<div id="bot"><div class="selbar" id="selbar"></div><div id="tsel"></div><button class="make" id="mk" onclick="make()">Kup <span class="lb">glutka </span>· <span class="coin-icon" aria-label="monety" role="img"></span> <span id="mkPrice"></span></button></div>
 <div class="side"><button class="sb" onclick="opn(9)"><i>🎮</i>Mini gry</button><button class="sb" onclick="opn(7)"><i>🛒</i>Sklep</button><button class="sb" id="evb" onclick="opn(5)"><i>🔒</i>Ewolucja</button><button class="sb" onclick="opn(4)"><i>⚔️</i>Walka</button><button class="sb" onclick="opn(1)"><i>⚙️</i>Ulepszenia</button><button class="sb" onclick="opn(2)"><i>📖</i>Kolekcja</button><button class="sb" onclick="opn(3)"><i>📜</i>Zadania<span class="dot" id="dot"></span></button></div>
 <div class="modal" id="md" hidden></div>
 <div class="bt" id="bt" hidden><svg class="bbg" id="bbg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div id="bc"></div></div>
@@ -309,9 +310,9 @@ function see(id){if(!S.disc.includes(id)){S.disc.push(id);toast("✨ Nowy stwore
 function burst(el,n=18){if(!el)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;for(let i=0;i<n;i++){const p=document.createElement("i");p.className="pt";p.style.cssText=`left:${cx}px;top:${cy}px;background:hsl(${Math.random()*360} 100% 60%)`;document.body.appendChild(p);const a=Math.random()*6.28,d=70+Math.random()*110;p.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) scale(.2)`,opacity:0}],{duration:800,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>p.remove()}}
 function ftxt(el,t){if(!el)return;const r=el.getBoundingClientRect(),p=document.createElement("div");p.className="ft";p.textContent=t;p.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px`;document.body.appendChild(p);p.animate([{transform:"translate(-50%,0)",opacity:1},{transform:"translate(-50%,-60px)",opacity:0}],{duration:1100}).onfinish=()=>p.remove()}
 const slotEl=i=>document.querySelectorAll(".slot")[i];
-function spawn(){const i=S.sl.slice(0,slots()).indexOf(-1);if(i<0)return false;const t=Math.min(S.bt||0,S.up.tier);S.sl[i]=t;S.xp[i]=0;S.prod++;fx={i,k:"drop"};see(t);sfx("drop");return true}
+function spawn(){const i=S.sl.slice(0,slots()).indexOf(-1);if(i<0)return false;const t=buyTier();S.sl[i]=t;S.xp[i]=0;S.prod++;fx={i,k:"drop"};see(t);sfx("drop");return true}
 function buy(k){ac();const c=cost(k),u=UP[k];if(have(k)<c||S.up[k]>=u.max){sfx("err");return}if(u.cur=="s")S.s-=c;else S.c-=c;S.up[k]++;sfx("buy");draw()}
-function claim(){ac();if(S.daily===today())return;const y=dayKey(Date.now()-864e5);S.streak=S.daily===y?S.streak+1:1;S.daily=today();const m=(1+.2*Math.min(S.streak,7))*(1+.1*S.up.daily),g=(60+8*Math.min(S.best,400))*m,sg=Math.max(100,totalInc()*600)*m;S.c+=g;S.total+=g;S.s+=sg;toast("🎁 Nagroda dnia: +🪙"+fmt(g)+" +🟢"+fmt(sg));sfx("claim");burst($(".mp"),30);draw()}
+function claim(){ac();if(S.daily===today())return;const y=dayKey(Date.now()-864e5);S.streak=S.daily===y?S.streak+1:1;S.daily=today();const m=(1+.2*Math.min(S.streak,7))*(1+.1*S.up.daily),g=(60+8*Math.min(S.best,400))*m,sg=Math.max(100,totalInc()*600)*m;S.c+=g;S.total+=g;S.s+=sg;toast("🎁 Nagroda dnia: +💰"+fmt(g)+" +🟢"+fmt(sg));sfx("claim");burst($(".mp"),30);draw()}
 function opn(k){ac();if(k==4){bopen();return}op=k;if(k==5)ep=[];sfx("ui");draw()}
 function cls(){mgStop();op=0;sfx("ui");draw();persistProgress()}
 function drawStage(){
@@ -325,7 +326,7 @@ function drawStage(){
 function modal(){
  const m=$("#md");if(op==9&&MGS)return;if((op==6||op==7)&&document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)&&m.contains(document.activeElement))return;if(!op){mOp=0;m.hidden=true;m.innerHTML="";return}
  let h=`<div class="mp"><button class="x" onclick="cls()" aria-label="Zamknij">✕</button>`;
- if(op==1){h+=`<div class="ug">`;GR.forEach(([t,ks])=>{h+=`<h2>${t}</h2>`;ks.forEach(k=>{const u=UP[k],l=S.up[k]||0,mx=l>=u.max;h+=`<div class="row"><div class="grow"><b>${u.n} (poz. ${l})</b><small>${u.d(l)}</small></div><button class="buy" data-k="${k}" onclick="buy('${k}')" ${mx||have(k)<cost(k)?"disabled":""}>${mx?"MAX":(u.cur=="s"?"🟢 ":"🪙 ")+fmt(cost(k))}</button></div>`})});h+=`</div>`}
+ if(op==1){h+=`<div class="ug">`;GR.forEach(([t,ks])=>{h+=`<h2>${t}</h2>`;ks.forEach(k=>{const u=UP[k],l=S.up[k]||0,mx=l>=u.max;h+=`<div class="row"><div class="grow"><b>${u.n} (poz. ${l})</b><small>${u.d(l)}</small></div><button class="buy" data-k="${k}" onclick="buy('${k}')" ${mx||have(k)<cost(k)?"disabled":""}>${mx?"MAX":(u.cur=="s"?"🟢 ":"<span class=coin-icon aria-label=monety role=img></span> ")+fmt(cost(k))}</button></div>`})});h+=`</div>`}
  if(op==2){h+=`<h2>Kolekcja: ${S.disc.filter(x=>x<200).length}/200</h2><div class="col">`;for(let i=0;i<200;i++){const d=S.disc.includes(i);h+=`<div class="tile${d?"":" no"}">${svg(i)}<div style="color:${RC[rar(i)]};font-weight:700">${d?name(i):"???"}</div></div>`}
   h+=`</div><h2 style="margin-top:14px">Ukryte: ${S.disc.filter(x=>x>=200&&x<300).length}/10</h2><div class="col">`;for(let i=200;i<210;i++){const d=S.disc.includes(i);h+=`<div class="tile${d?"":" no"}">${svg(i)}<div style="font-weight:700">${d?name(i):"???"}</div></div>`}
   h+=`</div><h2 style="margin-top:14px">Hybrydy: ${S.disc.filter(x=>x>=300).length}/50</h2><div class="col">`;for(let i=300;i<350;i++){const d=S.disc.includes(i);h+=`<div class="tile${d?"":" no"}">${svg(i)}<div style="font-weight:700">${d?name(i):"???"}</div></div>`}h+=`</div><p>Rzadkości: ${RN.map((r,i)=>`<b style="color:${RC[i]}">${r}</b>`).join(", ")}. Ukryte stworzenia mogą pojawić się przy łączeniu.</p>`}
@@ -336,7 +337,7 @@ function modal(){
  const sc=m.firstChild?m.firstChild.scrollTop:0;m.innerHTML=h+"</div>";m.hidden=false;if(mOp===op&&m.firstChild)m.firstChild.style.animation="none";mOp=op;if(m.firstChild)m.firstChild.scrollTop=sc;
 }
 function draw(){drawStage();modal();hud();pHud();facDraw();sbar();tsel();sv()}
-function hud(){const boost=$("#dropBoost");boost.hidden=dropMult()===1;boost.textContent=boost.hidden?"":"🎁 ×10 · "+dur(S.dropUntil-Date.now());const shopBoost=$("#shopBoost");if(shopBoost)shopBoost.textContent=boost.hidden?"":boost.textContent;$("#coins").textContent="🪙 "+fmt(S.c);$("#slm").textContent="🟢 "+fmt(S.s);$("#ips").textContent="+"+fmt(totalInc())+"/s";$("#itm").textContent="🧬"+S.it.dna+" 🦴"+S.it.bone+" 💎"+S.it.crys+" ✨"+fmt(S.it.dust);$("#dc").textContent="📖 "+S.disc.length;const price=bcost(),priceText=fmt(price),priceEl=$("#mkPrice"),makeBtn=$("#mk");if(priceEl.textContent!==priceText)priceEl.textContent=priceText;makeBtn.classList.toggle("poor",S.c<price);makeBtn.title=S.sl.slice(0,slots()).includes(-1)?"Kup glutka":"Brak miejsca — połącz glutki lub przenieś je do ekwipunku";$("#dot").hidden=S.daily===today()&&!S.ach.includes(1)&&!questClaimable();
+function hud(){const boost=$("#dropBoost");boost.hidden=dropMult()===1;boost.textContent=boost.hidden?"":"🎁 ×10 · "+dur(S.dropUntil-Date.now());const shopBoost=$("#shopBoost");if(shopBoost)shopBoost.textContent=boost.hidden?"":boost.textContent;$("#coinValue").textContent=fmt(S.c);$("#slm").textContent="🟢 "+fmt(S.s);$("#ips").textContent="+"+fmt(totalInc())+"/s";$("#itm").textContent="🧬"+S.it.dna+" 🦴"+S.it.bone+" 💎"+S.it.crys+" ✨"+fmt(S.it.dust);$("#dc").textContent="📖 "+S.disc.length;const price=bcost(),priceText=fmt(price),priceEl=$("#mkPrice"),makeBtn=$("#mk");if(priceEl.textContent!==priceText)priceEl.textContent=priceText;makeBtn.classList.toggle("poor",S.c<price);makeBtn.title=S.sl.slice(0,slots()).includes(-1)?"Kup glutka":"Brak miejsca — połącz glutki lub przenieś je do ekwipunku";$("#dot").hidden=S.daily===today()&&!S.ach.includes(1)&&!questClaimable();
  document.querySelectorAll(".buy[data-k]").forEach(e=>{const k=e.dataset.k;if(S.up[k]<UP[k].max)e.disabled=have(k)<cost(k)})}
 setInterval(()=>{const nowT=Date.now(),dtt=Math.max(0,Math.min((nowT-lastT)/1000,(8+S.up.off)*3600));lastT=nowT;const g=totalInc()*dtt*(dtt>5?Math.min(1,.5+.05*S.up.off):1);S.s+=g;S.ts+=g;if(dtt>5&&g>1)toast("🌙 Śluz offline: +"+fmt(g));
  if(S.up.auto>0){at+=.1;if(at>=Math.max(.8,6*.9**S.up.auto)){at=0;const c=bcost();if(S.c>=c*4&&spawn()){S.c-=c;S.bought++;drawStage();hud();sbar();facDraw()}}}
@@ -352,7 +353,7 @@ SFX.boom=t=>{tone(120,t,.4,"sawtooth",.3,30);tone(300,t,.2,"square",.12,60)};
 SFX.lose=t=>[7,4,0,-5].forEach((n,i)=>tone(fq(n),t+i*.18,.4,"triangle",.2));
 const hpOf=id=>Math.floor(40*1.3**eff(id)),dmOf=id=>Math.floor(10*1.3**eff(id));
 const MN=["Zombie","Szyszak","Wiadrak","Kasko","Kudłacz","Czapnik","Flagowiec","Futbolista","Tańczący","Kopacz","Doktor","Gigant"],mc={};
-const bcost=()=>Math.max(30,Math.floor(wRew(S.wave)*(.4+.2*owned())*.96**S.up.disc)),mc2=v=>Math.floor(10*3**v*(1-.03*S.up.mrg)),have=k=>UP[k].cur=="s"?S.s:S.c,dnaC=(a,b)=>Math.max(2,3+Math.floor((a+b)/8)-(S.up.evd/2|0));
+const buyTier=()=>Math.max(0,Math.min(S.up.tier,Math.floor(S.bt||0))),bcost=()=>Math.ceil(Math.max(30,Math.floor(wRew(S.wave)*(.4+.2*owned())*.96**S.up.disc))*1.65**buyTier()),mc2=v=>Math.floor(10*3**v*(1-.03*S.up.mrg)),have=k=>UP[k].cur=="s"?S.s:S.c,dnaC=(a,b)=>Math.max(2,3+Math.floor((a+b)/8)-(S.up.evd/2|0));
 const lvl=()=>Math.floor(Math.sqrt((S.prod+S.merges*3+S.best*25+S.disc.length*5)/4))+1;
 function noise(t,d,v,f){const n=AC.sampleRate*d|0,bf=AC.createBuffer(1,n,AC.sampleRate),a=bf.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=AC.createBufferSource(),g=AC.createGain(),fl=AC.createBiquadFilter();fl.type="highpass";fl.frequency.value=f;s.buffer=bf;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);g.connect(MG);s.start(t)}
 SFX.swish=t=>noise(t,.18,.25,2500);
@@ -442,7 +443,7 @@ function bdraw(){areaSet();const el=$("#bc");let h="";
   const n=B.en.length,live=livingEnemyIndices();
   B.en.forEach((o,j)=>{const dead=o.hp<=0,ar=n<=3?"grid-row:1/3":"";h+=`<button id="e${j}" class="cd en${dead?" dead":""}${B.mode=="atk"&&!dead?" tg":""}" style="${ar}" onclick="bt(${j})"><div class="nm">${dead?"✕ · ":live.indexOf(j)+1+" · "}${o.boss?"BOSS ":""}${MN[o.k]}</div>${msvg(o.k,o.boss)}<div class="hp"><span style="width:${o.hp/o.mhp*100}%"></span><em>${fmt(Math.ceil(o.hp))}</em></div><div class="bd"><b>⚔${fmt(o.dm)}</b>${trs(o)}</div></button>`});
   h+=`</div></div><div class="acts">`;
-  if(B.ph=="end")h+=`<div class="endbox"><h2>${B.win?"🏆 Zwycięstwo!":"💀 Porażka"}</h2><p>${B.win?"Nagroda: 🪙 "+fmt(B.g)+(B.dr?" · "+B.dr:"")+(B.first?" · odblokowana fala "+S.wave:" (powtórka)"):"Połącz glutki w silniejsze albo skrzyżuj hybrydy i spróbuj ponownie."}</p><div class="acts"><button class="sb" onclick="${B.win?"bw=Math.min(bw+1,S.wave,500);":""}B={ph:'pick',fl:[],ko:[]};bdraw()">${B.win?"Następna fala":"Spróbuj ponownie"}</button><button class="sb" onclick="B={ph:'pick',fl:[],ko:[]};bdraw()">Mapa fal</button></div></div>`;
+  if(B.ph=="end")h+=`<div class="endbox"><h2>${B.win?"🏆 Zwycięstwo!":"💀 Porażka"}</h2><p>${B.win?"Nagroda: <span class='coin-icon' aria-label='monety' role='img'></span> "+fmt(B.g)+(B.dr?" · "+B.dr:"")+(B.first?" · odblokowana fala "+S.wave:" (powtórka)"):"Połącz glutki w silniejsze albo skrzyżuj hybrydy i spróbuj ponownie."}</p><div class="acts"><button class="sb" onclick="${B.win?"bw=Math.min(bw+1,S.wave,500);":""}B={ph:'pick',fl:[],ko:[]};bdraw()">${B.win?"Następna fala":"Spróbuj ponownie"}</button><button class="sb" onclick="B={ph:'pick',fl:[],ko:[]};bdraw()">Mapa fal</button></div></div>`;
   else if(B.lock){if(B.et)h+=`<div class="pill">Tura potworów…</div>`}
   else{
    if(B.sel!=null&&!B.mode){const a=B.team[B.sel];h+=`<button class="sb" onclick="bmode('atk')">1 · ⚔️ Atak ${fmt(a.dm)}</button><button class="sb" onclick="bmode('heal')">2 · 💚 Lecz ${fmt(Math.floor(a.mhp*a.ar.hl*(.4+.02*S.up.heal+.003*sp(4))))}</button><button class="sb" onclick="bmode('sh')">3 · 🛡️ Tarcza</button><button class="sb" onclick="bmode('rage')" ${a.cd?"disabled":""}>4 · 💥 Burza ${a.cd?"("+a.cd+")":""}</button>`}
@@ -483,7 +484,7 @@ function make(){
  // A click is a purchase, not a time-gated action. Only funds and free slots may block it.
  try{ac()}catch(e){}
  const c=bcost();
- if(S.c<c){toast("Za mało monet! Potrzebujesz 🪙 "+fmt(c));sfx("err");return}
+ if(S.c<c){toast("Za mało monet! Potrzebujesz 💰 "+fmt(c));sfx("err");return}
  if(!spawn()){toast("Brak miejsca! Połącz takie same glutki lub przenieś je do ekwipunku.");sfx("err");return}
  S.c-=c;S.bought++;const i=fx.i;
  if(Math.random()<.03*S.up.dbl)spawn();
@@ -534,9 +535,9 @@ function shopBuy(m){ac();const k=shopK(),p=SP(k),id=200+k;if(S.shop.sold)return;
  if(i>=0){S.sl[i]=id;S.xp[i]=0;fx={i,k:"pop"}}else{S.bp.push(id);S.bx.push(0)}
  S.shop.sold=true;see(id);sfx("claim");draw();burst($(".mp"),30)}
 function shopH(){const k=shopK(),p=SP(k),id=200+k,L=S.shop.end-Date.now();
- let h=`<h2>🛒 Sklep</h2><p>Oferta dnia zmienia się za <b>${dur(L)}</b>. Im rzadszy stworek, tym drożej. Ukryte stworki zdobędziesz tylko tutaj.</p><div class="row"><div style="width:110px">${svg(id)}</div><div class="grow"><b>${name(id)}</b><small>Kup: 🪙 ${fmt(p.coins)} + 💎 ${p.crys}<br>Skraftuj: 🦴 ${p.bone} + 💎 ${p.cry2} + 🧬 ${p.dna}</small></div>`;
+ let h=`<h2>🛒 Sklep</h2><p>Oferta dnia zmienia się za <b>${dur(L)}</b>. Im rzadszy stworek, tym drożej. Ukryte stworki zdobędziesz tylko tutaj.</p><div class="row"><div style="width:110px">${svg(id)}</div><div class="grow"><b>${name(id)}</b><small>Kup: <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(p.coins)} + 💎 ${p.crys}<br>Skraftuj: 🦴 ${p.bone} + 💎 ${p.cry2} + 🧬 ${p.dna}</small></div>`;
  h+=S.shop.sold?`<b>Wyprzedane</b>`:`<div style="display:flex;flex-direction:column;gap:6px"><button class="buy" onclick="shopBuy('b')">Kup</button><button class="buy" onclick="shopBuy('c')">Skraftuj</button></div>`;
- return h+`</div><h2>🎟 Wpisz kod</h2><p id="shopBoost">${dropMult()>1?"🎁 ×10 · "+dur(S.dropUntil-Date.now()):""}</p><div class="row"><input id="cd" type="text" maxlength="24" placeholder="Wpisz kod…" onkeydown="if(event.key=='Enter')redeem()"><button class="buy" onclick="redeem()">Zrealizuj</button></div><p>Masz: 🪙 ${fmt(S.c)} · 🧬 ${S.it.dna} · 🦴 ${S.it.bone} · 💎 ${S.it.crys}. Kości wypadają z potworów, a DNA i kryształy z bossów.</p>`}
+ return h+`</div><h2>🎟 Wpisz kod</h2><p id="shopBoost">${dropMult()>1?"🎁 ×10 · "+dur(S.dropUntil-Date.now()):""}</p><div class="row"><input id="cd" type="text" maxlength="24" placeholder="Wpisz kod…" onkeydown="if(event.key=='Enter')redeem()"><button class="buy" onclick="redeem()">Zrealizuj</button></div><p>Masz: <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(S.c)} · 🧬 ${S.it.dna} · 🦴 ${S.it.bone} · 💎 ${S.it.crys}. Kości wypadają z potworów, a DNA i kryształy z bossów.</p>`}
 const dropMult=()=>Number(S.dropUntil)>Date.now()?10:1;
 function drops(){const mult=dropMult(),n=B.en.length,boss=B.en[0].boss,mega=bw%25==0,L=.02*S.up.luck,bo=Math.floor(n*(.3+Math.random())),
  dn=boss?(Math.random()<.4+L?1:0)+(mega?2:0)+(bw/100|0):0,cr=boss?(mega?1+(bw/150|0):Math.random()<.2+L?1:0):0,
@@ -591,10 +592,10 @@ function dropTo(a,b){const va=S.sl[a];if(a===b||b>=slots()){draw();return}const 
  [S.xp[a],S.xp[b]]=[S.xp[b],S.xp[a]];S.sl[a]=vb;S.sl[b]=va;sfx("ui");draw()}
 /* ===== MINI GRY ===== */
 let MGS=null;
-const mgMenu=()=>`<div class="ug"><button class="buy" onclick="mgKret()">🔨 Złap glutka</button><button class="buy" onclick="mgMem()">🃏 Pamięć</button><button class="buy" onclick="mgCatch()">🪙 Łap monety</button></div>`;
+const mgMenu=()=>`<div class="ug"><button class="buy" onclick="mgKret()">🔨 Złap glutka</button><button class="buy" onclick="mgMem()">🃏 Pamięć</button><button class="buy" onclick="mgCatch()"><span class='coin-icon' aria-label='monety' role='img'></span> Łap monety</button></div>`;
 const mgH=()=>`<h2>🎮 Mini gry</h2><p>Proste gry za małe monety. Nagroda rośnie z Twoim rekordem fal.</p><div id="mgA">${mgMenu()}</div>`;
 function mgStop(){if(MGS){MGS.iv.forEach(clearInterval);MGS=null}}
-function mgEnd(sc){mgStop();S.mgp++;const g=Math.max(1,Math.floor(sc*.5*(1+S.best*.05)));S.c+=g;S.total+=g;sfx("claim");const a=$("#mgA");if(a)a.innerHTML=`<h2>Koniec gry!</h2><p>Wynik: ⭐ ${sc} · nagroda 🪙 ${fmt(g)}</p>${mgMenu()}`;hud()}
+function mgEnd(sc){mgStop();S.mgp++;const g=Math.max(1,Math.floor(sc*.5*(1+S.best*.05)));S.c+=g;S.total+=g;sfx("claim");const a=$("#mgA");if(a)a.innerHTML=`<h2>Koniec gry!</h2><p>Wynik: ⭐ ${sc} · nagroda <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(g)}</p>${mgMenu()}`;hud()}
 const mgi=()=>{const e=$("#mgi");if(e&&MGS)e.textContent=MGS.f?`Ruchy: ${MGS.m} · Pary: ${MGS.f.length/2}/6`:`⏱ ${MGS.t}s · ⭐ ${MGS.s}`};
 function mgKret(){ac();MGS={t:25,s:0,up:Array(9).fill(0),iv:[]};$("#mgA").innerHTML=`<div class="pill" id="mgi"></div><div class="mgg">${Array.from({length:9},(_,i)=>`<button class="hole" id="h${i}" onclick="kret(${i})"></button>`).join("")}</div>`;
  MGS.iv.push(setInterval(()=>{if(!MGS)return;const i=Math.random()*9|0;if(MGS.up[i])return;const z=Math.random()<.25;MGS.up[i]=z?2:1;$("#h"+i).innerHTML=z?msvg(Math.random()*6|0,false):svg(S.disc[Math.random()*S.disc.length|0]);setTimeout(()=>{if(MGS&&MGS.up[i]){MGS.up[i]=0;const h=$("#h"+i);if(h)h.innerHTML=""}},1000)},600),setInterval(()=>{MGS.t--;mgi();if(MGS.t<=0)mgEnd(MGS.s)},1000));mgi()}
@@ -604,7 +605,7 @@ function mgMem(){ac();const pool=[...new Set([...S.disc.filter(x=>x<300),...Arra
 function mem(i){if(!MGS||MGS.lock||MGS.f.includes(i)||MGS.o.includes(i))return;MGS.o.push(i);$("#h"+i).innerHTML=svg(MGS.c[i]);sfx("ui");
  if(MGS.o.length==2){MGS.m++;const[a,b]=MGS.o;if(MGS.c[a]==MGS.c[b]){MGS.f.push(a,b);MGS.o=[];sfx("find");if(MGS.f.length==12){mgEnd(Math.max(4,22-MGS.m));return}}else{MGS.lock=true;setTimeout(()=>{if(!MGS)return;MGS.o.forEach(j=>{const h=$("#h"+j);if(h)h.innerHTML="❓"});MGS.o=[];MGS.lock=false},700)}}mgi()}
 function mgCatch(){ac();MGS={t:20,s:0,iv:[]};$("#mgA").innerHTML=`<div class="pill" id="mgi"></div><div class="mgf" id="mgb"></div>`;const b=$("#mgb");
- MGS.iv.push(setInterval(()=>{if(!MGS)return;const bomb=Math.random()<.25,e=document.createElement("button");e.className="fl2";e.textContent=bomb?"💣":"🪙";e.style.left=(5+Math.random()*85)+"%";b.appendChild(e);e.onclick=()=>{if(!MGS)return;MGS.s=bomb?Math.max(0,MGS.s-3):MGS.s+1;sfx(bomb?"err":"coin");e.remove();mgi()};e.animate([{top:"-12%"},{top:"100%"}],{duration:2000+Math.random()*1500}).onfinish=()=>e.remove()},420),setInterval(()=>{MGS.t--;mgi();if(MGS.t<=0)mgEnd(MGS.s)},1000));mgi()}
+ MGS.iv.push(setInterval(()=>{if(!MGS)return;const bomb=Math.random()<.25,e=document.createElement("button");e.className="fl2";if(bomb)e.textContent="💣";else e.innerHTML='<span class="coin-icon" aria-label="monety" role="img"></span>';e.style.left=(5+Math.random()*85)+"%";b.appendChild(e);e.onclick=()=>{if(!MGS)return;MGS.s=bomb?Math.max(0,MGS.s-3):MGS.s+1;sfx(bomb?"err":"coin");e.remove();mgi()};e.animate([{top:"-12%"},{top:"100%"}],{duration:2000+Math.random()*1500}).onfinish=()=>e.remove()},420),setInterval(()=>{MGS.t--;mgi();if(MGS.t<=0)mgEnd(MGS.s)},1000));mgi()}
 /* ===== DEKORACJE I INTRO ===== */
 (()=>{const r=rng(77),g=document.getElementById("dec");let h="";
  for(let i=0;i<70;i++){const x=r()*1600,y=350+r()*520,c=["#ff4f7a","#ffe14a","#fff","#ff9a2a","#b36bff"][r()*5|0];h+=`<g transform="translate(${x|0} ${y|0})"><path d="M0 0v14" stroke="#2c7a14" stroke-width="3"/><circle r="9" fill="${c}"/><circle r="4" fill="#ffd24d"/></g>`}
@@ -614,7 +615,7 @@ function mgCatch(){ac();MGS={t:20,s:0,iv:[]};$("#mgA").innerHTML=`<div class="pi
  if(it){const go=()=>{ac();sfx("horn");it.classList.add("out");setTimeout(()=>it.remove(),700);setTimeout(()=>toast("Przeciągnij glutka na takiego samego, aby je połączyć"),900)};setTimeout(()=>it.classList.add("ready"),6300);it.onclick=()=>{if(!it.classList.contains("ready")){it.classList.add("ready");ac();return}go()}}})();
 
 /* ===== EKWIPUNEK: GLUTKI + ZAKLĘCIA ===== */
-const SN=["🔥 Płomienia","🪨 Skały","🟢 Śluzu","⚡ Błyskawicy","💚 Życia","🛡 Tarczy","🍀 Szczęścia","✨ Mądrości","🪙 Złota","⏳ Czasu"],RM=["I","II","III","IV","V","VI","VII","VIII"];
+const SN=["🔥 Płomienia","🪨 Skały","🟢 Śluzu","⚡ Błyskawicy","💚 Życia","🛡 Tarczy","🍀 Szczęścia","✨ Mądrości","💰 Złota","⏳ Czasu"],RM=["I","II","III","IV","V","VI","VII","VIII"];
 const SE=[v=>`+${v}% obrażeń w walce`,v=>`+${v}% HP w walce`,v=>`+${v}% produkcji śluzu`,v=>`+${(v*.2).toFixed(1)}% szans na krytyka`,v=>`+${(v*.3).toFixed(1)}% siły leczenia`,v=>`−${(v*.1).toFixed(1)}% obrażeń przez tarczę`,v=>`+${(v*.2).toFixed(1)}% szans na wyższy poziom przy łączeniu`,v=>`+${v}% magicznego pyłu z walk`,v=>`+${v}% monet z fal`,v=>`−${(v*.2).toFixed(1)}% czasu ewolucji`];
 const sp=k=>{let v=0;for(let t=0;t<8;t++)if(S.bk[t*10+k])v+=3*(t+1);return v};
 const bkC=n=>({s:Math.floor(2000*1.45**n),d:Math.ceil(5*1.1**n)});
@@ -693,7 +694,7 @@ const AC_=[
 ["Stały bywalec",g=>`Odbieraj nagrodę dnia ${fmt(g)} dni z rzędu`,s=>s.streak,[3,7,30]]];
 const ACH=[];AC_.forEach(([n,d,f,ts])=>ts.forEach((g,i)=>ACH.push({n:n+" "+RM2[i],d:d(g),f,g,r:Math.floor(100*1.8**i)})));
 function achH(){const done=S.ach.filter(Boolean).length,cl=S.ach.filter(x=>x==1).length;let h=`<p>Odblokowane: <b>${done}/${ACH.length}</b>${cl?` · do odebrania: <b>${cl}</b>`:""}</p>${cl?`<button class="buy" onclick="claimAll()">🎁 Odbierz wszystkie</button>`:""}<div class="ug">`;
- ACH.map((a,i)=>i).sort((x,y)=>(S.ach[y]==1)-(S.ach[x]==1)||(S.ach[x]==2)-(S.ach[y]==2)||x-y).forEach(i=>{const a=ACH[i],p=Math.min(a.f(S),a.g),st=S.ach[i]||0;h+=`<div class="row"><div class="grow"><b>${st==2?"✓ ":st==1?"🏆 ":""}${a.n}</b><small>${a.d} · 🪙 ${fmt(a.r)}</small><div class="bar"><span style="width:${p/a.g*100}%"></span></div></div>${st==1?`<button class="buy" onclick="claimA(${i})">Odbierz</button>`:`<small>${fmt(p)}/${fmt(a.g)}</small>`}</div>`});return h+"</div>"}
+ ACH.map((a,i)=>i).sort((x,y)=>(S.ach[y]==1)-(S.ach[x]==1)||(S.ach[x]==2)-(S.ach[y]==2)||x-y).forEach(i=>{const a=ACH[i],p=Math.min(a.f(S),a.g),st=S.ach[i]||0;h+=`<div class="row"><div class="grow"><b>${st==2?"✓ ":st==1?"🏆 ":""}${a.n}</b><small>${a.d} · <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(a.r)}</small><div class="bar"><span style="width:${p/a.g*100}%"></span></div></div>${st==1?`<button class="buy" onclick="claimA(${i})">Odbierz</button>`:`<small>${fmt(p)}/${fmt(a.g)}</small>`}</div>`});return h+"</div>"}
 function claimA(i){if(S.ach[i]!==1)return;S.ach[i]=2;S.c+=ACH[i].r;S.total+=ACH[i].r;sfx("claim");draw()}
 function claimAll(){ACH.forEach((a,i)=>{if(S.ach[i]===1){S.ach[i]=2;S.c+=a.r;S.total+=a.r}});sfx("claim");toast("Odebrano nagrody!");draw()}
 function achScan(quiet){for(let i=0;i<ACH.length;i++){if(!S.ach[i]&&ACH[i].f(S)>=ACH[i].g){S.ach[i]=1;if(!quiet){toast("🏆 Osiągnięcie: "+ACH[i].n);sfx("find");return}}}}
@@ -742,11 +743,11 @@ function expH(){let h=`<h2>🍖 Karmienie (EXP)</h2><p>Karm wybranego glutka, ab
  if(exS>=0&&S.sl[exS]>=0){const id=S.sl[exS],x=S.xp[exS],l=xlv(x),A=arcOf(id);let rem=x;for(let q=0;q<l;q++)rem-=xneed(q);const nd=l<15?xneed(l):1;
   const st=lv=>`⚔ ${fmt(Math.floor(dmOf(id)*A.dm*xm(lv)))} · ❤ ${fmt(Math.floor(hpOf(id)*A.hp*(lv>=15?2:1+lv*.03)))}`;
   h+=`<div class="row"><div style="width:80px">${svg(id)}</div><div class="grow"><b>${name(id)} · ${A.e} ${A.n} · Lv ${l}${l>=15?" MAX":""}</b><small>Teraz: ${st(l)}${l<15?" · następny poziom: "+st(l+1):""}</small><div class="bar"><span style="width:${l>=15?100:rem/nd*100}%"></span></div></div></div>`;
-  FOODS.forEach((f,i)=>{const hv=S.fd[FK[i]],g=Math.ceil(f.x*(1+.1*S.up.feed));h+=`<div class="row"><div style="font-size:34px">${f.e}</div><div class="grow"><b>${f.n} (+${g} EXP) · masz ${hv}</b><small>Cena: 🪙 ${fmt(fpr(i))}</small></div><button class="buy" onclick="feed(${i},0)" ${hv&&l<15?"":"disabled"}>Nakarm</button><button class="buy" onclick="feed(${i},1)" ${S.c>=fpr(i)&&l<15?"":"disabled"}>Kup i nakarm</button></div>`})}
+  FOODS.forEach((f,i)=>{const hv=S.fd[FK[i]],g=Math.ceil(f.x*(1+.1*S.up.feed));h+=`<div class="row"><div style="font-size:34px">${f.e}</div><div class="grow"><b>${f.n} (+${g} EXP) · masz ${hv}</b><small>Cena: <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(fpr(i))}</small></div><button class="buy" onclick="feed(${i},0)" ${hv&&l<15?"":"disabled"}>Nakarm</button><button class="buy" onclick="feed(${i},1)" ${S.c>=fpr(i)&&l<15?"":"disabled"}>Kup i nakarm</button></div>`})}
  else h+=`<p>Wybierz glutka powyżej.</p>`;return h}
 function feed(i,buy){ac();if(exS<0||S.sl[exS]<0||xlv(S.xp[exS])>=15)return;if(buy){const c=fpr(i);if(S.c<c){sfx("err");return}S.c-=c}else{if(!S.fd[FK[i]]){sfx("err");return}S.fd[FK[i]]--}
  S.ft++;const l0=xlv(S.xp[exS]);S.xp[exS]=Math.min(240,S.xp[exS]+Math.ceil(FOODS[i].x*(1+.1*S.up.feed)));const up=xlv(S.xp[exS])>l0;sfx(up?"find":"pop");if(up)burst($(".mp"),20);draw()}
-function tpick(d){S.bt=Math.max(0,Math.min(S.up.tier,(S.bt||0)+d));sfx("ui");tsel()}
+function tpick(d){S.bt=Math.max(0,Math.min(S.up.tier,(S.bt||0)+d));sfx("ui");tsel();hud()}
 function tsel(){const e=$("#tsel");if(!e)return;if(!S.up.tier){e.innerHTML="";return}S.bt=Math.min(S.bt||0,S.up.tier);const t=S.bt;e.innerHTML=`<button class="sb" onclick="tpick(-1)">◀</button><span class="pill"><span class=lb>Kup: </span>Poz. ${t+1}${S.disc.includes(t)?"":" 🆕"}</span><button class="sb" onclick="tpick(1)">▶</button>`}
 const UP={
 tier:{n:"Silniejsze glutki",cur:"s",b:150,g:2.2,max:150,d:l=>`Możesz kupować glutki do poziomu ${l+1} (wybierasz przy zakupie)`},
@@ -782,7 +783,7 @@ evd:{n:"Tańsza ewolucja",b:600,g:2,max:6,d:l=>`−${l/2|0} DNA za ewolucję (mi
 dust:{n:"Zbieracz pyłu",b:250,g:1.5,max:30,d:l=>`+${10*l}% magicznego pyłu`},
 luck:{n:"Łowca skarbów",b:400,g:1.6,max:25,d:l=>`+${2*l}% szans na DNA, kryształy i księgi`},
 feed:{n:"Smaczne jedzenie",b:300,g:1.5,max:20,d:l=>`+${10*l}% EXP z jedzenia`}};
-const GR=[["💰 Ekonomia (🟢 śluz: ulepszenia ataku, 🪙 monety: reszta)",["coin","sprod","disc","mrg","off","daily","rew"]],["🏭 Fabryka",["tier","auto","slots","dbl","lucky","bag"]],["⚔️ Walka",["hpb","atkb","crit","critd","heal","shld","storm","vamp","loot","arm","regen","boss","pierce","ctr"]],["🧬 Ewolucja i łupy",["evspd","chamb","evd","dust","luck","feed"]]];
+const GR=[["💰 Ekonomia (🟢 śluz: ulepszenia ataku, 💰 monety: reszta)",["coin","sprod","disc","mrg","off","daily","rew"]],["🏭 Fabryka",["tier","auto","slots","dbl","lucky","bag"]],["⚔️ Walka",["hpb","atkb","crit","critd","heal","shld","storm","vamp","loot","arm","regen","boss","pierce","ctr"]],["🧬 Ewolucja i łupy",["evspd","chamb","evd","dust","luck","feed"]]];
 
 /* ===== ZADANIA DNIA (reset o 9:00) ===== */
 const dayKey=(t=Date.now())=>{const d=new Date(t-9*36e5);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
@@ -810,7 +811,7 @@ function ensureQ(){const k=dayKey();if(S.q&&S.q.day===k&&S.q.v==2)return;const h
 const qT=i=>QT.find(x=>x.k==S.q.list[i].k),qp=i=>Math.max(0,qT(i).v()-(S.q.base[S.q.list[i].k]||0)),qRew=()=>({c:Math.floor(wRew(S.wave)*1.2),d:1+Math.floor(S.wave/12)});
 const questClaimable=()=>{ensureQ();return S.q.list.some((t,i)=>!S.q.cl[i]&&qp(i)>=t.g)};
 function questH(){ensureQ();const q=S.q,rw=qRew();let h=`<h2>📜 Zadania dnia (${q.cl.filter(Boolean).length}/${q.list.length})</h2><p>Co dzień o 9:00 losują się nowe (za ${dur(nx9()-Date.now())}).</p><div class="ug">`;
- q.list.forEach((t,i)=>{const T=qT(i),p=Math.min(qp(i),t.g),ok=p>=t.g,cl=q.cl[i];h+=`<div class="row"><div class="grow"><b>${cl?"✓ ":""}${T.t(t.g)}</b><small>🪙 ${fmt(rw.c)} · ✨ ${rw.d}</small><div class="bar"><span style="width:${p/t.g*100}%"></span></div></div>${cl?"<small>odebrane</small>":ok?`<button class="buy" onclick="claimQ(${i})">Odbierz</button>`:`<small>${fmt(p)}/${fmt(t.g)}</small>`}</div>`});
+ q.list.forEach((t,i)=>{const T=qT(i),p=Math.min(qp(i),t.g),ok=p>=t.g,cl=q.cl[i];h+=`<div class="row"><div class="grow"><b>${cl?"✓ ":""}${T.t(t.g)}</b><small><span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(rw.c)} · ✨ ${rw.d}</small><div class="bar"><span style="width:${p/t.g*100}%"></span></div></div>${cl?"<small>odebrane</small>":ok?`<button class="buy" onclick="claimQ(${i})">Odbierz</button>`:`<small>${fmt(p)}/${fmt(t.g)}</small>`}</div>`});
  h+=`</div><p>${q.bonus?"✓ Wszystkie zadania wykonane, bonus odebrany!":"Za wszystkie "+q.list.length+" zadań: bonus 💎 2 + 🧪 1 + 🧬 1."}</p>`;return h}
 function claimQ(i){const q=S.q;if(q.cl[i]||qp(i)<q.list[i].g)return;const rw=qRew();S.c+=rw.c;S.total+=rw.c;S.it.dust+=rw.d;q.cl[i]=1;sfx("claim");
  if(q.cl.filter(Boolean).length==q.list.length&&!q.bonus){q.bonus=1;S.it.crys+=2;S.fd.e++;S.it.dna++;toast("🎉 Bonus za wszystkie zadania: 💎 🧪 🧬")}draw()}
