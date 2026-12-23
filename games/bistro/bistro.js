@@ -1,4 +1,6 @@
 'use strict';
+const classicEmbedded=window.parent!==window&&new URLSearchParams(location.search).get('embedded')==='1';
+if(classicEmbedded)document.querySelector('.back').href='index.html?embedded=1&v=3';
 const $=id=>document.getElementById(id);
 const fmt=n=>new Intl.NumberFormat('pl-PL').format(n);
 const FOODS=[
@@ -119,7 +121,7 @@ function renderPage(){
  }else if(tab==='profile'){
   p.append(el('div','notice',mode==='cloud'?'👨🏻‍🍳 '+name+' · Zalogowano przez JKT Games. Ranking i postęp na serwerze.':mode==='error'?'Nie udało się połączyć z zapisem konta. Spróbuj ponownie.':'👨🏻‍🍳 Gość · Zapis lokalny na tym urządzeniu. Ranking wymaga logowania.'));
   const stats=el('div','profile-stats');for(const [label,value] of [['Punkty',state.score],['Obsłużone zamówienia',state.served],['Połączone potrawy',state.merges],['Odkryte przepisy',state.discovered+' / 12'],['Poziom kuchni',state.kitchen+' / 6']]){const d=el('div');d.append(el('strong','',typeof value==='number'?fmt(value):value),el('small','',label));stats.append(d)}p.append(stats);
-  const a=el('div','profile-actions');if(mode==='guest'){const l=el('a','btn','Zaloguj się na JKT Games');l.href='../../#library';a.append(l)}else if(mode==='error')a.append(button('Połącz ponownie','btn',()=>void connect()));a.append(button(audioOn?'Wycisz dźwięk':'Włącz dźwięk','btn',()=>{setAudio(!audioOn);renderPage()}));p.append(a);
+  const a=el('div','profile-actions');if(mode==='guest'){const l=el('a','btn','Zaloguj się na JKT Games');l.href='../../#library';if(classicEmbedded)l.onclick=e=>{e.preventDefault();parent.postMessage({type:'jkt-bistro-login'},location.origin)};a.append(l)}else if(mode==='error')a.append(button('Połącz ponownie','btn',()=>void connect()));a.append(button(audioOn?'Wycisz dźwięk':'Włącz dźwięk','btn',()=>{setAudio(!audioOn);renderPage()}));p.append(a);
  }else if(tab==='ranking'){
   const dest=el('div');dest.id='rankList';p.append(dest);void ranking(dest);
  }
