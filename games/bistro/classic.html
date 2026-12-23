@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5e5c7">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Bistro Bon Appétit! • Klasyczna kuchnia</title>
+<link rel="stylesheet" href="bistro.css?v=1"><script defer src="../../config.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script><script defer src="bistro.js?v=2"></script>
+</head>
+<body>
+<header class="topbar"><a class="back" href="index.html" aria-label="Wróć do Bistro Match-3">‹ <span>Match-3</span></a><a class="brand" href="#kitchen">Bistro <i>Bon Appétit!</i></a><div class="top-actions"><button id="audio" class="icon" aria-label="Włącz dźwięk" title="Dźwięk">🔇</button><button id="profileTop" class="avatar" aria-label="Profil gracza">👨🏻‍🍳</button></div></header>
+<main class="shell">
+<div class="statusbar"><div class="player-status"><span class="rankmark">✦</span><div><span class="little">POZIOM KUCHNI</span><strong id="level">1 / 6</strong></div></div><div class="balance"><span class="coin">●</span><div><span class="little">MONETY</span><strong id="coins">160</strong></div><button class="plus" data-tab="shop" aria-label="Sklep z potrawami">+</button></div><div class="balance"><span class="gem">◆</span><div><span class="little">GEMY</span><strong id="gems">8</strong></div><button class="plus" data-tab="shop" aria-label="Sklep z gemami">+</button></div><div class="scorebox"><span>🏆</span><div><span class="little">PUNKTY</span><strong id="score">0</strong></div></div></div>
+<div class="workspace" id="kitchen">
+<aside class="left-panel">
+<section class="hero" aria-label="Kucharz Bruno"><div class="hero-shade"></div><div class="hero-content"><span class="hero-chip">WITAJ W BISTRO</span><h1>Gotujmy<br>razem!</h1><p id="chefSpeech">Połącz dwie takie same potrawy i odkryj coś pysznego!</p></div><div class="chef-fallback" aria-hidden="true">👨🏻‍🍳</div><div class="hero-footer"><div><strong>Szef Bruno</strong><small>Twój kulinarny przyjaciel</small></div><button id="voiceBtn" class="voice" title="Posłuchaj Bruno" aria-label="Posłuchaj Bruno">🔊</button></div></section>
+<section class="order card"><div class="section-head"><div><span class="eyebrow">KLIENT CZEKA</span><h2>Zamówienie</h2></div><span id="orderCount" class="chip">#01</span></div><div class="order-inner"><div class="food order-food" id="orderFood"><span>🥪</span></div><div class="order-detail"><strong id="orderName">Kanapka</strong><span id="orderReward">+100 monet · +100 pkt</span><small>Podaj zamówienie z blatu</small></div></div><button class="btn main-btn" id="serve">Podaj potrawę <span>›</span></button></section>
+<section class="upgrade card"><div class="section-head"><div><span class="eyebrow">TWÓJ LOKAL</span><h2 id="kitchenName">Małe bistro</h2></div><span class="building">🍽️</span></div><div class="progress"><div id="kitchenProgress"></div></div><div class="upgrade-bottom"><span id="upgradeInfo">Ulepsz, aby odblokować 2 pola</span><button class="btn small-btn" id="upgrade">Ulepsz · 100 ●</button></div></section>
+</aside>
+<section class="board-panel card" aria-label="Blat do łączenia potraw">
+<div class="section-head board-head"><div><span class="eyebrow">POŁĄCZ • ODKRYJ • PODAJ</span><h2>Twój blat <span id="boardCount"></span></h2></div><button class="help" id="help" aria-label="Instrukcja gry">?</button></div>
+<div id="board" class="board" role="group" aria-label="Pola blatu"></div>
+<div class="selected-detail"><div id="selectionIcon" class="selected-icon">✦</div><div><strong id="selectionName">Wybierz potrawę</strong><small id="selectionHint">Dotknij lub przeciągnij na identyczną potrawę.</small></div><button class="sell" id="sell" disabled>Sprzedaj</button></div>
+<div class="board-actions"><button id="buy" class="btn buy-btn"><span class="food-mini">🥖</span><span>Nowy składnik<small>Dodaj pieczywo na blat</small></span><b>10 <span class="coin-inline">●</span></b></button><button id="bonus" class="btn bonus-btn"><span>🎁</span><div><strong>Pod przykrywką</strong><small id="bonusTime">Wybierz tacę!</small></div></button></div>
+<div class="hint"><span>✦</span> Łącz identyczne potrawy, realizuj zamówienia i buduj najlepsze bistro!</div>
+</section>
+</div>
+<section id="page" class="page card" hidden></section>
+</main>
+<nav class="nav" aria-label="Menu gry"><button data-tab="kitchen" class="active"><span>🍳</span>Kuchnia</button><button data-tab="shop"><span>🛒</span>Sklep</button><button data-tab="recipes"><span>📖</span>Przepisy</button><button data-tab="ranking"><span>🏆</span>Ranking</button><button data-tab="profile"><span>👤</span>Profil</button></nav>
+<div id="toast" class="toast" role="status" hidden></div><div id="particles" aria-hidden="true"></div>
+<dialog id="dialog"><div id="dialogBody"></div><button id="dialogClose" class="btn main-btn">Wróć do kuchni</button></dialog>
+<div id="loading" class="loading" role="status"><div class="loader">👨🏻‍🍳</div><strong>Otwieramy Bistro...</strong><small>Przygotowujemy kuchnię</small></div>
+</body></html>
