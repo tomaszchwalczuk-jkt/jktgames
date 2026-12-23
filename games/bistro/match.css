@@ -116,3 +116,23 @@ body::before{display:none}
  .house-floating{bottom:51px;right:12px;font-size:12px}
  .house-note{top:auto;bottom:2px;right:8px;line-height:1;font-size:9px}
 }
+
+/* The room itself is visible through and around the board, not just at its edges. */
+.game-panel{background:linear-gradient(165deg,#fff8e26b,#fff6db26);backdrop-filter:none;border-color:#fff8e6d9}
+.game-heading>div{background:#fffaf0ea;border-radius:10px;padding:4px 10px}
+.board-foot{background:#fff9e8e8;border-radius:7px;padding:2px 6px}
+@media(min-width:751px) and (max-height:820px){
+ .chef{min-height:77px}
+ .chef-content{padding:5px 8px}
+ .chef h1{font-size:19px;margin:3px 0}
+ .chef p{font-size:10px;line-height:1.15;margin:2px 0}
+ .customer-speech{font-size:11px;padding:4px 8px}
+ .ticket{gap:1px;margin:3px 0}
+ .ticket-row{padding:0 5px}
+ .ticket-row .dish{height:20px;width:20px}
+ .customer .progress{height:6px;margin:3px 0}
+ .customer .serve{min-height:28px;padding:4px 8px}
+ .star-status{margin:2px 0 0;padding:1px 5px}
+ .customer .reward-preview{margin:2px 0}
+ .board-foot{padding:1px 4px}
+}
