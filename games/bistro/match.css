@@ -23,3 +23,66 @@
 @media(max-width:750px){.board{--tile-gap:2px}.board .tile,.board-slot{border-radius:6px}.board .tile .dish span,.has-food-art .board .pastry-emoji span{font-size:clamp(15px,5.6vw,27px)}.has-food-art .board .dish:not(.pastry-emoji) span{font-size:0}.round-info{grid-template-columns:1fr 91px}.timer{min-width:0}.timer strong{font-size:27px}.goal strong{font-size:12px}.goal .dish{width:24px;height:24px}.customer-speech,.ticket{grid-column:1/-1}.customer .reward-preview{align-self:center}.customer-avatar{width:44px;height:44px;font-size:28px}.board-shell{padding:1px}}
 @media(prefers-reduced-motion:reduce){.board .tile.cleared{animation-duration:.01ms!important}}
 .order-start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;z-index:6;background:#123e4a35;border-radius:20px;backdrop-filter:blur(1px)}.order-start .action{box-shadow:0 4px 0 #064d52,0 6px 20px #0005;font-size:clamp(14px,2.1vw,20px);padding:13px 22px}.order-start small{background:#fffaf0;color:#315665;padding:6px 12px;border-radius:12px;box-shadow:0 3px 8px #0002}
+
+/* Keep all nine rows and controls visible inside the shorter portal player. */
+@media (min-width:751px) and (max-height:820px) {
+  body{padding-bottom:44px}
+  .topbar{height:43px;border-bottom-width:3px;padding:0 12px}
+  .brand{font-size:23px}
+  .topbar .icon{width:32px;height:32px;font-size:16px;border-radius:9px}
+  .shell{padding:7px 12px}
+  .stats{gap:7px;margin-bottom:8px}
+  .stats>div{min-height:38px;padding:3px 8px;gap:7px;border-radius:11px}
+  .stat-icon{width:26px;height:26px;font-size:19px}
+  .stats strong{font-size:18px}
+  .stats small{font-size:9px;line-height:1}
+  .plus{width:24px;height:24px;font-size:15px}
+  .workspace{grid-template-columns:minmax(230px,.82fr) minmax(0,1.18fr);gap:10px}
+  .chef-panel{gap:7px}
+  .chef{min-height:92px;border-radius:13px}
+  .chef-content{padding:8px;max-width:70%}
+  .chef-tag{font-size:8px;padding:3px 6px}
+  .chef h1{font-size:22px;line-height:1.04;margin:4px 0}
+  .chef h1 br{display:none}
+  .chef p{font-size:11px;line-height:1.25;margin:3px 0}
+  .voice{right:7px;bottom:7px;width:28px;height:28px;font-size:14px}
+  .card{padding:8px 11px;border-radius:14px}
+  .section-head h2{font-size:19px;margin:2px 0}
+  .customer-avatar{width:37px;height:37px;font-size:24px}
+  .customer-speech{font-size:12px;padding:6px 8px;margin:4px 0}
+  .ticket{gap:2px;margin:5px 0}
+  .ticket-row{font-size:11px;padding:1px 5px}
+  .ticket-row .dish{height:24px;width:24px}
+  .ticket-row .pastry-emoji span{font-size:17px}
+  .progress{height:7px;margin:5px 0}
+  .serve{min-height:31px;padding:5px 8px;font-size:12px}
+  .reward-preview{margin-top:5px;font-size:10px}
+  .upgrade .big-emoji{font-size:24px}
+  .upgrade .gold{padding:5px 8px;font-size:11px}
+  .game-panel{position:relative;padding:6px 9px}
+  .game-heading{position:absolute;right:9px;top:7px;margin:0}
+  .game-heading>div{display:none}
+  .game-heading .help{height:29px;width:29px;font-size:16px}
+  .round-info{grid-template-columns:1fr 85px;gap:6px;max-width:100%;margin:0 36px 5px 0}
+  .goals,.moves{padding:3px 6px;border-radius:9px}
+  .goal-items{gap:5px;margin:1px 0;min-height:28px}
+  .goal{padding:1px 4px;gap:2px;border-radius:7px}
+  .goal .dish{width:24px;height:24px}
+  .goal .pastry-emoji span{font-size:17px}
+  .goal strong{font-size:12px}
+  .timer{min-width:0}
+  .timer strong{font-size:24px}
+  .board-shell{width:min(100%,580px,max(285px,calc(100dvh - 246px)));padding:1px}
+  .board{--tile-gap:3px}
+  .board .tile,.board-slot{border-radius:7px}
+  .board .tile .dish span,.has-food-art .board .pastry-emoji span{font-size:clamp(16px,3.8vh,29px)}
+  .has-food-art .board .dish:not(.pastry-emoji) span{font-size:0}
+  .boosters{gap:4px;margin:5px auto 0}
+  .boost{padding:3px 5px;min-height:29px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px}
+  .boost span{font-size:17px}
+  .boost small{font-size:9px}
+  .board-foot{margin:5px auto 0;font-size:10px;line-height:1.2}
+  .nav{padding:3px 8px;border-radius:14px 14px 0 0}
+  .nav button{flex-direction:row;justify-content:center;gap:5px;padding:5px 2px;font-size:11px;border-radius:8px}
+  .nav button span{font-size:18px}
+}
