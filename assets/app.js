@@ -184,6 +184,103 @@ const OCEAN_GAME_ID='a929d21d-68fb-4611-8050-09daaf86fb80';
 const FOREST_BUILD_SHA256='b7fb8e24968162980face459ad4a76ed7bc41e801265f901145019e9514bc728';
 const FOREST_GAME_ID='763b65ed-e0a1-4ef1-8934-5c388980f715';
 let tankBridge=null;
+// Reviewed, catalog-bound slime build. Keep the Storage original intact and
+// only substitute it if its hash matches the version actually reviewed.
+const SLIME_GAME_ID='efde5e90-2b3c-4da7-a664-d69347b29fd5';
+const SLIME_ORIGINAL_SHA256='a2ec5033aebc8767ef901f8229859807b487b7364f219e569dd0dad107494d78';
+const SLIME_BUILD_SHA256='21dfb69bc853c77dbfced1cd710aded74c5e2d9df10a86530b88e5f4fdf22136';
+const SLIME_BUILD_PATH='games/imperium-glutkow.html?v=20261223-save1';
+async function slimeHash(html){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(html));
+ return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+}
+async function slimeBuild(html){
+ const hash=await slimeHash(html);
+ if(hash===SLIME_BUILD_SHA256)return html;
+ if(hash!==SLIME_ORIGINAL_SHA256)return null;
+ const response=await fetch(SLIME_BUILD_PATH);
+ if(!response.ok)throw Error('Slime build unavailable');
+ const next=await response.text();
+ if(await slimeHash(next)!==SLIME_BUILD_SHA256)throw Error('Slime build integrity mismatch');
+ return next;
+}
+function slimeValid(s){
+ return !!s&&typeof s==='object'&&!Array.isArray(s)&&Array.isArray(s.sl)&&s.sl.length===24
+  &&Number.isFinite(s.c)&&s.c>=0&&Number.isFinite(s.s)&&s.s>=0
+  &&s.up&&typeof s.up==='object'&&!Array.isArray(s.up)&&Array.isArray(s.disc)
+  &&Number.isFinite(s.t)&&s.t>0&&JSON.stringify(s).length<=450000;
+}
+function slimeLocalKey(userId){return 'jkt-slime-save-v1:'+SLIME_GAME_ID+':'+(userId||'guest')}
+function slimeReadLocal(userId){try{
+ const record=JSON.parse(localStorage.getItem(slimeLocalKey(userId))||'null');
+ return slimeValid(record?.state)?record:null;
+ }catch{return null}}
+function slimeWriteLocal(userId,state,pending){
+ try{localStorage.setItem(slimeLocalKey(userId),JSON.stringify({state,pending}));return true}catch{return false}
+}
+async function slimeBootstrap(html,x){
+ const {data,error}=await db.auth.getSession();if(error)throw error;
+ const userId=data.session?.user?.id||null,local=slimeReadLocal(userId);
+ let state=local?.state||null;
+ if(userId){
+  const {data:slot,error:readError}=await db.from('jkt_slime_saves').select('state,updated_at').eq('game_id',x.id).eq('user_id',userId).maybeSingle();
+  if(readError)throw readError;
+  if(slot&&!slimeValid(slot.state))throw Error('Invalid cloud slime save');
+  if(slot&&(!local?.pending||slot.state.t>=local.state.t))state=slot.state;
+ }
+ const boot=JSON.stringify({state,account:!!userId}).replace(/</g,'\\u003c');
+ return {html:html.replace('<script>',()=>'<script>window.__JKT_SLIME_BOOT__='+boot+';</script><script>'),
+  bridge:{gameId:x.id,key:crypto.randomUUID(),userId,slimeBuild:true,ready:false,pending:0,net:null,tail:Promise.resolve()}};
+}
+async function slimeCheckpoint(b,state){
+ if(!slimeValid(state))throw Error('Invalid slime save');
+ const {data,error}=await db.auth.getSession();if(error)throw error;
+ if((data.session?.user?.id||null)!==b.userId)throw Error('Session changed');
+ const localOk=slimeWriteLocal(b.userId,state,!!b.userId);
+ if(!b.userId){if(!localOk)throw Error('Local storage unavailable');return {cloud:false}}
+ try{
+  const {error:writeError}=await db.from('jkt_slime_saves').upsert({game_id:b.gameId,user_id:b.userId,state,updated_at:new Date().toISOString()},{onConflict:'game_id,user_id'}).abortSignal(AbortSignal.timeout(12000));
+  if(writeError)throw writeError;
+  slimeWriteLocal(b.userId,state,false);return {cloud:true};
+ }catch(err){
+  if(!localOk)throw err;
+  console.warn('Slime cloud save pending:',err?.message);
+  return {cloud:false,offline:true};
+ }
+}
+function slimeCloseReset(b){
+ clearTimeout(b.closeTimer);b.closeToken=null;
+ $('playerStatus').textContent='';
+}
+async function handleSlimeMessage(b,m,respond){
+ if(m.action==='context'){b.ready=true;respond(true,{available:true});return}
+ if(m.action!=='checkpoint')return;
+ const state=m.payload?.state,token=m.payload?.closing;
+ if(!slimeValid(state)){respond(false,null,'Nieprawidłowy zapis');return}
+ if(b.pending>=5&&!token){respond(false,null,'Zbyt wiele operacji');return}
+ b.pending++;
+ const work=b.tail.then(()=>slimeCheckpoint(b,state));b.tail=work.catch(()=>{});
+ try{
+  const result=await work;respond(true,result);
+  if(tankBridge===b&&$('playerDialog').open&&token&&b.closeToken===token){
+   slimeCloseReset(b);$('playerDialog').close();
+   if(result.offline)toast('Postęp zapisany lokalnie. Brak połączenia z chmurą.');
+   else toast(result.cloud?'Postęp zapisany na koncie.':'Postęp zapisany w tej przeglądarce.');
+  }
+ }catch(err){
+  console.warn('Slime save:',err?.message);respond(false,null,'Nie udało się zapisać gry.');
+  if(tankBridge===b&&token&&b.closeToken===token){slimeCloseReset(b);tankNetEvent(b,'slime-close-cancel');$('playerStatus').textContent='Nie udało się zapisać. Spróbuj ponownie lub wyeksportuj zapis w Profilu.';}
+ }finally{b.pending--}
+}
+function requestPlayerClose(){
+ const b=tankBridge,d=$('playerDialog');
+ if(!b?.slimeBuild||!b.ready){d.close();return}
+ if(b.closeToken)return;
+ const token=b.closeToken=crypto.randomUUID();
+ $('playerStatus').textContent='Zapisywanie postępu…';
+ tankNetEvent(b,'slime-close',{token});
+ b.closeTimer=setTimeout(()=>{if(tankBridge!==b||b.closeToken!==token)return;slimeCloseReset(b);tankNetEvent(b,'slime-close-cancel');$('playerStatus').textContent='Brak potwierdzenia zapisu. Spróbuj ponownie.'},20000);
+}
 // Only the approved build can use these authenticated, room-scoped channels.
 // The untrusted game iframe never sees JWTs or the SDK.
 function tankNetEvent(b,event,payload){
@@ -297,6 +394,7 @@ async function handleTankMessage(e){
  if(!['context','checkpoint','ranking','netOpen','netClose','guestResult'].includes(m.action))return;
  if(['netOpen','netClose','guestResult'].includes(m.action)&&!b.onlineBuild)return;
  const respond=(ok,data,error)=>{if(tankBridge===b&&$('playerDialog').open)e.source.postMessage({type:'jkt-tank-bridge-response',key:b.key,id:m.id,ok,data,error},'*')};
+ if(b.slimeBuild){await handleSlimeMessage(b,m,respond);return}
  if(b.pending>=3){respond(false,null,'Zbyt wiele operacji. Spróbuj za chwilę.');return}
  b.pending++;
  try{
@@ -371,11 +469,11 @@ async function handleTankMessage(e){
  finally{b.pending--}
 }
 
-function cleanupPlayer(){++playerRequest;playerHtml=null;tankNetDispose(tankBridge,true);tankBridge=null;$('player').hidden=true;$('player').removeAttribute('src');$('playerStatus').textContent='';}
+function cleanupPlayer(){++playerRequest;playerHtml=null;if(tankBridge?.slimeBuild)clearTimeout(tankBridge.closeTimer);tankNetDispose(tankBridge,true);tankBridge=null;$('player').hidden=true;$('player').removeAttribute('src');$('playerStatus').textContent='';}
 window.addEventListener('message',e=>{if(e.source!==$('player').contentWindow||!$('playerDialog').open)return;if(e.data?.type==='jkt-tank-bridge-send'){tankNetSend(e);return}if(e.data?.type==='jkt-tank-bridge'){void handleTankMessage(e);return}if(e.data?.type!=='jkt-player-ready'||!playerHtml)return;e.source.postMessage({type:'jkt-game',html:playerHtml,tankKey:tankBridge?.key||null},'*');playerHtml=null;});
-async function play(x){if(x.splat){location.assign(x.path);return}cleanupPlayer();const req=playerRequest;$('playerTitle').textContent=title(x);$('playerStatus').textContent=t('loading');$('playerDialog').showModal();try{let html;if(x.remote){if(!db)throw Error('Not connected');const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;html=await data.text();}else{const response=await fetch(x.path);if(!response.ok)throw Error('File not found');html=await response.text();}if(req!==playerRequest)return;let allowTank=x.remote&&x.kind==='html'&&await tankBuildMatches(html);if(req!==playerRequest)return;if(x.id===TANK_REALISM_ID&&(allowTank===TANK_ONLINE_SHA256||allowTank===TANK_REALISM_SHA256||allowTank===TANK_CINEMATIC_SHA256||TANK_CINEMATIC_LEGACY.has(allowTank))){const upgraded=await tankAudioBuild(html,allowTank);html=upgraded.html;allowTank=upgraded.hash;if(req!==playerRequest)return}if(allowTank&&((allowTank!==TANK_REALISM_SHA256&&allowTank!==TANK_CINEMATIC_SHA256&&allowTank!==TANK_AUDIO_SHA256&&!TANK_CINEMATIC_LEGACY.has(allowTank))||x.id===TANK_REALISM_ID)&&(allowTank!==OCEAN_BUILD_SHA256||x.id===OCEAN_GAME_ID)&&(allowTank!==FOREST_BUILD_SHA256||x.id===FOREST_GAME_ID))tankBridge={gameId:x.id,key:crypto.randomUUID(),userId:user?.id||null,pending:0,onlineBuild:allowTank===TANK_ONLINE_SHA256||allowTank===TANK_REALISM_SHA256||allowTank===TANK_CINEMATIC_SHA256||allowTank===TANK_AUDIO_SHA256,oceanBuild:allowTank===OCEAN_BUILD_SHA256,forestBuild:allowTank===FOREST_BUILD_SHA256,net:null};playerHtml=html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';}catch(e){if(req===playerRequest)$('playerStatus').textContent=t('operationError');console.error(e.message);}}
+async function play(x){if(x.splat){location.assign(x.path);return}cleanupPlayer();const req=playerRequest;$('playerTitle').textContent=title(x);$('playerStatus').textContent=t('loading');$('playerDialog').showModal();try{let html;if(x.remote){if(!db)throw Error('Not connected');const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;html=await data.text();}else{const response=await fetch(x.path);if(!response.ok)throw Error('File not found');html=await response.text();}if(req!==playerRequest)return;if(x.remote&&x.id===SLIME_GAME_ID&&x.kind==='html'){const reviewed=await slimeBuild(html);if(req!==playerRequest)return;if(reviewed){const boot=await slimeBootstrap(reviewed,x);if(req!==playerRequest)return;tankBridge=boot.bridge;playerHtml=boot.html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';return}}let allowTank=x.remote&&x.kind==='html'&&await tankBuildMatches(html);if(req!==playerRequest)return;if(x.id===TANK_REALISM_ID&&(allowTank===TANK_ONLINE_SHA256||allowTank===TANK_REALISM_SHA256||allowTank===TANK_CINEMATIC_SHA256||TANK_CINEMATIC_LEGACY.has(allowTank))){const upgraded=await tankAudioBuild(html,allowTank);html=upgraded.html;allowTank=upgraded.hash;if(req!==playerRequest)return}if(allowTank&&((allowTank!==TANK_REALISM_SHA256&&allowTank!==TANK_CINEMATIC_SHA256&&allowTank!==TANK_AUDIO_SHA256&&!TANK_CINEMATIC_LEGACY.has(allowTank))||x.id===TANK_REALISM_ID)&&(allowTank!==OCEAN_BUILD_SHA256||x.id===OCEAN_GAME_ID)&&(allowTank!==FOREST_BUILD_SHA256||x.id===FOREST_GAME_ID))tankBridge={gameId:x.id,key:crypto.randomUUID(),userId:user?.id||null,pending:0,onlineBuild:allowTank===TANK_ONLINE_SHA256||allowTank===TANK_REALISM_SHA256||allowTank===TANK_CINEMATIC_SHA256||allowTank===TANK_AUDIO_SHA256,oceanBuild:allowTank===OCEAN_BUILD_SHA256,forestBuild:allowTank===FOREST_BUILD_SHA256,net:null};playerHtml=html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';}catch(e){if(req===playerRequest)$('playerStatus').textContent=t('operationError');console.error(e.message);}}
 function downloadFile(url,name){const a=element('a');a.href=url;a.download=name;a.rel='noopener';document.body.append(a);a.click();a.remove();}
-async function download(x){try{toast(t('downloadStart'));if(!x.remote){downloadFile(x.path,x.file_name||x.path.split('/').pop());return;}const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;let downloadData=data,downloadName=x.file_name||'jkt-file';if(x.id===TANK_REALISM_ID){const original=await data.text();const hash=await tankBuildMatches(original);if(([TANK_ONLINE_SHA256,TANK_REALISM_SHA256,TANK_CINEMATIC_SHA256,TANK_AUDIO_SHA256].includes(hash)||TANK_CINEMATIC_LEGACY.has(hash))){const upgraded=await tankAudioBuild(original,hash);if(upgraded.hash!==TANK_AUDIO_SHA256)throw Error('Tank cinematic hash mismatch');downloadData=new Blob([upgraded.html],{type:'text/html;charset=utf-8'});downloadName='Stalowa_Twierdza_Cinematic.html'}}const url=URL.createObjectURL(downloadData);downloadFile(url,downloadName);setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){fail(e);}}
+async function download(x){try{toast(t('downloadStart'));if(!x.remote){downloadFile(x.path,x.file_name||x.path.split('/').pop());return;}const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;let downloadData=data,downloadName=x.file_name||'jkt-file';if(x.id===SLIME_GAME_ID){const updated=await slimeBuild(await data.text());if(updated){downloadData=new Blob([updated],{type:'text/html;charset=utf-8'});downloadName='imperium-glutkow.html'}}if(x.id===TANK_REALISM_ID){const original=await data.text();const hash=await tankBuildMatches(original);if(([TANK_ONLINE_SHA256,TANK_REALISM_SHA256,TANK_CINEMATIC_SHA256,TANK_AUDIO_SHA256].includes(hash)||TANK_CINEMATIC_LEGACY.has(hash))){const upgraded=await tankAudioBuild(original,hash);if(upgraded.hash!==TANK_AUDIO_SHA256)throw Error('Tank cinematic hash mismatch');downloadData=new Blob([upgraded.html],{type:'text/html;charset=utf-8'});downloadName='Stalowa_Twierdza_Cinematic.html'}}const url=URL.createObjectURL(downloadData);downloadFile(url,downloadName);setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){fail(e);}}
 // Account management uses only the guarded RPCs; no service key lives in the browser.
 let accessAccounts=[],accessSeq=0,accessLoading=false,accessSaving=false;
 const accessRoles=['none','member','admin'];
@@ -610,5 +708,6 @@ async function deleteItem(){
     $('adminDialog').close();toast(t('deleted'));await refresh();
   }catch(err){fail(err);}finally{busy=false;$('saveItem').disabled=false;$('deleteItem').disabled=false;}
 }
-$('year').textContent=new Date().getFullYear();$('pl').onclick=()=>setLanguage('pl');$('en').onclick=()=>setLanguage('en');$('authButton').onclick=()=>user?signOut():openAuth();$('familyButton').onclick=openAuth;$('googleLogin').onclick=()=>signin('google');$('githubLogin').onclick=()=>signin('github');$('search').oninput=render;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));$('adminButton').onclick=()=>openAdmin();$('manageAccessButton').onclick=openAccess;$('refreshAccounts').onclick=loadAccessAccounts;$('accessDialog').addEventListener('close',()=>{if(!$('accessDialog').open)clearAccessPanel();});$('accessDialog').addEventListener('cancel',e=>{if(accessSaving)e.preventDefault();});window.addEventListener('focus',()=>{if(db&&user&&!busy&&!accessSaving)refresh();});$('itemForm').elements.kind.addEventListener('change',()=>{syncUploadType();$('adminStatus').textContent='';});$('itemForm').elements.file.addEventListener('change',()=>{const f=$('itemForm').elements.file.files[0];$('adminStatus').textContent=f?t(editing?'replaceSelected':'selectedFile')+' '+f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'';});$('itemForm').addEventListener('submit',saveItem);$('deleteItem').onclick=deleteItem;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='adminDialog'&&busy||b.dataset.close==='accessDialog'&&accessSaving)return;$(b.dataset.close).close();});$('adminDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('playerDialog').addEventListener('close',()=>{cleanupPlayer();void loadLeaderboard()});$('fullscreen').onclick=()=>{if(!$('player').hidden)$('player').requestFullscreen?.().catch(fail);};if($('homeLeaderboard')){$('leaderPrev').onclick=()=>leaderboardStep(-1);$('leaderNext').onclick=()=>leaderboardStep(1);$('leaderToggle').onclick=()=>{leaderboardAuto=!leaderboardAuto;renderLeaderboard()};$('homeLeaderboard').addEventListener('mouseleave',leaderboardSchedule);$('homeLeaderboard').addEventListener('focusout',leaderboardSchedule);setInterval(()=>{if(!document.hidden&&db&&user&&catalogReady&&!$('playerDialog').open)void loadLeaderboard()},30000);}setLanguage(locale);initBackend();
+$('year').textContent=new Date().getFullYear();$('pl').onclick=()=>setLanguage('pl');$('en').onclick=()=>setLanguage('en');$('authButton').onclick=()=>user?signOut():openAuth();$('familyButton').onclick=openAuth;$('googleLogin').onclick=()=>signin('google');$('githubLogin').onclick=()=>signin('github');$('search').oninput=render;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));$('adminButton').onclick=()=>openAdmin();$('manageAccessButton').onclick=openAccess;$('refreshAccounts').onclick=loadAccessAccounts;$('accessDialog').addEventListener('close',()=>{if(!$('accessDialog').open)clearAccessPanel();});$('accessDialog').addEventListener('cancel',e=>{if(accessSaving)e.preventDefault();});window.addEventListener('focus',()=>{if(db&&user&&!busy&&!accessSaving)refresh();});$('itemForm').elements.kind.addEventListener('change',()=>{syncUploadType();$('adminStatus').textContent='';});$('itemForm').elements.file.addEventListener('change',()=>{const f=$('itemForm').elements.file.files[0];$('adminStatus').textContent=f?t(editing?'replaceSelected':'selectedFile')+' '+f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'';});$('itemForm').addEventListener('submit',saveItem);$('deleteItem').onclick=deleteItem;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='adminDialog'&&busy||b.dataset.close==='accessDialog'&&accessSaving)return;if(b.dataset.close==='playerDialog'){requestPlayerClose();return}$(b.dataset.close).close();});$('adminDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('playerDialog').addEventListener('cancel',e=>{if(tankBridge?.slimeBuild&&tankBridge.ready){e.preventDefault();requestPlayerClose()}});$('playerDialog').addEventListener('close',()=>{cleanupPlayer();void loadLeaderboard()});$('fullscreen').onclick=()=>{if(!$('player').hidden)$('player').requestFullscreen?.().catch(fail);};if($('homeLeaderboard')){$('leaderPrev').onclick=()=>leaderboardStep(-1);$('leaderNext').onclick=()=>leaderboardStep(1);$('leaderToggle').onclick=()=>{leaderboardAuto=!leaderboardAuto;renderLeaderboard()};$('homeLeaderboard').addEventListener('mouseleave',leaderboardSchedule);$('homeLeaderboard').addEventListener('focusout',leaderboardSchedule);setInterval(()=>{if(!document.hidden&&db&&user&&catalogReady&&!$('playerDialog').open)void loadLeaderboard()},30000);}setLanguage(locale);initBackend();
+
 
