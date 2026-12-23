@@ -188,8 +188,9 @@ let tankBridge=null;
 // only substitute it if its hash matches the version actually reviewed.
 const SLIME_GAME_ID='efde5e90-2b3c-4da7-a664-d69347b29fd5';
 const SLIME_ORIGINAL_SHA256='a2ec5033aebc8767ef901f8229859807b487b7364f219e569dd0dad107494d78';
-const SLIME_BUILD_SHA256='21dfb69bc853c77dbfced1cd710aded74c5e2d9df10a86530b88e5f4fdf22136';
-const SLIME_BUILD_PATH='games/imperium-glutkow.html?v=20261223-save1';
+const SLIME_PREVIOUS_SHA256='21dfb69bc853c77dbfced1cd710aded74c5e2d9df10a86530b88e5f4fdf22136';
+const SLIME_BUILD_SHA256='8170543442b307b02199f6c9f65ea657cdebcf7bf66347909e99c2aec067029b';
+const SLIME_BUILD_PATH='games/imperium-glutkow.html?v=20261223-buy2';
 async function slimeHash(html){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(html));
  return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
@@ -197,7 +198,7 @@ async function slimeHash(html){
 async function slimeBuild(html){
  const hash=await slimeHash(html);
  if(hash===SLIME_BUILD_SHA256)return html;
- if(hash!==SLIME_ORIGINAL_SHA256)return null;
+ if(hash!==SLIME_ORIGINAL_SHA256&&hash!==SLIME_PREVIOUS_SHA256)return null;
  const response=await fetch(SLIME_BUILD_PATH);
  if(!response.ok)throw Error('Slime build unavailable');
  const next=await response.text();
