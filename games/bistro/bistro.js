@@ -40,7 +40,7 @@ function guestAct(s,action,a=0,b=0,now=Date.now(),random=Math.random){
 }
 let state=guestLoad(),user=null,db=null,mode='guest',name='Gość',selected=-1,tab='kitchen',busy=false,loading=true,toastTimer,rankSeq=0,sessionSeq=0,animated=-1,audioOn=false,voiceOn=false;
 const music=new Audio('music.mp3');music.loop=true;music.volume=.27;music.preload='none';
-const voiceClips=['voice-welcome.mp3','voice-merge.mp3','voice-serve.mp3','voice-upgrade.mp3','voice-bonus.mp3'];
+const voiceClips=['male-welcome.mp3','male-merge.mp3','male-serve.mp3','male-upgrade.mp3','male-bonus.mp3'];
 const fxClips={click:'fx-click.mp3',merge:'fx-merge.mp3',coin:'fx-coin.mp3',upgrade:'fx-upgrade.mp3',error:'fx-error.mp3'};
 let speechAudio=null; const phrases=['Witaj w moim bistro!','Ale pyszności!','Zamówienie gotowe!','Kuchnia rośnie!','Brawo, mistrzu smaku!'];
 function speak(i){if(!audioOn)return;try{speechAudio?.pause();speechAudio=new Audio(voiceClips[i]);speechAudio.volume=.8;speechAudio.play().catch(()=>{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(phrases[i]);u.lang='pl-PL';u.rate=.94;u.pitch=1.05;speechSynthesis.speak(u)}})}catch{}}
