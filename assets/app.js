@@ -13,7 +13,7 @@ Object.assign(lang.en,{leaderboardTitle:'Leaderboard',leaderboardTop:'TOP 3',lea
 let leaderboardRows=[],leaderboardOwner=null,leaderboardStatus='idle',leaderboardGame=null,leaderboardSeq=0,leaderboardTimer=null,leaderboardAnimating=null;
 let leaderboardAuto=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function leaderboardGames(){
- if(!user||leaderboardOwner!==user.id||!catalogReady)return [];
+ if(!user||leaderboardOwner!==user.id||!catalogReady||leaderboardStatus!=='ready')return [];
  const byGame=new Map();
  for(const r of leaderboardRows){
   const pos=Number(r.place),score=Number(r.score);
@@ -21,7 +21,7 @@ function leaderboardGames(){
   if(!byGame.has(r.game_id))byGame.set(r.game_id,new Map());
   byGame.get(r.game_id).set(pos,{...r,score});
  }
- return items().filter(x=>x.remote&&x.kind==='html'&&byGame.has(x.id)).map(x=>({game:x,places:byGame.get(x.id)}));
+ return items().filter(x=>x.remote&&x.kind==='html'&&(byGame.has(x.id)||x.id===SLIME_GAME_ID||x.id===SPLAT_ID)).map(x=>({game:x,places:byGame.get(x.id)||new Map()}));
 }
 function leaderboardSchedule(){
  clearTimeout(leaderboardTimer);
@@ -48,9 +48,9 @@ function leaderboardSlide(entry){
   const label=element('span','leaderboard-player',name+(r?.is_me?' ('+t('leaderboardYou')+')':''));label.title=label.textContent;
   const scoreText=r?new Intl.NumberFormat(locale==='pl'?'pl-PL':'en-US').format(r.score):'—';
   const score=element('strong','leaderboard-points',scoreText);
-  if(r)score.append(element('small','',' '+t('leaderboardPoints')));
+  if(r)score.append(element('small','',' '+communityUnit(entry.game.id)));
   card.append(element('span','leaderboard-medal',String(pos)),label,score);
-  card.setAttribute('aria-label',pos+'. '+label.textContent+', '+scoreText+(r?' '+t('leaderboardPoints'):''));
+  card.setAttribute('aria-label',pos+'. '+label.textContent+', '+scoreText+(r?' '+communityUnit(entry.game.id):''));
   slide.append(card);
  }
  return slide;
@@ -148,12 +148,12 @@ function element(name,cls,str){const el=document.createElement(name);if(cls)el.c
 function button(str,cls,fn){const b=element('button',cls,str);b.type='button';b.addEventListener('click',fn);return b;}
 function toast(str){clearTimeout(toastId);$('toast').textContent=str;$('toast').hidden=false;toastId=setTimeout(()=>$('toast').hidden=true,4200);}
 function fail(err){console.error('JKT:',err?.message||err);toast(t('operationError'));}
-function setLanguage(l){locale=l;try{localStorage.setItem('jkt-language',l);}catch{}document.documentElement.lang=l;document.title=l==='pl'?'JKT Games — Gry & projekty':'JKT Games — Games & projects';document.querySelectorAll('[data-i18n]').forEach(x=>x.textContent=t(x.dataset.i18n));document.querySelectorAll('[data-i18n-html]').forEach(x=>x.innerHTML=t(x.dataset.i18nHtml));document.querySelectorAll('[data-close]').forEach(x=>x.setAttribute('aria-label',t('close')));for(const l of ['pl','en']){$(l).classList.toggle('selected',l===locale);$(l).setAttribute('aria-pressed',String(l===locale));}$('search').placeholder=t('search');$('search').setAttribute('aria-label',t('search'));syncUploadType();updateUI();render();renderLeaderboard();if($('accessDialog').open)renderAccessList();}
+function setLanguage(l){locale=l;try{localStorage.setItem('jkt-language',l);}catch{}document.documentElement.lang=l;document.title=l==='pl'?'JKT Games — Gry & projekty':'JKT Games — Games & projects';document.querySelectorAll('[data-i18n]').forEach(x=>x.textContent=t(x.dataset.i18n));document.querySelectorAll('[data-i18n-html]').forEach(x=>x.innerHTML=t(x.dataset.i18nHtml));document.querySelectorAll('[data-close]').forEach(x=>x.setAttribute('aria-label',t('close')));for(const l of ['pl','en']){$(l).classList.toggle('selected',l===locale);$(l).setAttribute('aria-pressed',String(l===locale));}$('search').placeholder=t('search');$('search').setAttribute('aria-label',t('search'));syncUploadType();updateUI();render();renderLeaderboard();if($('accessDialog').open)renderAccessList();if($('chatDialog').open){communityRooms();$('chatInput').placeholder=t('communityPlaceholder');}}
 function updateUI(){const authText=$('authButton').querySelector('[data-i18n]');authText.textContent=t(user?'logout':'login');authText.dataset.i18n=user?'logout':'login';$('adminButton').hidden=!admin();$('manageAccessButton').hidden=!admin();if(!admin())clearAccessPanel();$('familyButton').textContent=t(member()?'privateBrowse':'familyEnter');$('familyStatus').textContent=member()?t(admin()?'adminWelcome':'welcome'):user?t('pending'):(!signInReady?t(backendReady?'authPending':'backendOff'):'');$('catalogStatus').textContent=loadFailed?t('loadError'):'';$('catalogStatus').hidden=!loadFailed;$('authMessage').textContent=t(signInReady?'signinInfo':backendReady?'authPending':'backendOff');$('googleLogin').hidden=!signInReady||!(config.authProviders||[]).includes('google');$('githubLogin').hidden=!signInReady||!(config.authProviders||[]).includes('github');}
 function setFilter(f){filter=f;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x.dataset.filter===f);x.setAttribute('aria-pressed',String(x.dataset.filter===f));});render();}
 let covers=[];function revokeCovers(){for(const url of covers)URL.revokeObjectURL(url);covers=[];}
 function render(){const version=++renderVersion;revokeCovers();const all=items(),q=$('search').value.toLocaleLowerCase(locale).trim();const shown=all.filter(x=>(filter==='all'||(filter==='private'?x.visibility==='private':x.kind===filter))&&(!q||[title(x),description(x),x.author,x.kind].filter(Boolean).join(' ').toLocaleLowerCase(locale).includes(q)));for(const [id,count] of [['statAll',all.length],['statHtml',all.filter(x=>x.kind==='html').length],['statApk',all.filter(x=>x.kind==='apk').length],['statProjects',all.filter(x=>x.kind==='project').length]])$(id).textContent=String(count).padStart(2,'0');$('cards').replaceChildren();if(!shown.length){const empty=element('div','empty');const key=filter==='private'&&!member()?'pleaseLogin':filter==='private'?'privateEmpty':'noResults';empty.append(element('strong','',t(key)),element('p','',t(key==='pleaseLogin'?'privateHint':key==='privateEmpty'?'privateEmptyHint':'emptyHint')));if(key==='pleaseLogin')empty.append(button(t('login'),'button primary small',()=>openAuth()));else if(filter!=='private')empty.append(button(t('all'),'button outline small',()=>{$('search').value='';setFilter('all');}));$('cards').append(empty);return;}for(const x of shown){const card=element('article','game-card');const visual=element('div','card-visual');visual.dataset.kind=x.kind;visual.dataset.art=x.art||'';const symbol=element('div','art-symbol',x.art==='splat'?'💥':x.art==='forest'?'🌲':x.kind==='html'?'◈':x.kind==='apk'?'APK':'{ }');symbol.append(element('small','',x.art==='splat'?'GUM SPLAT!':x.art==='forest'?(locale==='pl'?'LEŚNA CHATA':'FOREST CABIN'):x.demo?'NEON PULSE':x.kind.toUpperCase()));visual.append(symbol);const badges=element('div','badges');badges.append(element('span','badge',x.demo?t('demo'):x.kind.toUpperCase()),element('span',`badge ${x.visibility}`,t(x.visibility)));visual.append(badges);if(x.remote&&x.cover_path&&db){db.storage.from(bucket).download(x.cover_path).then(({data,error})=>{if(error||version!==renderVersion||!data)return;const url=URL.createObjectURL(data);covers.push(url);const img=element('img','cover-image');img.src=url;img.alt='';visual.prepend(img);symbol.hidden=true;}).catch(()=>{});}else if(x.cover){const img=element('img','cover-image');img.src=x.cover;img.alt='';visual.prepend(img);symbol.hidden=true;}
-const body=element('div','card-body');body.append(element('h3','card-title',title(x)),element('p','card-description',description(x)),element('div','card-meta',`${t(x.kind==='html'?'htmlSupported':x.kind==='apk'?'apkSupported':'projectSupported')}${x.author?'  ·  '+x.author:''}`));const actions=element('div','card-actions');actions.append(button(t(x.kind==='html'?'play':'download'),'button primary small',()=>x.kind==='html'?play(x):download(x)));if(admin())actions.append(button(t('edit'),'button outline small edit-button',()=>openAdmin(x)));body.append(actions);card.append(visual,body);$('cards').append(card);}}
+const body=element('div','card-body');body.append(element('h3','card-title',title(x)),element('p','card-description',description(x)),element('div','card-meta',`${t(x.kind==='html'?'htmlSupported':x.kind==='apk'?'apkSupported':'projectSupported')}${x.author?'  ·  '+x.author:''}`));const actions=element('div','card-actions');actions.append(button(t(x.kind==='html'?'play':'download'),'button primary small',()=>x.kind==='html'?play(x):download(x)));if(admin())actions.append(button(t('edit'),'button outline small edit-button',()=>openAdmin(x)));body.append(actions);if(communityEligible(x))body.append(communityCard(x));card.append(visual,body);$('cards').append(card);}}
 function openAuth(){if(user){if(member()){setFilter('private');$('library').scrollIntoView();}else toast(t('pending'));return;}$('authError').textContent='';updateUI();$('authDialog').showModal();}
 async function signin(provider){if(!db||!signInReady){$('authError').textContent=t(backendReady?'authPending':'backendOff');return;}try{const url=new URL(location.href);url.search='';url.hash='';const {error}=await db.auth.signInWithOAuth({provider,options:{redirectTo:url.href}});if(error)throw error;}catch(e){$('authError').textContent=t('operationError');console.error(e.message);}}
 async function loadCatalog(){
@@ -164,8 +164,8 @@ async function loadCatalog(){
   if(markers.error)throw markers.error;
   return {rows:data||[],markers:new Set((markers.data||[]).map(x=>x.item_id))};
 }
-let refreshSeq=0;async function refresh(){const seq=++refreshSeq;try{const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;const currentUser=sessionData.session?.user||null;let currentRole=null;if(currentUser){const {data,error}=await db.from('jkt_members').select('role').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;currentRole=data?.role||null;}if(seq!==refreshSeq)return;const catalog=await loadCatalog();if(seq!==refreshSeq)return;user=currentUser;role=currentRole;remote=catalog.rows;retiredBuiltins=catalog.markers;catalogReady=true;loadFailed=false;}catch(e){if(seq!==refreshSeq)return;console.error('Catalog:',e.message);loadFailed=true;catalogReady=false;remote=[];role=null;}updateUI();render();void loadLeaderboard();}
-async function initBackend(){if(!backendReady)return;try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1';s.onload=resolve;s.onerror=()=>reject(new Error('Supabase SDK unavailable'));document.head.append(s);});if(!window.supabase?.createClient)throw Error('SDK unavailable');db=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'jkt-auth-v1'}});db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){++refreshSeq;user=null;role=null;remote=remote.filter(x=>x.visibility==='public');if($('playerDialog').open)$('playerDialog').close();if($('adminDialog').open)$('adminDialog').close();editing=null;resetLeaderboard();updateUI();render();}setTimeout(refresh,0);});await refresh();}catch(e){loadFailed=true;updateUI();render();renderLeaderboard();console.error(e.message);}}
+let refreshSeq=0;async function refresh(){const seq=++refreshSeq;try{const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;const currentUser=sessionData.session?.user||null;let currentRole=null;if(currentUser){const {data,error}=await db.from('jkt_members').select('role').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;currentRole=data?.role||null;}if(seq!==refreshSeq)return;const catalog=await loadCatalog();if(seq!==refreshSeq)return;user=currentUser;role=currentRole;remote=catalog.rows;retiredBuiltins=catalog.markers;catalogReady=true;loadFailed=false;}catch(e){if(seq!==refreshSeq)return;console.error('Catalog:',e.message);loadFailed=true;catalogReady=false;remote=[];role=null;}updateUI();render();void loadLeaderboard();void communityLoad();}
+async function initBackend(){if(!backendReady)return;try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1';s.onload=resolve;s.onerror=()=>reject(new Error('Supabase SDK unavailable'));document.head.append(s);});if(!window.supabase?.createClient)throw Error('SDK unavailable');db=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'jkt-auth-v1'}});db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){++refreshSeq;user=null;role=null;remote=remote.filter(x=>x.visibility==='public');if($('chatDialog').open)$('chatDialog').close();communityOwner=null;++communitySeq;communityApplyLikes([]);if($('playerDialog').open)$('playerDialog').close();if($('adminDialog').open)$('adminDialog').close();editing=null;resetLeaderboard();updateUI();render();}setTimeout(refresh,0);});await refresh();}catch(e){loadFailed=true;updateUI();render();renderLeaderboard();console.error(e.message);}}
 async function signOut(){if(!db)return;const {error}=await db.auth.signOut();if(error)fail(error);}
 // The isolated player cannot access network/storage or the portal's login token.
 // Only the exact reviewed Stalowa Twierdza build receives the narrow message bridge.
@@ -189,8 +189,9 @@ let tankBridge=null;
 const SLIME_GAME_ID='efde5e90-2b3c-4da7-a664-d69347b29fd5';
 const SLIME_ORIGINAL_SHA256='a2ec5033aebc8767ef901f8229859807b487b7364f219e569dd0dad107494d78';
 const SLIME_PREVIOUS_SHA256='21dfb69bc853c77dbfced1cd710aded74c5e2d9df10a86530b88e5f4fdf22136';
-const SLIME_BUILD_SHA256='8170543442b307b02199f6c9f65ea657cdebcf7bf66347909e99c2aec067029b';
-const SLIME_BUILD_PATH='games/imperium-glutkow.html?v=20261223-buy2';
+const SLIME_BUY2_SHA256='8170543442b307b02199f6c9f65ea657cdebcf7bf66347909e99c2aec067029b';
+const SLIME_BUILD_SHA256='b8bfa4994012439d7a3da6a72bd0f8d6f28d90f988cc0f2d2831a81201cc165d';
+const SLIME_BUILD_PATH='games/imperium-glutkow.html?v=20261223-community';
 async function slimeHash(html){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(html));
  return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
@@ -198,7 +199,7 @@ async function slimeHash(html){
 async function slimeBuild(html){
  const hash=await slimeHash(html);
  if(hash===SLIME_BUILD_SHA256)return html;
- if(hash!==SLIME_ORIGINAL_SHA256&&hash!==SLIME_PREVIOUS_SHA256)return null;
+ if(hash!==SLIME_ORIGINAL_SHA256&&hash!==SLIME_PREVIOUS_SHA256&&hash!==SLIME_BUY2_SHA256)return null;
  const response=await fetch(SLIME_BUILD_PATH);
  if(!response.ok)throw Error('Slime build unavailable');
  const next=await response.text();
@@ -472,7 +473,7 @@ async function handleTankMessage(e){
 
 function cleanupPlayer(){++playerRequest;playerHtml=null;if(tankBridge?.slimeBuild)clearTimeout(tankBridge.closeTimer);tankNetDispose(tankBridge,true);tankBridge=null;$('player').hidden=true;$('player').removeAttribute('src');$('playerStatus').textContent='';}
 window.addEventListener('message',e=>{if(e.source!==$('player').contentWindow||!$('playerDialog').open)return;if(e.data?.type==='jkt-tank-bridge-send'){tankNetSend(e);return}if(e.data?.type==='jkt-tank-bridge'){void handleTankMessage(e);return}if(e.data?.type!=='jkt-player-ready'||!playerHtml)return;e.source.postMessage({type:'jkt-game',html:playerHtml,tankKey:tankBridge?.key||null},'*');playerHtml=null;});
-async function play(x){if(x.splat){location.assign(x.path);return}cleanupPlayer();const req=playerRequest;$('playerTitle').textContent=title(x);$('playerStatus').textContent=t('loading');$('playerDialog').showModal();try{let html;if(x.remote){if(!db)throw Error('Not connected');const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;html=await data.text();}else{const response=await fetch(x.path);if(!response.ok)throw Error('File not found');html=await response.text();}if(req!==playerRequest)return;if(x.remote&&x.id===SLIME_GAME_ID&&x.kind==='html'){const reviewed=await slimeBuild(html);if(req!==playerRequest)return;if(reviewed){const boot=await slimeBootstrap(reviewed,x);if(req!==playerRequest)return;tankBridge=boot.bridge;playerHtml=boot.html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';return}}let allowTank=x.remote&&x.kind==='html'&&await tankBuildMatches(html);if(req!==playerRequest)return;if(x.id===TANK_REALISM_ID&&(allowTank===TANK_ONLINE_SHA256||allowTank===TANK_REALISM_SHA256||allowTank===TANK_CINEMATIC_SHA256||TANK_CINEMATIC_LEGACY.has(allowTank))){const upgraded=await tankAudioBuild(html,allowTank);html=upgraded.html;allowTank=upgraded.hash;if(req!==playerRequest)return}if(allowTank&&((allowTank!==TANK_REALISM_SHA256&&allowTank!==TANK_CINEMATIC_SHA256&&allowTank!==TANK_AUDIO_SHA256&&!TANK_CINEMATIC_LEGACY.has(allowTank))||x.id===TANK_REALISM_ID)&&(allowTank!==OCEAN_BUILD_SHA256||x.id===OCEAN_GAME_ID)&&(allowTank!==FOREST_BUILD_SHA256||x.id===FOREST_GAME_ID))tankBridge={gameId:x.id,key:crypto.randomUUID(),userId:user?.id||null,pending:0,onlineBuild:allowTank===TANK_ONLINE_SHA256||allowTank===TANK_REALISM_SHA256||allowTank===TANK_CINEMATIC_SHA256||allowTank===TANK_AUDIO_SHA256,oceanBuild:allowTank===OCEAN_BUILD_SHA256,forestBuild:allowTank===FOREST_BUILD_SHA256,net:null};playerHtml=html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';}catch(e){if(req===playerRequest)$('playerStatus').textContent=t('operationError');console.error(e.message);}}
+async function play(x){if(x.splat){location.assign(x.path);return}cleanupPlayer();communityPlayer=x.id;$('playerChat').hidden=!communityEligible(x);const req=playerRequest;$('playerTitle').textContent=title(x);$('playerStatus').textContent=t('loading');$('playerDialog').showModal();try{let html;if(x.remote){if(!db)throw Error('Not connected');const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;html=await data.text();}else{const response=await fetch(x.path);if(!response.ok)throw Error('File not found');html=await response.text();}if(req!==playerRequest)return;if(x.remote&&x.id===SLIME_GAME_ID&&x.kind==='html'){const reviewed=await slimeBuild(html);if(req!==playerRequest)return;if(reviewed){const boot=await slimeBootstrap(reviewed,x);if(req!==playerRequest)return;tankBridge=boot.bridge;playerHtml=boot.html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';return}}let allowTank=x.remote&&x.kind==='html'&&await tankBuildMatches(html);if(req!==playerRequest)return;if(x.id===TANK_REALISM_ID&&(allowTank===TANK_ONLINE_SHA256||allowTank===TANK_REALISM_SHA256||allowTank===TANK_CINEMATIC_SHA256||TANK_CINEMATIC_LEGACY.has(allowTank))){const upgraded=await tankAudioBuild(html,allowTank);html=upgraded.html;allowTank=upgraded.hash;if(req!==playerRequest)return}if(allowTank&&((allowTank!==TANK_REALISM_SHA256&&allowTank!==TANK_CINEMATIC_SHA256&&allowTank!==TANK_AUDIO_SHA256&&!TANK_CINEMATIC_LEGACY.has(allowTank))||x.id===TANK_REALISM_ID)&&(allowTank!==OCEAN_BUILD_SHA256||x.id===OCEAN_GAME_ID)&&(allowTank!==FOREST_BUILD_SHA256||x.id===FOREST_GAME_ID))tankBridge={gameId:x.id,key:crypto.randomUUID(),userId:user?.id||null,pending:0,onlineBuild:allowTank===TANK_ONLINE_SHA256||allowTank===TANK_REALISM_SHA256||allowTank===TANK_CINEMATIC_SHA256||allowTank===TANK_AUDIO_SHA256,oceanBuild:allowTank===OCEAN_BUILD_SHA256,forestBuild:allowTank===FOREST_BUILD_SHA256,net:null};playerHtml=html;$('player').src='player-shell.html?v=20261221-tank2';$('player').hidden=false;$('playerStatus').textContent='';}catch(e){if(req===playerRequest)$('playerStatus').textContent=t('operationError');console.error(e.message);}}
 function downloadFile(url,name){const a=element('a');a.href=url;a.download=name;a.rel='noopener';document.body.append(a);a.click();a.remove();}
 async function download(x){try{toast(t('downloadStart'));if(!x.remote){downloadFile(x.path,x.file_name||x.path.split('/').pop());return;}const {data,error}=await db.storage.from(bucket).download(x.file_path);if(error)throw error;let downloadData=data,downloadName=x.file_name||'jkt-file';if(x.id===SLIME_GAME_ID){const updated=await slimeBuild(await data.text());if(updated){downloadData=new Blob([updated],{type:'text/html;charset=utf-8'});downloadName='imperium-glutkow.html'}}if(x.id===TANK_REALISM_ID){const original=await data.text();const hash=await tankBuildMatches(original);if(([TANK_ONLINE_SHA256,TANK_REALISM_SHA256,TANK_CINEMATIC_SHA256,TANK_AUDIO_SHA256].includes(hash)||TANK_CINEMATIC_LEGACY.has(hash))){const upgraded=await tankAudioBuild(original,hash);if(upgraded.hash!==TANK_AUDIO_SHA256)throw Error('Tank cinematic hash mismatch');downloadData=new Blob([upgraded.html],{type:'text/html;charset=utf-8'});downloadName='Stalowa_Twierdza_Cinematic.html'}}const url=URL.createObjectURL(downloadData);downloadFile(url,downloadName);setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){fail(e);}}
 // Account management uses only the guarded RPCs; no service key lives in the browser.
@@ -709,6 +710,103 @@ async function deleteItem(){
     $('adminDialog').close();toast(t('deleted'));await refresh();
   }catch(err){fail(err);}finally{busy=false;$('saveItem').disabled=false;$('deleteItem').disabled=false;}
 }
+// Community UI: only server-authorized rooms, text nodes for all user content.
+Object.assign(lang.pl,{communityChat:'Czat',communityGeneral:'Czat ogólny',communityLikes:'Polubienia',communityLike:'Polub grę',communityUnlike:'Cofnij polubienie',communityHint:'Wiadomości znikają po 24 godzinach. Nie udostępniaj danych osobowych.',communityEmpty:'Nie ma jeszcze wiadomości.',communityPlaceholder:'Napisz wiadomość…',communitySend:'Wyślij',communityError:'Nie udało się połączyć. Spróbuj ponownie.',communitySlow:'Odczekaj chwilę przed kolejną wiadomością.',communityLogin:'Zaloguj się, aby korzystać z czatu i polubień.',communityLevel:'poz.',communityWins:'wygr.'});
+Object.assign(lang.en,{communityChat:'Chat',communityGeneral:'General chat',communityLikes:'Likes',communityLike:'Like game',communityUnlike:'Remove like',communityHint:'Messages disappear after 24 hours. Do not share personal information.',communityEmpty:'No messages yet.',communityPlaceholder:'Write a message…',communitySend:'Send',communityError:'Could not connect. Please try again.',communitySlow:'Please wait before sending another message.',communityLogin:'Sign in to use chat and likes.',communityLevel:'lvl',communityWins:'wins'});
+let communityLikes=new Map(),communityOwner=null,communitySeq=0,communityPending=new Set(),communityRoom=null,communityTimer=0,communityChatSeq=0,communitySendBusy=false,communityPlayer=null,communityChatOwner=null;
+function communityUnit(id){return t(id===SLIME_GAME_ID?'communityLevel':id===SPLAT_ID?'communityWins':'leaderboardPoints')}
+async function communityRPC(action,payload={}){
+ if(!db)throw Error('Not connected');
+ const {data,error}=await db.rpc('jkt_community_api',{p_action:action,p_payload:payload});
+ if(error)throw error;return data;
+}
+function communityApplyLikes(data){
+ communityLikes=new Map((Array.isArray(data)?data:[]).map(r=>[r.game_id,r]));
+ document.querySelectorAll('[data-community-like]').forEach(communityPaintLike);
+}
+function communityPaintLike(b){
+ const r=communityLikes.get(b.dataset.communityLike),liked=!!r?.liked;
+ b.textContent=(liked?'♥':'♡')+' '+(r?String(r.count):'—');
+ b.title=t(liked?'communityUnlike':'communityLike');b.setAttribute('aria-label',b.title+' · '+t('communityLikes')+' '+(r?.count??'—'));b.setAttribute('aria-pressed',String(liked));
+ b.classList.toggle('liked',liked);b.disabled=communityPending.has(b.dataset.communityLike);
+}
+async function communityLoad(){
+ if($('chatDialog').open&&(communityChatOwner!==(user?.id||null)||!catalogReady||(communityRoom&&!items().some(x=>communityEligible(x)&&x.id===communityRoom))))$('chatDialog').close();
+ if(!db||!catalogReady)return;
+ const owner=user?.id||null,seq=++communitySeq;
+ if(communityOwner!==owner){communityOwner=owner;communityPending.clear();communityApplyLikes([])}
+ try{const rows=await communityRPC('likes');if(seq===communitySeq&&(user?.id||null)===owner)communityApplyLikes(rows)}catch(e){console.warn('Likes:',e.message)}
+ if($('chatDialog').open&&communityChatOwner!==(user?.id||null))$('chatDialog').close();
+ communityDeepLink();
+}
+async function communityToggle(x){
+ if(!user){openAuth();return}
+ if(communityPending.has(x.id))return;
+ const owner=user.id,liked=!communityLikes.get(x.id)?.liked;
+ communityPending.add(x.id);document.querySelectorAll('[data-community-like]').forEach(communityPaintLike);
+ try{await communityRPC('like_set',{game_id:x.id,liked});if(user?.id===owner)await communityLoad()}catch(e){if(user?.id===owner)toast(t('communityError'))}
+ finally{communityPending.delete(x.id);document.querySelectorAll('[data-community-like]').forEach(communityPaintLike)}
+}
+function communityEligible(x){return (x.remote||x.id==='d0113f3f-4920-499b-bfaa-a31913a44560')&&x.kind!=='project'}
+function communityCard(x){
+ const bar=element('div','community-card');
+ const like=button('♡ —','button outline small game-like',()=>communityToggle(x));like.dataset.communityLike=x.id;communityPaintLike(like);
+ bar.append(like,button('▤ '+t('communityChat'),'button outline small',()=>communityOpen(x.id)));return bar;
+}
+function communityRooms(){
+ const select=$('chatRoom');select.replaceChildren();
+ const general=element('option','',t('communityGeneral'));general.value='';select.append(general);
+ for(const x of items().filter(communityEligible)){const opt=element('option','',title(x));opt.value=x.id;select.append(opt)}
+ select.value=communityRoom||'';
+}
+function communityOpen(id=null){
+ if(!user){try{sessionStorage.setItem('jkt-pending-chat',id||'general')}catch{};toast(t('communityLogin'));openAuth();return}
+ if(id&&!items().some(x=>communityEligible(x)&&x.id===id))return;
+ communityChatOwner=user.id;communityRoom=id;communityRooms();$('chatInput').value='';$('chatMessages').replaceChildren();$('chatStatus').textContent=t('loading');$('chatInput').placeholder=t('communityPlaceholder');$('chatSend').disabled=false;
+ if(!$('chatDialog').open)$('chatDialog').showModal();
+ clearInterval(communityTimer);void communityRead();communityTimer=setInterval(()=>{if($('chatDialog').open&&!document.hidden)void communityRead()},5000);
+}
+function communityDeepLink(){
+ if(!catalogReady)return;
+ let pending=null;try{pending=sessionStorage.getItem('jkt-pending-chat');if(user)sessionStorage.removeItem('jkt-pending-chat')}catch{}
+ const url=new URL(location.href),target=url.searchParams.get('chat')||(user?pending:null);
+ if(!target)return;
+ if(url.searchParams.has('chat')){url.searchParams.delete('chat');history.replaceState(null,'',url.href)}
+ if(target==='general'||items().some(x=>communityEligible(x)&&x.id===target))communityOpen(target==='general'?null:target);
+}
+async function communityRead(){
+ const owner=user?.id,room=communityRoom,seq=++communityChatSeq;
+ try{
+  const rows=await communityRPC('chat_list',{game_id:room});
+  if(seq!==communityChatSeq||!$('chatDialog').open||owner!==user?.id||room!==communityRoom)return;
+  const list=$('chatMessages'),atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<70;
+  const fragment=document.createDocumentFragment();
+  for(const r of rows||[]){
+   const article=element('article','chat-message'+(r.is_me?' own':''));
+   const meta=element('div','chat-meta');meta.append(element('strong','',r.player_name),element('time','',new Date(r.created_at).toLocaleString(locale==='pl'?'pl-PL':'en-US',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})));
+   article.append(meta,element('p','',r.body));fragment.append(article);
+  }
+  if(!fragment.childNodes.length)fragment.append(element('p','chat-empty',t('communityEmpty')));
+  list.replaceChildren(fragment);if(atBottom)list.scrollTop=list.scrollHeight;$('chatStatus').textContent='';
+ }catch(e){if(seq===communityChatSeq&&$('chatDialog').open){$('chatStatus').textContent=t('communityError');$('chatMessages').replaceChildren()}}
+}
+async function communitySend(e){
+ e.preventDefault();if(communitySendBusy||!user)return;
+ const input=$('chatInput'),body=input.value.trim(),owner=user.id,room=communityRoom;if(!body)return;
+ communitySendBusy=true;$('chatSend').disabled=true;
+ try{await communityRPC('chat_send',{game_id:room,body});if(user?.id===owner&&communityRoom===room){if(input.value.trim()===body)input.value='';await communityRead();$('chatMessages').scrollTop=$('chatMessages').scrollHeight}}
+ catch(e){if(user?.id===owner&&communityRoom===room)$('chatStatus').textContent=t(String(e.message).includes('Rate limit')?'communitySlow':'communityError')}
+ finally{communitySendBusy=false;$('chatSend').disabled=false}
+}
+function communityInit(){
+ $('generalChat').onclick=()=>communityOpen();$('playerChat').onclick=()=>communityOpen(communityPlayer);
+ $('chatRoom').onchange=()=>communityOpen($('chatRoom').value||null);
+ $('chatForm').addEventListener('submit',communitySend);
+ $('chatDialog').addEventListener('close',()=>{clearInterval(communityTimer);++communityChatSeq;$('chatMessages').replaceChildren();$('chatInput').value='';communityChatOwner=null});
+ setInterval(()=>{if(!document.hidden&&db&&catalogReady)void communityLoad()},30000);
+}
+
+communityInit();
 $('year').textContent=new Date().getFullYear();$('pl').onclick=()=>setLanguage('pl');$('en').onclick=()=>setLanguage('en');$('authButton').onclick=()=>user?signOut():openAuth();$('familyButton').onclick=openAuth;$('googleLogin').onclick=()=>signin('google');$('githubLogin').onclick=()=>signin('github');$('search').oninput=render;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));$('adminButton').onclick=()=>openAdmin();$('manageAccessButton').onclick=openAccess;$('refreshAccounts').onclick=loadAccessAccounts;$('accessDialog').addEventListener('close',()=>{if(!$('accessDialog').open)clearAccessPanel();});$('accessDialog').addEventListener('cancel',e=>{if(accessSaving)e.preventDefault();});window.addEventListener('focus',()=>{if(db&&user&&!busy&&!accessSaving)refresh();});$('itemForm').elements.kind.addEventListener('change',()=>{syncUploadType();$('adminStatus').textContent='';});$('itemForm').elements.file.addEventListener('change',()=>{const f=$('itemForm').elements.file.files[0];$('adminStatus').textContent=f?t(editing?'replaceSelected':'selectedFile')+' '+f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'';});$('itemForm').addEventListener('submit',saveItem);$('deleteItem').onclick=deleteItem;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='adminDialog'&&busy||b.dataset.close==='accessDialog'&&accessSaving)return;if(b.dataset.close==='playerDialog'){requestPlayerClose();return}$(b.dataset.close).close();});$('adminDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('playerDialog').addEventListener('cancel',e=>{if(tankBridge?.slimeBuild&&tankBridge.ready){e.preventDefault();requestPlayerClose()}});$('playerDialog').addEventListener('close',()=>{cleanupPlayer();void loadLeaderboard()});$('fullscreen').onclick=()=>{if(!$('player').hidden)$('player').requestFullscreen?.().catch(fail);};if($('homeLeaderboard')){$('leaderPrev').onclick=()=>leaderboardStep(-1);$('leaderNext').onclick=()=>leaderboardStep(1);$('leaderToggle').onclick=()=>{leaderboardAuto=!leaderboardAuto;renderLeaderboard()};$('homeLeaderboard').addEventListener('mouseleave',leaderboardSchedule);$('homeLeaderboard').addEventListener('focusout',leaderboardSchedule);setInterval(()=>{if(!document.hidden&&db&&user&&catalogReady&&!$('playerDialog').open)void loadLeaderboard()},30000);}setLanguage(locale);initBackend();
 
 
