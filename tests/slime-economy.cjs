@@ -28,4 +28,6 @@ run('B=null;S.bo[5]=true;S.bk[5]=true;assignBook(5,0);B={ph:"pick"};bstart();bse
 run('B=null;S.bo[9]=true;S.bk[9]=true;assignBook(9,0);B={ph:"pick"};bstart();B.en[0].hp=10000;B.en[0].dg=0;bsel(0);bmode("spell",true);bt(0)');assert.equal(run('B.en[0].stun'),1);
 run('B=null;op=8;eqT=1;eqS=9;draw()');assert.match(el('#md').innerHTML,/Wybierz glutka/);run('eqT=3;draw()');assert.match(el('#md').innerHTML,/Rynek NPC/);
 run(base+'S.sl[1]=209;S.xp[1]=240;var old=creatureStats(209,240);normS()');assert.equal(run('pst(209,1).dm'),run('old.dm'));assert.equal(run('slotInc(1)'),run('old.inc'));assert.ok(run('S.smta[1].hidden.roll===0'));
+run(base+'S.wave=100;S.ach[0]=1;before=S.c;quote=achReward(ACH[0]);claimA(0);claimA(0)');assert.equal(run('S.c'),run('before+quote'));assert.ok(run('quote>10000'));assert.ok(run('achReward(ACH[4])>achReward(ACH[0])'));
+run(base+'S.q={v:2,day:dayKey(),base:{prod:0},cl:[],list:[{k:"prod",g:5}]};ensureQ();before=qRew(0).c;S.wave=100');assert.ok(run('qRew(0).c>before'));assert.equal(run('S.q.list[0].g'),5);
 console.log('PASS: full game boot; economy price invariance, quest scale and migration, exact hidden roll and endpoints, strongest eligible creature/production, buying/crafting, original stats migration, metadata transfers and reload, unique spell assignment, market sale confirmation and exchange, spell effects and rendered tabs.');

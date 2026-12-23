@@ -894,11 +894,12 @@ const AC_=[
 ["Gracz",g=>`Zagraj w mini gry ${fmt(g)} razy`,s=>s.mgp,[1,10,50]],
 ["Ewolucjonista",g=>`Odbierz ${fmt(g)} hybryd z komory`,s=>s.evn,[1,10,50]],
 ["Stały bywalec",g=>`Odbieraj nagrodę dnia ${fmt(g)} dni z rzędu`,s=>s.streak,[3,7,30]]];
-const ACH=[];AC_.forEach(([n,d,f,ts])=>ts.forEach((g,i)=>ACH.push({n:n+" "+RM2[i],d:d(g),f,g,r:Math.floor(100*1.8**i)})));
+const ACH=[];AC_.forEach(([n,d,f,ts])=>ts.forEach((g,i)=>ACH.push({n:n+" "+RM2[i],d:d(g),f,g,rank:i+1,r:Math.floor(100*1.8**i)})));
+const achReward=a=>Math.max(a.r,Math.floor(Math.max(100,wRew(S.wave)*.9,normalPrice(S.up.tier))*1.6**(a.rank-1)));
 function achH(){const done=S.ach.filter(Boolean).length,cl=S.ach.filter(x=>x==1).length;let h=`<p>Odblokowane: <b>${done}/${ACH.length}</b>${cl?` · do odebrania: <b>${cl}</b>`:""}</p>${cl?`<button class="buy" onclick="claimAll()">🎁 Odbierz wszystkie</button>`:""}<div class="ug">`;
- ACH.map((a,i)=>i).sort((x,y)=>(S.ach[y]==1)-(S.ach[x]==1)||(S.ach[x]==2)-(S.ach[y]==2)||x-y).forEach(i=>{const a=ACH[i],p=Math.min(a.f(S),a.g),st=S.ach[i]||0;h+=`<div class="row"><div class="grow"><b>${st==2?"✓ ":st==1?"🏆 ":""}${a.n}</b><small>${a.d} · <span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(a.r)}</small><div class="bar"><span style="width:${p/a.g*100}%"></span></div></div>${st==1?`<button class="buy" onclick="claimA(${i})">Odbierz</button>`:`<small>${fmt(p)}/${fmt(a.g)}</small>`}</div>`});return h+"</div>"}
-function claimA(i){if(S.ach[i]!==1)return;S.ach[i]=2;S.c+=ACH[i].r;S.total+=ACH[i].r;sfx("claim");draw()}
-function claimAll(){ACH.forEach((a,i)=>{if(S.ach[i]===1){S.ach[i]=2;S.c+=a.r;S.total+=a.r}});sfx("claim");toast("Odebrano nagrody!");draw()}
+ ACH.map((a,i)=>i).sort((x,y)=>(S.ach[y]==1)-(S.ach[x]==1)||(S.ach[x]==2)-(S.ach[y]==2)||x-y).forEach(i=>{const a=ACH[i],p=Math.min(a.f(S),a.g),st=S.ach[i]||0;h+=`<div class="row"><div class="grow"><b>${st==2?"✓ ":st==1?"🏆 ":""}${a.n}</b><small>${a.d} · <span class='coin-icon' aria-label='monety' role='img'></span> ${st===2?'odebrano':fmt(achReward(a))}</small><div class="bar"><span style="width:${p/a.g*100}%"></span></div></div>${st==1?`<button class="buy" onclick="claimA(${i})">Odbierz</button>`:`<small>${fmt(p)}/${fmt(a.g)}</small>`}</div>`});return h+"</div>"}
+function claimA(i){if(S.ach[i]!==1)return;const r=achReward(ACH[i]);S.ach[i]=2;S.c+=r;S.total+=r;sfx("claim");draw()}
+function claimAll(){ACH.forEach((a,i)=>{if(S.ach[i]===1){const r=achReward(a);S.ach[i]=2;S.c+=r;S.total+=r}});sfx("claim");toast("Odebrano nagrody!");draw()}
 function achScan(quiet){for(let i=0;i<ACH.length;i++){if(!S.ach[i]&&ACH[i].f(S)>=ACH[i].g){S.ach[i]=1;if(!quiet){toast("🏆 Osiągnięcie: "+ACH[i].n);sfx("find");return}}}}
 let mOp=0;
 /* ===== FABRYKA: 12 POZIOMÓW ROZBUDOWY ===== */
@@ -1049,13 +1050,13 @@ function ensureQ(){const k=dayKey(),rank=questLevel();if(S.q&&S.q.day===k){
  const had=!!S.q,r=rng([...k].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7)),gi=Math.min(2,Math.floor((rank-1)/2)),pool=QT.filter(T=>!T.ok||T.ok()).map(T=>[r(),T]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1]);
  const fixed=["disc","best","daily","evn","bkn"];
  S.q={v:3,day:k,level:rank,base:qSnap(),cl:[],list:pool.map(T=>{const g=fixed.includes(T.k)?T.g(gi):Math.ceil(T.g(gi)*(1+.40*(rank-1)));const t={k:T.k,g,level:rank};t.reward=questReward(t,rank);return t}),bonus:0};if(had)toast("📜 Nowe zadania dzienne!")}
-const qT=i=>QT.find(x=>x.k==S.q.list[i].k),qp=i=>Math.max(0,qT(i).v()-(S.q.base[S.q.list[i].k]||0)),qRew=i=>S.q.list[i].reward;
+const qT=i=>QT.find(x=>x.k==S.q.list[i].k),qp=i=>Math.max(0,qT(i).v()-(S.q.base[S.q.list[i].k]||0)),qRew=i=>{const t=S.q.list[i],old=t.reward||questReward(t,t.level||1);if(S.q.cl[i])return old;const now=questReward(t,t.level||1);return {c:Math.max(old.c,now.c),d:Math.max(old.d,now.d)}};
 
 const questClaimable=()=>{ensureQ();return S.q.list.some((t,i)=>!S.q.cl[i]&&qp(i)>=t.g)};
-function questH(){ensureQ();const q=S.q;let h=`<h2>📜 Zadania dnia (${q.cl.filter(Boolean).length}/${q.list.length})</h2><p>Poziom zadań: ${q.level}/10 · Co dzień o 9:00 losują się nowe (za ${dur(nx9()-Date.now())}).</p><div class="ug">`;
+function questH(){ensureQ();const q=S.q;let h=`<h2>📜 Zadania dnia (${q.cl.filter(Boolean).length}/${q.list.length})</h2><p>Poziom zadań: ${q.level}/10 · Nagrody rosną wraz z postępem. Co dzień o 9:00 losują się nowe (za ${dur(nx9()-Date.now())}).</p><div class="ug">`;
  q.list.forEach((t,i)=>{const rw=qRew(i),T=qT(i),p=Math.min(qp(i),t.g),ok=p>=t.g,cl=q.cl[i];h+=`<div class="row"><div class="grow"><b>${cl?"✓ ":""}${T.t(t.g)}</b><small><span class='coin-icon' aria-label='monety' role='img'></span> ${fmt(rw.c)} · ✨ ${rw.d}</small><div class="bar"><span style="width:${p/t.g*100}%"></span></div></div>${cl?"<small>odebrane</small>":ok?`<button class="buy" onclick="claimQ(${i})">Odbierz</button>`:`<small>${fmt(p)}/${fmt(t.g)}</small>`}</div>`});
  h+=`</div><p>${q.bonus?"✓ Wszystkie zadania wykonane, bonus odebrany!":"Za wszystkie "+q.list.length+" zadań: bonus 💎 "+(2+Math.floor(q.level/2))+" + 🧪 "+Math.ceil(q.level/3)+" + 🧬 "+q.level+"."}</p>`;return h}
-function claimQ(i){ensureQ();const q=S.q;if(!q.list[i]||q.cl[i]||qp(i)<q.list[i].g)return;const rw=qRew(i);S.c+=rw.c;S.total+=rw.c;S.it.dust+=rw.d;q.cl[i]=1;sfx("claim");
+function claimQ(i){ensureQ();const q=S.q;if(!q.list[i]||q.cl[i]||qp(i)<q.list[i].g)return;const rw=qRew(i);S.c+=rw.c;S.total+=rw.c;S.it.dust+=rw.d;q.list[i].reward=rw;q.cl[i]=1;sfx("claim");
  if(q.cl.filter(Boolean).length==q.list.length&&!q.bonus){q.bonus=1;S.it.crys+=2+Math.floor(q.level/2);S.fd.e+=Math.ceil(q.level/3);S.it.dna+=q.level;toast("🎉 Bonus za wszystkie zadania: 💎 🧪 🧬")}draw()}
 let lastT=Date.now();
 function setNick(v){S.nick=v.replace(/[<>&"]/g,"").trim().slice(0,16)||"Gracz";save();pHud()}
