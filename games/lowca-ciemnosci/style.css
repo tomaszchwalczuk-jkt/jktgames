@@ -157,3 +157,44 @@
 .enchant-field #enchantHint{color:#d5c7a5}
 .cloud-panel{display:grid;gap:7px;margin-bottom:12px}.cloud-panel h3{margin:0;color:#e5ca93;font-size:16px}.cloud-panel p,.cloud-panel small{margin:0;color:#b9d1c2;font-size:12px}.cloud-panel .btn{text-align:center;text-decoration:none;padding:9px 10px}.cloud-panel .btn[hidden]{display:none}
 @media(max-width:760px){.upgrade-tag{font-size:8px}.gear-comparison{padding:5px}.comparison-stats{font-size:10px}}
+
+/* Forge: dimensional gemstones and clear crafting workspaces (0.7). */
+.forge-sidebar{margin-top:7px;color:#d9c6ff;border-color:#8576a8}
+.stone-icon{display:inline-grid;place-items:center;position:relative;width:35px;height:35px;flex:none;filter:drop-shadow(0 2px 3px #000b) drop-shadow(0 0 5px var(--stone-dark))}
+.stone-icon i{display:block;width:88%;height:88%;background:conic-gradient(from 25deg at 48% 39%,var(--stone-light) 0deg,var(--stone) 63deg,var(--stone-dark) 110deg,var(--stone) 165deg,var(--stone-dark) 200deg,var(--stone) 267deg,var(--stone-light) 310deg,var(--stone) 360deg);clip-path:polygon(50% 0,95% 28%,82% 72%,50% 100%,15% 72%,5% 28%);position:relative}
+.stone-icon i:before{content:"";position:absolute;inset:18% 21% 28%;background:linear-gradient(145deg,var(--stone-light),var(--stone) 48%,var(--stone-dark));clip-path:polygon(50% 0,100% 30%,82% 100%,18% 100%,0 30%)}
+.stone-icon i:after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,#fff0 24%,#fff9 27%,#fff0 32%),linear-gradient(55deg,transparent 58%,#fff3 59%,transparent 61%)}
+.stone-emerald i{clip-path:polygon(22% 0,78% 0,100% 23%,100% 77%,78% 100%,22% 100%,0 77%,0 23%);width:71%}
+.stone-ruby i{clip-path:polygon(50% 0,84% 13%,100% 47%,87% 83%,50% 100%,13% 83%,0 47%,16% 13%)}
+.stone-diamond i{clip-path:polygon(20% 5%,80% 5%,100% 34%,50% 100%,0 34%);background:conic-gradient(from 30deg at 50% 34%,#f7ffff,#a6eaff,#4274ac,#d5faff,#6eabdf,#f7ffff)}
+.stone-icon.tiny{width:17px;height:17px}.stone-icon.large{width:48px;height:48px}
+.stone-row{display:flex;align-items:center;gap:8px;min-width:0;text-align:left}
+.stone-row>span:last-child{min-width:0;display:grid;gap:2px}.stone-row b{font-size:13px;color:#f0e5d0;overflow-wrap:anywhere}.stone-row small{display:block;font-size:11px;color:#b8cdbf}.stone-row strong{color:#a7e9bc}
+.socket-strip{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin:3px 0;color:#a7d6ad;font-size:10px}.socket-strip small{font-size:10px!important;white-space:nowrap}
+.socket-mini{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid #6b826e;border-radius:4px;background:#0b1c16;font-size:13px;color:#a0b7a3;line-height:1}.socket-mini.filled{border-color:#b4a09a;background:#28352b}
+.locked-sockets{color:#a6b0a7}.locked-sockets .socket-mini{font-size:10px}
+.item-sockets-panel{display:grid;gap:5px;margin:6px 0;padding:7px;border:1px solid #546b58;background:#11251d;border-radius:6px}.item-sockets-panel .btn{font-size:11px;padding:7px}
+.stone-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0}
+.stone-type{display:flex;align-items:center;gap:4px;min-width:0;padding:6px;background:#152820;border:1px solid #465d50;border-radius:7px}
+.stone-type div{min-width:0;display:grid;gap:3px}.stone-type b{font-size:11px;color:#ebdfc9;overflow-wrap:anywhere}.stone-type small{font-size:10px;color:#b6c8bc}
+.forge-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:7px 0 10px}.forge-tabs .btn{padding:9px}
+.stone-workspace{display:grid;grid-template-columns:1fr 1fr;gap:9px;min-width:0}
+.forge-box{display:grid;align-content:start;gap:7px;min-width:0;padding:10px;border:1px solid #536e59;background:linear-gradient(140deg,#1d3428,#14261f);border-radius:8px}
+.forge-box-title{display:flex;justify-content:space-between;align-items:center;gap:7px;font-size:13px;color:#e9d6ad}.forge-box-title span{color:#abc8b4;font-size:11px}
+.forge-box label,.forge-box>small{font-size:11px;color:#b7ccbb}.forge-box select{min-width:0;width:100%;padding:8px;border:1px solid #66816d;border-radius:5px;background:#11241b;color:#f4e3c9;font:inherit;font-size:12px}
+.stone-inventory,.rank-materials{display:grid;align-content:start;gap:5px;max-height:228px;overflow:auto;scrollbar-width:thin;scrollbar-color:#6b816e #12251d;min-width:0}
+.stone-choice{width:100%;min-width:0;text-align:left;background:#11241d;border:1px solid #446251;border-radius:6px;padding:5px;cursor:pointer}
+.stone-choice.selected,.socket-button.selected,.rank-material.selected{border-color:#f1ce7b;background:#463c28;box-shadow:inset 0 0 0 1px #e6bf6e60}
+.stone-choice:hover,.socket-button:hover,.rank-material:hover{border-color:#d6bd86}.stone-choice:focus-visible,.socket-button:focus-visible{outline:2px solid #e6c982}
+.socket-item-head{display:flex;gap:9px;align-items:center;color:var(--rare);min-width:0}.socket-item-head .gear-art.detail-icon,.rank-current .gear-art.detail-icon{--gear-size:68px}.socket-item-head>div,.rank-current>div{display:grid;gap:4px;min-width:0}.socket-item-head b,.rank-current b{font:700 15px Georgia,serif}.socket-item-head small,.rank-current small{color:#b4c9b8;font-size:11px}.socket-item-head strong{font-size:12px}
+.socket-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.socket-button{display:grid;place-items:center;gap:2px;border:1px solid #577261;border-radius:7px;background:#0d2019;color:#becdc0;padding:6px 2px;min-height:84px;cursor:pointer}.socket-button small{font-size:10px}.socket-button b{font-size:11px}.socket-button.filled b{color:#a5efba}
+.empty-socket-plus{display:grid;place-items:center;width:44px;height:44px;border:1px dashed #78927d;border-radius:10px;font-size:25px;color:#8da994}
+.socket-action{display:grid;gap:6px}.socket-action .dialogcopy,.forge-empty p{margin:0}
+.forge-empty{margin:0;padding:10px;background:#10231b;border:1px dashed #536f5e;color:#a9c1ad;border-radius:6px;font-size:12px;line-height:1.5}.forge-empty p{margin:4px 0 7px}.forge-empty b{color:#e2d9bf}
+.forge-stat-preview{margin:8px 0;padding:8px;border:1px solid #47634f;border-radius:6px;color:#d7e5d7;background:#13271e;font-size:12px}.forge-stat-preview .itemstats{margin-top:5px}
+.merge-guide{display:flex;gap:5px;flex-direction:column;margin-bottom:8px;font-size:12px;color:#bcd3c0}.merge-guide b{color:#e7d5b0}.merge-result{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;padding:7px;background:#11241b;border:1px solid #62765d;border-radius:7px;color:#d6c596}.merge-result>div{flex:1;min-width:0}.merge-result .stone-row{flex-direction:column;gap:4px;text-align:center}.merge-result small{font-size:10px}
+.rank-evolution{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,.8fr);align-items:center;gap:6px;margin:10px 0}.rank-current,.rank-result{display:flex;align-items:center;gap:6px;min-width:0;padding:7px;color:var(--rare);border:1px solid var(--rare);border-radius:7px;background:#182a22}.rank-result{display:grid;gap:4px}.rank-result small{color:#c3d6c1;font-size:11px}.rank-arrow{text-align:center;color:#e1c47c;font-size:22px}
+.rank-material{display:flex;align-items:center;gap:7px;padding:5px;background:#11241d;border:1px solid #456152;border-radius:6px;cursor:pointer}.rank-material input{accent-color:#e4c378;width:17px;height:17px;flex:none}.rank-material>span:last-child{display:grid;gap:3px;min-width:0}.rank-material b{font-size:12px;color:#ece2cf}.rank-material .rank-art .gear-art{--gear-size:44px}.rank-material small{font-size:10px}
+.stone-loot{padding:8px;margin:7px 0;background:#14291e;border:1px solid #6b866c;border-radius:8px}.stone-loot h3{margin:0 0 6px;font-size:14px;color:#ebd5ab}.stone-rewards{display:flex;flex-wrap:wrap;gap:6px}.stone-reward{flex:1 1 125px;background:#0f211a;border:1px solid #4d6753;border-radius:5px;padding:5px}.stone-notice{margin:5px 0}
+@media(max-width:760px){.stone-types{grid-template-columns:repeat(2,minmax(0,1fr))}.stone-workspace{grid-template-columns:1fr}.forge-box{padding:7px}.stone-inventory,.rank-materials{max-height:170px}.stone-type{padding:4px}.stone-icon{width:29px;height:29px}.socket-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.socket-button{min-height:65px;padding:3px 1px}.stone-icon.large,.empty-socket-plus{width:32px;height:32px}.socket-button small{font-size:8px}.socket-button b{font-size:10px}.socket-item-head .gear-art.detail-icon,.rank-current .gear-art.detail-icon{--gear-size:52px}.rank-current b{font-size:12px}.rank-evolution{grid-template-columns:minmax(0,1fr) 18px minmax(0,.7fr)}.merge-result .stone-row b{font-size:10px}.merge-result .stone-row small{font-size:9px}.socket-mini{width:18px;height:18px}.stone-icon.tiny{width:14px;height:14px}.socket-strip small{font-size:9px!important}}

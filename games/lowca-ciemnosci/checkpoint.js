@@ -3,7 +3,7 @@
 const CHECKPOINT_VERSION=1;
 function makeCheckpoint(){
  const fields=["stage","wave","score","coins","kills","level","xp","nextXp","t","permXP","clearedWaves","luck","goldMult"];
- return {version:CHECKPOINT_VERSION,...Object.fromEntries(fields.map(k=>[k,run[k]])),weaponKind:weaponId,mods:{...run.mods},skillCounts:{...run.skillCounts},p:{...run.p,x:run.p.x/W,y:run.p.y/H},drops:drops.map(d=>({...d,x:d.x/W,y:d.y/H}))};
+ return {version:CHECKPOINT_VERSION,...Object.fromEntries(fields.map(k=>[k,run[k]])),weaponKind:weaponId,mods:{...run.mods},stoneLoot:cleanStoneList(run.stoneLoot,8),skillCounts:{...run.skillCounts},p:{...run.p,x:run.p.x/W,y:run.p.y/H},drops:drops.map(d=>({...d,x:d.x/W,y:d.y/H}))};
 }
 function validateCheckpoint(c){
  if(!c||c.version!==CHECKPOINT_VERSION||!Number.isInteger(c.stage)||c.stage<0||c.stage>=stages.length||!Number.isInteger(c.wave)||c.wave<1||c.wave>20||!Object.hasOwn(weapons,c.weaponKind)||!c.p||!c.mods||c.mods.startWave!==1)return null;
@@ -15,6 +15,7 @@ function validateCheckpoint(c){
  out.skillCounts={};for(const skill of skills)if(c.skillCounts?.[skill.id]>0)out.skillCounts[skill.id]=int(c.skillCounts[skill.id],0,1000);
  const p=c.p;out.p={x:n(p.x,.02,.98,.5),y:n(p.y,.04,.98,.57),a:n(p.a,-Math.PI*8,Math.PI*8,0),r:15,max:n(p.max,1,1e9,125),hp:n(p.hp,1,1e9,125),speed:n(p.speed,1,1e7,228),damage:n(p.damage,1,1e9,18),rate:n(p.rate,.1,1e5,2.2),shotCd:n(p.shotCd,0,5),inv:.6,dash:0,dashCD:n(p.dashCD,0,3),pulseCD:n(p.pulseCD,0,9),pulseDamage:n(p.pulseDamage,1,1e9,42),extra:int(p.extra,0,100),pierce:int(p.pierce,0,100),homing:int(p.homing,0,4),bounces:int(p.bounces,0,100),fired:0,slow:n(p.slow,0,5),crit:n(p.crit,0,.85),regen:n(p.regen,0,1e6),armor:n(p.armor,0,.65),burn:n(p.burn),hit:0};
  out.p.hp=Math.min(out.p.hp,out.p.max);
+ out.stoneLoot=cleanStoneList(c.stoneLoot,8).filter(s=>s.level===1);
  out.drops=(Array.isArray(c.drops)?c.drops:[]).slice(0,2000).filter(d=>Number.isFinite(d?.amount)&&d.amount>0).map(d=>({x:n(d.x,0,1),y:n(d.y,0,1),amount:n(d.amount,1,1000),t:n(d.t,0,1e6),attracted:d.attracted===true}));
  return out
 }
@@ -32,3 +33,4 @@ function resumeCheckpoint(){
  state="playing";particles=[];floating=[];bullets=[];enemyShots=[];enemies=[];drops=c.drops.map(d=>({...d,x:d.x*W,y:d.y*H}));keys.clear();joystick.x=joystick.y=0;makeTerrain();collide(run.p);spawnWave();saveWaveCheckpoint();hidePanel();$("hud").hidden=false;$("touch").hidden=false;updateSidebar();
  $("abilityHud")?.remove();const a=document.createElement("div");a.id="abilityHud";a.className="abilities-hud";a.innerHTML='<span class="ability-label">UNIK <b id="dashStatus">GOTOWY</b></span><span class="ability-label">RUNA <b id="runeStatus">GOTOWA</b></span>';frame.append(a);frame.scrollIntoView?.({block:"start"});updateHud();toast("WZNOWIONO · FALA "+run.wave);
 }
+
