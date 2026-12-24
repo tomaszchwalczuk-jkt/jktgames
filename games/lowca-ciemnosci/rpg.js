@@ -31,7 +31,7 @@ const attributes={
  agility:{name:"Zręczność",icon:"≋",desc:"+4% ruchu i ataku"},
  fortune:{name:"Szczęście",icon:"✧",desc:"+3 pkt szansy na lepszy drop"}
 };
-let selectedStage=0, routeChapter=0, inventorySlot="all", selectedItem=null, selectedEnchant="life";
+let selectedStage=0, routeChapter=0, inventorySlot="all", selectedItem=null, selectedEnchant="life", forgeNotice="";
 function heroXPNeeded(level){return 100+(level-1)*65}
 function itemId(){return "i_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,10)}
 function makeItem(slot,rarity=0,stage=0,kind=null,id=itemId()){
@@ -57,7 +57,7 @@ function initRPG(){
   for(let slot of Object.keys(slots).filter(k=>k!=="weapon")){let it=makeItem(slot,0,0,null,"starter-"+slot);it.name=slots[slot].names[0];profile.inventory.push(it);profile.equipped[slot]=it.id}
  }else profile.equipped=profile.equipped||{};
  for(const k of Object.keys(slots)){if(!profile.inventory.some(i=>i.id===profile.equipped[k]&&i.slot===k))profile.equipped[k]=profile.inventory.find(i=>i.slot===k)?.id||null}
- selectedStage=highestUnlocked();routeChapter=Math.floor(selectedStage/CHAPTER_SIZE);syncWeapon();persistRPG();
+ profile.suspendedRun=validateCheckpoint(profile.suspendedRun);selectedStage=highestUnlocked();if(profile.suspendedRun&&!isStageAvailable(profile.suspendedRun.stage))profile.suspendedRun=null;routeChapter=Math.floor(selectedStage/CHAPTER_SIZE);syncWeapon();persistRPG();
 }
 function persistRPG(){
  const ok=save("dh.profile.v1",profile);
@@ -65,6 +65,7 @@ function persistRPG(){
  if(ok)save("dh.profile.backup.v1",profile);
  saveProblem=!ok;
  const indicator=$("saveIndicator");if(indicator){indicator.hidden=ok;indicator.textContent=ok?"":"Nie udało się zapisać postępu. Nie odświeżaj strony — ponów zapis."}if($("saveWarning"))$("saveWarning").hidden=ok;
+ if(ok&&typeof scheduleCloudSave==="function")scheduleCloudSave();
  return ok
 }
 function equipped(slot){return profile.inventory.find(i=>i.id===profile.equipped[slot])||null}
@@ -83,10 +84,10 @@ function itemStats(item){
  }
  return res
 }
-function heroStats(){
- let w=getWeapon(),s={damage:w.damage*(1+profile.damage*.1+profile.attrs.strength*.07),hp:100+profile.life*12+profile.attrs.vitality*15,rate:w.rate,move:228,crit:.09,armor:0,regen:0,burn:0,frost:0,gold:1,luck:profile.attrs.fortune*3};
+function heroStats(replacement=null){
+ let w=replacement?.slot==="weapon"?weapons[replacement.kind]:weapons[equipped("weapon")?.kind]||getWeapon(),s={damage:w.damage*(1+profile.damage*.1+profile.attrs.strength*.07),hp:100+profile.life*12+profile.attrs.vitality*15,rate:w.rate,move:228,crit:.09,armor:0,regen:0,burn:0,frost:0,gold:1,luck:profile.attrs.fortune*3};
  let rateBonus=profile.attrs.agility*.04,moveBonus=profile.attrs.agility*.04;
- for(let slot of Object.keys(slots)){let item=equipped(slot);if(!item)continue;let q=itemStats(item);s.damage+=q.damage||0;s.hp+=q.hp||0;s.crit+=q.crit||0;s.armor+=q.armor||0;rateBonus+=q.rate||0;moveBonus+=q.move||0;
+ for(let slot of Object.keys(slots)){let item=replacement?.slot===slot?replacement:equipped(slot);if(!item)continue;let q=itemStats(item);s.damage+=q.damage||0;s.hp+=q.hp||0;s.crit+=q.crit||0;s.armor+=q.armor||0;rateBonus+=q.rate||0;moveBonus+=q.move||0;
  let en=item.enchant;if(!en||!enchantments[en.type])continue;let l=en.level;
  switch(en.type){case "life":s.hp+=12*l;break;case "fire":s.burn+=4*l;break;case "frost":s.frost+=.55+l*.45;break;case "speed":rateBonus+=l*.05;moveBonus+=l*.05;break;case "gold":s.gold+=l*.1;break;case "regen":s.regen+=l*.4;break;case "luck":s.luck+=l*3;break;}
  }
@@ -124,14 +125,42 @@ function restorePrompt(){
  panel('<h2 class="dialogtitle">Odzyskanie nagród</h2><p class="dialogcopy">W zapisie brakuje ukończenia plansz: '+missing.map(n=>n+1).join(", ")+'. Jeżeli ukończyłeś je w starej wersji, możesz jednorazowo odtworzyć postęp. Dokładnych poprzednich łupów nie można odzyskać — otrzymasz losowy łup zastępczy, złoto, XP i dusze. Już zapisane ukończenia nie będą nagradzane ponownie.</p><div class="rpg-actions"><button class="btn secondary" id="cancelRestore">Anuluj</button><button class="btn" id="confirmRestore">Odzyskaj brakujące nagrody</button></div>',true);
  buttonBind("cancelRestore",()=>campaign());buttonBind("confirmRestore",restoreOldRewards)
 }
+function equipmentRating(i){
+ if(!i)return 0;
+ // An intentionally conservative rank for the gear's base bonuses and enchant strength.
+ const enchant=i.enchant&&enchantments[i.enchant.type]?i.enchant.level*.28:0;
+ return itemPower(i)+enchant;
+}
+function itemUpgrade(i,current=equipped(i.slot)){
+ return !!i&&(!current||i.id!==current.id&&equipmentRating(i)>equipmentRating(current)+.015);
+}
+function bestUpgrade(slot){
+ let current=equipped(slot),best=null;
+ for(const i of profile.inventory)if(i.slot===slot&&itemUpgrade(i,current)&&(!best||equipmentRating(i)>equipmentRating(best)))best=i;
+ return best;
+}
+function upgradeCandidates(){
+ const current=Object.fromEntries(Object.keys(slots).map(k=>[k,equipped(k)]));
+ return profile.inventory.filter(i=>itemUpgrade(i,current[i.slot]));
+}
+function comparison(i){
+ const current=equipped(i.slot);if(!current||i.id===current.id)return "";
+ const old=heroStats(),next=heroStats(i),stats=[
+ ["Obrażenia",old.damage,next.damage,1,""],["Atak / s",old.rate,next.rate,2,""],["HP",old.hp,next.hp,0,""],["Ruch",old.move,next.move,1,""],
+ ["Krytyk",old.crit*100,next.crit*100,1,"%"],["Odporność",old.armor*100,next.armor*100,1,"%"],["Regeneracja / s",old.regen,next.regen,1,""],
+ ["Ogień / s",old.burn,next.burn,1,""],["Mróz (s)",old.frost,next.frost,1,""],["Złoto",old.gold*100,next.gold*100,0,"%"],["Szczęście",old.luck,next.luck,0,""]];
+ const diffs=stats.filter(([k,a,b,prec])=>Math.abs(a-b)>=Math.pow(10,-prec)/2);
+ const rating=equipmentRating(i),was=equipmentRating(current),better=itemUpgrade(i,current);
+ return '<div class="gear-comparison"><strong class="'+(better?'upgrade-positive':'')+'">'+(better?'↑ Polecany do założenia':'Porównanie z założonym')+'</strong><small>Obecnie: '+current.name+' · moc '+was.toFixed(2)+' → '+rating.toFixed(2)+'</small>'+(i.slot==="weapon"&&i.kind!==current.kind?'<small>Inny typ broni — zmienia styl ataku; wybierz według preferencji.</small>':'')+'<div class="comparison-stats">'+(diffs.length?diffs.map(([k,a,b,prec,u])=>'<span class="'+(b>a?'upgrade-positive':'upgrade-negative')+'">'+k+' <b>'+(b>a?'+':'')+(b-a).toFixed(prec)+u+'</b></span>').join(""):'<small>Brak zmian statystyk.</small>')+'</div></div>';
+}
 function displayStat(k,v){const desc={damage:"obrażeń",hp:"HP",rate:"szybkości ataku",crit:"szansy kryt.",armor:"odporności",move:"ruchu"};let isPct=!["damage","hp"].includes(k);return "+"+(isPct?(v*100).toFixed(1)+"%":Math.round(v*10)/10)+" "+desc[k]}
 function rarityName(i){return rarities[i.rarity].name}
 function gearIcon(i){return gearArt(i)}
-function itemCard(i,select=true){let r=rarities[i.rarity],eq=profile.equipped[i.slot]===i.id;
- return '<'+(select?'button':'div')+' class="gear-card '+(select&&selectedItem===i.id?'chosen ':'')+(eq?'equipped':'')+itemFrame(i)+'" style="--rare:'+r.color+'" '+(select?'data-item="'+i.id+'"':'')+'><span class="gear-ico">'+gearArt(i,i.slot)+'</span><span class="gear-info"><b>'+i.name+'</b><small>'+r.name+' · poz. '+i.level+'</small>'+(i.enchant?'<small class="enchant-line" style="color:'+enchantments[i.enchant.type].color+'">'+enchantments[i.enchant.type].icon+' '+enchantments[i.enchant.type].name+' '+i.enchant.level+'</small>':'')+'</span>'+(select&&profile.recentLoot?.includes(i.id)?'<span class="new-loot-tag">NOWY</span>':'')+(eq?'<span class="eq-tag">✓</span>':'')+'</'+(select?'button':'div')+'>'
+function itemCard(i,select=true){let r=rarities[i.rarity],eq=profile.equipped[i.slot]===i.id,better=itemUpgrade(i);
+ return '<'+(select?'button':'div')+' class="gear-card '+(select&&selectedItem===i.id?'chosen ':'')+(eq?'equipped':'')+(better?' recommended':'')+itemFrame(i)+'" style="--rare:'+r.color+'" '+(select?'data-item="'+i.id+'"':'')+'><span class="gear-ico">'+gearArt(i,i.slot)+'</span><span class="gear-info"><b>'+i.name+'</b><small>'+r.name+' · poz. '+i.level+'</small>'+(i.enchant?'<small class="enchant-line" style="color:'+enchantments[i.enchant.type].color+'">'+enchantments[i.enchant.type].icon+' '+enchantments[i.enchant.type].name+' '+i.enchant.level+'</small>':'')+'</span>'+(select&&profile.recentLoot?.includes(i.id)?'<span class="new-loot-tag">NOWY</span>':'')+(better?'<span class="upgrade-tag" title="Wyższa moc wyposażenia">↑ LEPSZY</span>':'')+(eq?'<span class="eq-tag">✓</span>':'')+'</'+(select?'button':'div')+'>'
 }
 function equipmentSlots(){
- return '<div class="equipment-grid">'+Object.keys(slots).map(k=>{let i=equipped(k);return '<button class="equip-slot'+itemFrame(i)+'" data-slot="'+k+'" style="--rare:'+(i?rarities[i.rarity].color:'#60716c')+'">'+gearArt(i,k)+'<b>'+slots[k].name+'</b><small>'+(i?rarityName(i)+' · '+i.level:'Puste')+'</small></button>'}).join("")+'</div>'
+ return '<div class="equipment-grid">'+Object.keys(slots).map(k=>{let i=equipped(k);return '<button class="equip-slot'+itemFrame(i)+'" data-slot="'+k+'" style="--rare:'+(i?rarities[i.rarity].color:'#60716c')+'">'+gearArt(i,k)+'<b>'+slots[k].name+'</b><small>'+(i?rarityName(i)+' · '+i.level:'Puste')+'</small>'+(bestUpgrade(k)?'<span class="slot-upgrade">↑ Lepszy</span>':'')+'</button>'}).join("")+'</div>'
 }
 function backToCamp(){menu()}
 function enterRPGState(next){
@@ -174,15 +203,16 @@ function character(){
 }
 function inventory(slot=inventorySlot){
  if(!canManage())return;let scroll=state==="inventory"?overlay.scrollTop:0;enterRPGState("inventory");inventorySlot=slot;
- const recent=new Set(profile.recentLoot||[]);let items=profile.inventory.filter(i=>slot==="all"||(slot==="recent"?recent.has(i.id):i.slot===slot)).sort((a,b)=>(Number(recent.has(b.id))-Number(recent.has(a.id)))||b.rarity-a.rarity||b.level-a.level);
- if(!items.some(i=>i.id===selectedItem)){selectedItem=(slot==="recent"||slot==="all"&&items.some(a=>recent.has(a.id))?items[0]?.id:slot!=="all"?equipped(slot)?.id:equipped("weapon")?.id)||items[0]?.id||null;let sel=items.find(a=>a.id===selectedItem);if(sel?.enchant)selectedEnchant=sel.enchant.type}
+ const recent=new Set(profile.recentLoot||[]),recommended=upgradeCandidates(),betterIds=new Set(recommended.map(i=>i.id));let items=profile.inventory.filter(i=>slot==="all"||(slot==="recent"?recent.has(i.id):slot==="better"?betterIds.has(i.id):i.slot===slot)).sort((a,b)=>(Number(betterIds.has(b.id))-Number(betterIds.has(a.id)))||(Number(recent.has(b.id))-Number(recent.has(a.id)))||equipmentRating(b)-equipmentRating(a));
+ if(!items.some(i=>i.id===selectedItem)){selectedItem=(slot==="recent"||slot==="better"||items.some(a=>betterIds.has(a.id))?items[0]?.id:slot!=="all"?equipped(slot)?.id:equipped("weapon")?.id)||items[0]?.id||null;let sel=items.find(a=>a.id===selectedItem);selectedEnchant=sel?.enchant?.type||"life"}
  let i=items.find(a=>a.id===selectedItem)||items[0], detail="";
  if(i){selectedItem=i.id;let r=rarities[i.rarity],same=i.enchant?.type===selectedEnchant,ec=enchantCost(i,selectedEnchant),en=enchantments[selectedEnchant];
- detail='<div class="gear-detail'+itemFrame(i)+'" style="--rare:'+r.color+'"><div class="detail-title">'+gearArt(i,i.slot,"detail-icon")+'<div><h3>'+i.name+'</h3><span style="color:'+r.color+'">'+r.name+' · poziom '+i.level+'/20</span><small>'+slots[i.slot].name+'</small></div></div><div class="itemstats">'+Object.entries(itemStats(i)).map(([k,v])=>'<span>'+displayStat(k,v)+'</span>').join("")+'</div>'+(i.enchant?'<div class="current-enchant" style="color:'+enchantments[i.enchant.type].color+'">'+enchantments[i.enchant.type].icon+' '+enchantments[i.enchant.type].name+' '+i.enchant.level+'/5 · '+enchantments[i.enchant.type].desc(i.enchant.level)+'</div>':'<div class="current-enchant">Bez zaklęcia</div>')+'<button class="btn full" id="equipGear" '+(profile.equipped[i.slot]===i.id?'disabled':'')+'>'+(profile.equipped[i.slot]===i.id?'Założony':'Załóż przedmiot')+'</button><div class="craft-grid"><button class="btn secondary" id="upgradeGear" '+(i.level>=20||profile.gold<upgradeCost(i)?'disabled':'')+'>'+(i.level>=20?'Maks. poziom':'Rozwiń · ◈ '+upgradeCost(i))+'</button><button class="btn secondary" id="rankGear" '+(i.rarity>=5||i.level<3||profile.gold<rankCost(i)?'disabled':'')+'>'+(i.rarity>=5?'Mityczny':i.level<3?'Ulepsz jakość · od poz. 3':'Ulepsz jakość · ◈ '+rankCost(i))+'</button></div><div class="enchant-field"><label for="enchantSelect">Zaklinanie</label><select id="enchantSelect">'+Object.entries(enchantments).map(([k,e])=>'<option value="'+k+'" '+(k===selectedEnchant?'selected':'')+'>'+e.icon+' '+e.name+'</option>').join("")+'</select><small style="color:'+en.color+'">'+en.desc(same?Math.min(5,i.enchant.level+1):1)+'</small><button class="btn secondary full" id="enchantGear" '+((same&&i.enchant.level>=5)||profile.gold<ec?'disabled':'')+'>'+(same&&i.enchant.level>=5?'Maks. zaklęcie':(same?'Wzmocnij zaklęcie':i.enchant?'Zastąp zaklęcie':'Zaklnij')+' · ◈ '+ec)+'</button></div></div>';
+ detail='<div class="gear-detail'+itemFrame(i)+'" style="--rare:'+r.color+'"><div class="detail-title">'+gearArt(i,i.slot,"detail-icon")+'<div><h3>'+i.name+'</h3><span style="color:'+r.color+'">'+r.name+' · poziom '+i.level+'/20</span><small>'+slots[i.slot].name+'</small></div></div><div class="itemstats">'+Object.entries(itemStats(i)).map(([k,v])=>'<span>'+displayStat(k,v)+'</span>').join("")+'</div>'+comparison(i)+(i.enchant?'<div class="current-enchant" style="color:'+enchantments[i.enchant.type].color+'">'+enchantments[i.enchant.type].icon+' '+enchantments[i.enchant.type].name+' '+i.enchant.level+'/5 · '+enchantments[i.enchant.type].desc(i.enchant.level)+'</div>':'<div class="current-enchant">Bez zaklęcia</div>')+'<button class="btn full" id="equipGear" '+(profile.equipped[i.slot]===i.id?'disabled':'')+'>'+(profile.equipped[i.slot]===i.id?'Założony':'Załóż przedmiot')+'</button><div class="craft-grid"><button class="btn secondary" id="upgradeGear" '+(i.level>=20||profile.gold<upgradeCost(i)?'disabled':'')+'>'+(i.level>=20?'Maks. poziom':'Rozwiń · ◈ '+upgradeCost(i))+'</button><button class="btn secondary" id="rankGear" '+(i.rarity>=5||i.level<3||profile.gold<rankCost(i)?'disabled':'')+'>'+(i.rarity>=5?'Mityczny':i.level<3?'Ulepsz jakość · od poz. 3':'Ulepsz jakość · ◈ '+rankCost(i))+'</button></div><div class="enchant-field"><label for="enchantSelect">Zaklinanie</label><select id="enchantSelect">'+Object.entries(enchantments).map(([k,e])=>'<option value="'+k+'" '+(k===selectedEnchant?'selected':'')+'>'+e.icon+' '+e.name+'</option>').join("")+'</select><small id="enchantPreview" style="color:'+en.color+'">'+en.desc(same?Math.min(5,i.enchant.level+1):1)+'</small><small id="enchantHint">'+(profile.gold<ec?'Brakuje '+(ec-profile.gold)+' złota.':i.enchant&&!same?'Zastąpi obecne zaklęcie.':'Efekt działa na założonym przedmiocie.')+'</small><button class="btn secondary full" id="enchantGear" '+((same&&i.enchant.level>=5)||profile.gold<ec?'disabled':'')+'>'+(same&&i.enchant.level>=5?'Maks. zaklęcie':(same?'Wzmocnij zaklęcie':i.enchant?'Zastąp zaklęcie':'Zaklnij')+' · ◈ '+ec)+'</button><div id="forgeNotice" class="forge-notice" role="status">'+forgeNotice+'</div></div></div>';
  }else detail='<p class="dialogcopy">Brak przedmiotów w tej kategorii.</p>';
- panel('<div class="rpg-head"><div><h2 class="dialogtitle">Ekwipunek &amp; kuźnia</h2><p class="dialogcopy">Wybierz przedmiot, rozwijaj jego poziom, jakość i zaklęcia.</p></div><div class="forge-head-actions"><span class="rpg-pill gold">◈ '+profile.gold+' złota</span><button class="btn sub" id="viewCatalogue">Katalog wyglądu</button></div></div>'+equipmentSlots()+'<div class="inventory-tabs"><button data-filter="all" class="'+(slot==="all"?'selected':'')+'">Wszystkie ('+profile.inventory.length+')</button>'+(recent.size?'<button data-filter="recent" class="'+(slot==="recent"?'selected':'')+'">Ostatni łup ('+recent.size+')</button>':'')+Object.keys(slots).map(k=>'<button data-filter="'+k+'" class="'+(slot===k?'selected':'')+'">'+slots[k].name+'</button>').join("")+'</div><div class="inventory-body"><div class="gear-list">'+(items.length?items.map(a=>itemCard(a)).join(""):'<small>Brak przedmiotów</small>')+'</div>'+detail+'</div><div class="rarity-legend">'+rarities.map(r=>'<span style="--rare:'+r.color+'">'+r.name+'</span>').join("")+'</div><div class="rpg-actions"><button class="btn secondary" id="gearBack">Obóz</button><button class="btn sub" id="gearChar">Postać RPG</button></div>',true);
- screen.querySelectorAll("[data-filter],[data-slot]").forEach(b=>b.onclick=()=>{inventory(b.dataset.filter||b.dataset.slot)});
- screen.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{selectedItem=b.dataset.item;let it=profile.inventory.find(x=>x.id===selectedItem);if(it?.enchant)selectedEnchant=it.enchant.type;inventory(slot)});
- if(i){buttonBind("equipGear",()=>{equipItem(i);inventory(slot)});buttonBind("upgradeGear",()=>{upgradeItem(i);inventory(slot)});buttonBind("rankGear",()=>{rankItem(i);inventory(slot)});buttonBind("enchantGear",()=>{enchantItem(i,selectedEnchant);inventory(slot)});$("enchantSelect").onchange=e=>{selectedEnchant=e.target.value;inventory(slot)}}
+ panel('<div class="rpg-head"><div><h2 class="dialogtitle">Ekwipunek &amp; kuźnia</h2><p class="dialogcopy">Zielona strzałka wskazuje ekwipunek o wyższej mocy (uwzględnia zaklęcie). Porównaj statystyki przed założeniem.</p></div><div class="forge-head-actions"><span class="rpg-pill gold">◈ '+profile.gold+' złota</span><button class="btn sub" id="viewCatalogue">Katalog wyglądu</button></div></div>'+equipmentSlots()+'<div class="inventory-tabs"><button data-filter="all" class="'+(slot==="all"?'selected':'')+'">Wszystkie ('+profile.inventory.length+')</button><button data-filter="better" class="'+(slot==="better"?'selected':'')+'">↑ Lepsze ('+recommended.length+')</button>'+(recent.size?'<button data-filter="recent" class="'+(slot==="recent"?'selected':'')+'">Ostatni łup ('+recent.size+')</button>':'')+Object.keys(slots).map(k=>'<button data-filter="'+k+'" class="'+(slot===k?'selected':'')+'">'+slots[k].name+'</button>').join("")+'</div><div class="inventory-body"><div class="gear-list">'+(items.length?items.map(a=>itemCard(a)).join(""):'<small>Brak przedmiotów</small>')+'</div>'+detail+'</div><div class="rarity-legend">'+rarities.map(r=>'<span style="--rare:'+r.color+'">'+r.name+'</span>').join("")+'</div><div class="rpg-actions"><button class="btn secondary" id="gearBack">Obóz</button><button class="btn sub" id="gearChar">Postać RPG</button></div>',true);
+ screen.querySelectorAll("[data-filter],[data-slot]").forEach(b=>b.onclick=()=>{inventorySlot=b.dataset.filter||b.dataset.slot;forgeNotice="";inventory(inventorySlot)});
+ screen.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{selectedItem=b.dataset.item;let it=profile.inventory.find(x=>x.id===selectedItem);selectedEnchant=it?.enchant?.type||"life";forgeNotice="";inventory(slot)});
+ if(i){buttonBind("equipGear",()=>{equipItem(i);forgeNotice="Przedmiot założony.";inventory(slot==="better"?i.slot:slot)});buttonBind("upgradeGear",()=>{if(upgradeItem(i))forgeNotice="Poziom przedmiotu zwiększony.";inventory(slot)});buttonBind("rankGear",()=>{if(rankItem(i))forgeNotice="Jakość przedmiotu zwiększona.";inventory(slot)});buttonBind("enchantGear",()=>{const t=selectedEnchant;if(enchantItem(i,t)){forgeNotice=(saveProblem?"⚠ Zaklęcie aktywne, zapis nieudany. Ponów zapis.":"✓ Zaklęto: "+enchantments[t].name+" "+i.enchant.level+"/5. "+(profile.equipped[i.slot]===i.id?"Efekt już aktywny.":"Załóż przedmiot, aby aktywować efekt."))}else forgeNotice="Nie udało się zakląć przedmiotu. Sprawdź koszt i poziom.";inventory(slot)});$("enchantSelect").onchange=e=>{selectedEnchant=e.target.value;forgeNotice="";const t=selectedEnchant,en=enchantments[t],same=i.enchant?.type===t,cost=enchantCost(i,t),max=same&&i.enchant.level>=5;$("enchantPreview").textContent=en.desc(same?Math.min(5,i.enchant.level+1):1);$("enchantPreview").style.color=en.color;$("enchantHint").textContent=profile.gold<cost?"Brakuje "+(cost-profile.gold)+" złota.":i.enchant&&!same?"Zastąpi obecne zaklęcie.":"Efekt działa na założonym przedmiocie.";$("enchantGear").disabled=max||profile.gold<cost;$("enchantGear").textContent=max?"Maks. zaklęcie":(same?"Wzmocnij zaklęcie":i.enchant?"Zastąp zaklęcie":"Zaklnij")+" · ◈ "+cost;$("forgeNotice").textContent=""}}
  buttonBind("gearBack",menu);buttonBind("gearChar",character);buttonBind("viewCatalogue",()=>gearCatalogue(i?artType(i):catalogueType));overlay.scrollTop=scroll;updateSidebar()
 }
+

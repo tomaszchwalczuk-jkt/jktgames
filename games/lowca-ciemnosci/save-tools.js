@@ -25,13 +25,13 @@ function validatePortableSave(text){
   heroLevel:Math.max(1,num(p.heroLevel,10000)),heroXP:num(p.heroXP,100000000),points:num(p.points,100000),
   attrs:Object.fromEntries(Object.keys(attributes).map(k=>[k,num(p.attrs?.[k],100000)])),
   inventory,equipped:equippedSet,cleared,bestWaves,recentLoot:(Array.isArray(p.recentLoot)?p.recentLoot:[]).filter(id=>ids.has(id)).slice(0,100),
-  recoveryV05:p.recoveryV05===true};
+  recoveryV05:p.recoveryV05===true,suspendedRun:validateCheckpoint(p.suspendedRun)};
 }
 function openSaveTools(){
  if(!canManage())return;
  enterRPGState("inventory");let pending=null;
- panel('<h2 class="dialogtitle">Zapis gry</h2><p class="dialogcopy">Postęp jest zapisany w tej przeglądarce. Jeżeli przenosisz się na jktgames.pl lub inne urządzenie, wyeksportuj zapis ze starej strony, a następnie zaimportuj go na nowej.</p><div class="panelbox transfer-panel"><p><b>Poziom '+profile.heroLevel+'</b> · '+profile.cleared.length+'/200 plansz · '+profile.inventory.length+' przedmiotów</p><button class="btn full" id="exportSave">Pobierz kopię zapisu (.json)</button><label for="importFile">Wczytaj zapis z pliku</label><input id="importFile" type="file" accept=".json,application/json"><p id="transferStatus" role="status" class="dialogcopy">Import wymaga osobnego potwierdzenia. Dotychczasowy zapis zostanie zastąpiony.</p><button class="btn secondary full" id="confirmImport" disabled>Potwierdź import</button></div><div class="rpg-actions"><button class="btn sub" id="saveToolsBack">Obóz</button></div>',true);
- buttonBind("saveToolsBack",menu);
+ panel('<h2 class="dialogtitle">Zapis gry</h2><p class="dialogcopy">Postęp zapisuje się lokalnie i od początku każdej fali. Na jktgames.pl możesz dodatkowo zapisać go na swoim koncie.</p>'+cloudPanel()+'<div class="panelbox transfer-panel"><p><b>Poziom '+profile.heroLevel+'</b> · '+profile.cleared.length+'/200 plansz · '+profile.inventory.length+' przedmiotów</p><button class="btn full" id="exportSave">Pobierz kopię zapisu (.json)</button><label for="importFile">Wczytaj zapis z pliku</label><input id="importFile" type="file" accept=".json,application/json"><p id="transferStatus" role="status" class="dialogcopy">Import wymaga osobnego potwierdzenia. Dotychczasowy zapis zostanie zastąpiony.</p><button class="btn secondary full" id="confirmImport" disabled>Potwierdź import</button></div><div class="rpg-actions"><button class="btn sub" id="saveToolsBack">Obóz</button></div>',true);
+ buttonBind("saveToolsBack",menu);bindCloudPanel();
  buttonBind("exportSave",()=>{const blob=new Blob([JSON.stringify({format:SAVE_FORMAT,profile},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Lowca_Ciemnosci_zapis.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);$("transferStatus").textContent="Kopia zapisu przygotowana do pobrania."});
  $("importFile").onchange=async e=>{pending=null;$("confirmImport").disabled=true;const f=e.target.files?.[0];if(!f)return;
   try{if(f.size>2_000_000)throw Error("Plik jest zbyt duży.");const candidate=validatePortableSave(await f.text());if(state!=="inventory"||!$("confirmImport"))return;pending=candidate;$("transferStatus").textContent="Zapis: poziom "+candidate.heroLevel+", "+candidate.cleared.length+" ukończonych plansz, "+candidate.inventory.length+" przedmiotów. Potwierdź zastąpienie bieżącego zapisu.";$("confirmImport").disabled=false}catch(err){$("transferStatus").textContent=err.message}
@@ -41,3 +41,4 @@ function openSaveTools(){
   pending=null;menu();toast("ZAPIS GRY ZAIMPORTOWANY");
  });updateSidebar()
 }
+

@@ -103,7 +103,7 @@ function finalBossDefeated(){
 function finishCampaignStage(){
  if(!run||run.settled||state!=="playing"||!finalBossDefeated()||run.pending.length||enemies.some(e=>e.hp>0))return false;
  run.wave=FINAL_WAVE;run.clearedWaves=run.testOnly?Math.min(FINAL_WAVE,run.clearedWaves+1):FINAL_WAVE;
- run.salvos=[];bullets=[];enemyShots=[];run.victory=true;
+ run.salvos=[];bullets=[];enemyShots=[];for(const d of drops)collectCrystal(d,run.p);drops=[];run.victory=true;
  updateHud();endRun();return true
 }
 function advanceWave(){
@@ -119,5 +119,6 @@ function advanceWave(){
  let heal=run.wave===MINI_WAVE?.30:.12;
  run.wave=Math.min(FINAL_WAVE,run.wave+1);
  run.p.hp=Math.min(run.p.max,run.p.hp+Math.max(14,run.p.max*heal));
- run.salvos=[];bullets=[];enemyShots=[];spawnWave();
+ run.salvos=[];bullets=[];enemyShots=[];spawnWave();saveWaveCheckpoint();
 }
+

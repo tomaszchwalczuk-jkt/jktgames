@@ -143,3 +143,17 @@
 /* Constrain the overlay grid to the arena instead of its 200-node track. */
 .overlay{grid-template-columns:minmax(0,1fr)}
 #screen{min-width:0;max-width:100%}
+
+
+/* Gear recommendations and cloud save */
+.gear-card.recommended{border-left-color:#87e8a4;background:linear-gradient(120deg,#203b2e,#182923)}
+.upgrade-tag{color:#a7f1b8;border:1px solid #6ab582;border-radius:4px;padding:3px 4px;background:#1c422e;font-size:9px;white-space:nowrap;align-self:center}
+.slot-upgrade{color:#a3ecb4;font-size:9px!important;line-height:1.1}
+.gear-comparison{display:grid;gap:4px;padding:8px;background:#10261e;border:1px solid #4d7459;border-radius:6px;color:#d8e6d9;font-size:12px}
+.gear-comparison>small{font-size:11px;color:#b1c6b8}
+.comparison-stats{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px}
+.upgrade-positive{color:#9ce8aa!important}.upgrade-negative{color:#f4a8a2!important}
+.forge-notice{grid-column:span 2;color:#b0e8bc;font-size:12px;line-height:1.4}.forge-notice:empty{display:none}
+.enchant-field #enchantHint{color:#d5c7a5}
+.cloud-panel{display:grid;gap:7px;margin-bottom:12px}.cloud-panel h3{margin:0;color:#e5ca93;font-size:16px}.cloud-panel p,.cloud-panel small{margin:0;color:#b9d1c2;font-size:12px}.cloud-panel .btn{text-align:center;text-decoration:none;padding:9px 10px}.cloud-panel .btn[hidden]{display:none}
+@media(max-width:760px){.upgrade-tag{font-size:8px}.gear-comparison{padding:5px}.comparison-stats{font-size:10px}}
