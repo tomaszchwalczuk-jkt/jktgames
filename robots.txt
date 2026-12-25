@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /setup/
+Disallow: /player-shell.html
+Sitemap: https://jktgames.pl/sitemap.xml
