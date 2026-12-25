@@ -129,7 +129,7 @@ function spawnWave(){
  if(!run||run.settled||state!=="playing")return;run.wave=clamp(Math.floor(run.wave)||1,1,FINAL_WAVE);let w=run.wave,boss=w===MINI_WAVE||w===FINAL_WAVE;
  const difficulty=stageDifficulty(run.stage);let count=boss?(w===10?5:7)+difficulty.escort:Math.min(7+Math.floor(w*.52)+difficulty.extraEnemies,32);
  if(run.mods.horde)count*=2;
- run.hazards=[];
+ run.hazards=[];run.crystalWalls=[];
  let candidates=w<2?["stalker","stalker","wisp"]:w<4?["stalker","spitter","wisp","stalker"]:["stalker","spitter","brute","wisp","spitter"];
  run.pending=Array.from({length:count},()=>pick(candidates));if(w>=2)run.pending[0]="spitter";if(w>=4)run.pending[1]="brute";const pool=regionalPool(run.stage);if(pool){for(let i=0;i<run.pending.length;i++)if(i<3||Math.random()<.65)run.pending[i]=pool[i<3?i:Math.floor(Math.random()*pool.length)]}
  if(boss){let bossCount=run.mods.boss?2:1;if(w===FINAL_WAVE){run.finalBossExpected=bossCount;run.finalBossKills=0}run.pending.unshift(...Array(bossCount).fill(w===MINI_WAVE?"mini":"boss"));}
@@ -148,7 +148,7 @@ function findSpawnPoint(c,index){
  const p=run.p,margin=c.r+22,top=Math.max(c.r+47,c.r>=45?112:0),bottom=H-c.r-25;
  const minDist=c.r>=31?132:70,mode=index%5;
  const valid=(x,y)=>x>=margin&&x<=W-margin&&y>=top&&y<=bottom&&distance({x,y},p)>=minDist&&
- !obstacles.some(o=>Math.hypot(x-o.x,y-o.y)<o.r+c.r+12)&&
+ !worldObstacles().some(o=>Math.hypot(x-o.x,y-o.y)<o.r+c.r+12)&&
  !enemies.some(e=>e.hp>0&&Math.hypot(x-e.x,y-e.y)<e.r+c.r+12);
  for(let attempt=0;attempt<48;attempt++){
   let x,y;
@@ -174,7 +174,7 @@ function spawnEnemy(type){
  enemies.push({...c,type,...point,hp,max:hp,damage:c.damage*difficulty.damage*(1+(run.wave-1)*.013),speed:c.speed*(1+Math.min(.62,(run.wave-1)*.019+difficulty.speed)),attackFactor:difficulty.attack,a:0,hit:0,cd:random(.6,1.35),slow:0,t:random(0,tau),windup:0,charge:0,flank:Math.random()<.5?-1:1,spawn:SPAWN_WARNING,burn:0,burnTick:0});
  return true;
 }
-function lineBlocked(a,b){let dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;return obstacles.some(o=>{let t=clamp(((o.x-a.x)*dx+(o.y-a.y)*dy)/len,0,1);return Math.hypot(a.x+dx*t-o.x,a.y+dy*t-o.y)<o.r+2})}
+function lineBlocked(a,b){let dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;return worldObstacles().some(o=>{let t=clamp(((o.x-a.x)*dx+(o.y-a.y)*dy)/len,0,1);return Math.hypot(a.x+dx*t-o.x,a.y+dy*t-o.y)<o.r+2})}
 function nearest(){let best=null,dd=Infinity;for(let e of enemies){if(e.hp<=0||e.spawn>0||lineBlocked(run.p,e))continue;let d=distance(run.p,e);if(d<dd){best=e;dd=d}}return best}
 function shoot(target){return shootSalvo(target)}
 function fireEnemy(e,a,speed=205,r=6,curve=null){
@@ -189,12 +189,13 @@ function fireCurved(e,target,side=1,speed=245){
 }
 function stepEnemyShot(b,dt){
  if(b.life<=0)return;
+ if(b.bat&&b.owner?.hp>0){const angle=Math.atan2(b.vy,b.vx),want=Math.atan2(run.p.y-b.y,run.p.x-b.x),diff=Math.atan2(Math.sin(want-angle),Math.cos(want-angle)),a=angle+clamp(diff,-2.5*dt,2.5*dt),speed=Math.hypot(b.vx,b.vy);b.vx=Math.cos(a)*speed;b.vy=Math.sin(a)*speed}
  if(b.turnLeft>0){const t=Math.min(dt,b.turnLeft),a=Math.atan2(b.vy,b.vx)+b.turn*t,s=Math.hypot(b.vx,b.vy);b.vx=Math.cos(a)*s;b.vy=Math.sin(a)*s;b.turnLeft-=t}
  const x=b.x,y=b.y,nx=x+b.vx*dt,ny=y+b.vy*dt;
  b.life-=dt;if(b.life<=0)return;
- let wall=Infinity;for(const o of obstacles)wall=Math.min(wall,segmentCircleTime(x,y,nx,ny,o.x,o.y,o.r+b.r*.55));
+ let wall=Infinity;for(const o of worldObstacles())wall=Math.min(wall,segmentCircleTime(x,y,nx,ny,o.x,o.y,o.r+b.r*.55));
  const p=run.p,hit=segmentCircleTime(x,y,nx,ny,p.x,p.y,p.r+b.r);
- if(Number.isFinite(hit)&&hit<wall){hurt(b.damage);b.life=0;return}
+ if(Number.isFinite(hit)&&hit<wall){if(b.bat)stealHealth(b.owner,b.damage);else hurt(b.damage);b.life=0;return}
  if(Number.isFinite(wall)||nx<0||nx>W||ny<0||ny>H){b.life=0;return}
  b.x=nx;b.y=ny;
  if(b.split!=null){b.split-=dt;if(b.split<=0){b.life=0;const a=Math.atan2(b.vy,b.vx);for(let j=-1;j<=1;j++)fireEnemy({x:b.x,y:b.y,r:0,damage:b.damage*.65},a+j*.45,240,6,{fire:true});}}
@@ -238,10 +239,10 @@ function strike(e,dmg,crit=false,dot=false,magic=weaponId==="staff"){
  if(e.hp<=0||e.spawn>0)return;dmg=regionalDamage(e,dmg,dot,magic);e.hp-=dmg;e.hit=.12;if(!dot){if(run.p.slow)e.slow=Math.max(e.slow,run.p.slow);if(run.p.burn){e.burn=3;}}
  floating.push({x:e.x,y:e.y-e.r*1.65,life:.65,text:Math.round(dmg),color:dot?"#ffac72":crit?"#ffe09a":"#ece8d1"});
  if(!dot)burst(e.x,e.y,e.col,5,85);
- if(e.hp<=0&&revivePhoenix(e))return;
- if(e.hp<=0){let large=e.type==="boss",mini=e.type==="mini";if(large&&run.wave===FINAL_WAVE)run.finalBossKills++;run.kills++;run.score+=large?900:mini?450:60;let coins=large?125:mini?65:7;const scaling=stageDifficulty(run.stage);const baseGold=Math.round(coins*scaling.gold*run.goldMult*(run.mods.rich?5:1)),extraGold=baseGold*(lootMultiplier()-1);run.coins+=baseGold+extraGold;run.bonusGold=(run.bonusGold||0)+extraGold;run.permXP+=Math.round((large?95:mini?45:5)*scaling.xp);drops.push({x:e.x,y:e.y,amount:large?65:mini?32:e.type==="brute"?11:6,t:0});burst(e.x,e.y,e.col,large||mini?36:14,150);if(large||mini){let text=(large?stages[run.stage].boss:stages[run.stage].mini).toUpperCase()+" POKONANY!";if(!run.testOnly){const mult=lootMultiplier();for(let i=0;i<mult;i++)run.stoneLoot.push(rollBossStone(e.type,run.stage,run.luck,mult));text+=" · ◆ "+mult+" kamieni"}toast(text)}}
+ if(e.hp<=0&&(revivePhoenix(e)||splitSkeleton(e)))return;
+ if(e.hp<=0){const reward=e.rewardFactor??1;if(reward<=0){burst(e.x,e.y,e.col,8,90);return}let large=e.type==="boss",mini=e.type==="mini";if(large&&run.wave===FINAL_WAVE)run.finalBossKills++;run.kills++;run.score+=(large?900:mini?450:60)*reward;let coins=(large?125:mini?65:7)*reward;const scaling=stageDifficulty(run.stage);const baseGold=Math.round(coins*scaling.gold*run.goldMult*(run.mods.rich?5:1)),extraGold=baseGold*(lootMultiplier()-1);run.coins+=baseGold+extraGold;run.bonusGold=(run.bonusGold||0)+extraGold;run.permXP+=Math.round((large?95:mini?45:5)*scaling.xp*reward);drops.push({x:e.x,y:e.y,amount:(large?65:mini?32:e.type==="brute"?11:6)*reward,t:0});burst(e.x,e.y,e.col,large||mini?36:14,150);if(large||mini){let text=(large?stages[run.stage].boss:stages[run.stage].mini).toUpperCase()+" POKONANY!";if(!run.testOnly){const mult=lootMultiplier();for(let i=0;i<mult;i++)run.stoneLoot.push(rollBossStone(e.type,run.stage,run.luck,mult));text+=" · ◆ "+mult+" kamieni"}toast(text)}}
 }
-function hurt(d){const p=run.p;if(p.inv>0||p.dash>0||run.mods.god)return;p.hp=Math.max(0,p.hp-d*(1-p.armor));p.inv=.65;p.hit=.2;burst(p.x,p.y,"#ff6a66",12,140);if(p.hp<=0)endRun()}
+function hurt(d){const p=run.p;if(p.inv>0||p.dash>0||run.mods.god)return 0;const before=p.hp;p.hp=Math.max(0,p.hp-d*(1-p.armor));p.inv=.65;p.hit=.2;burst(p.x,p.y,"#ff6a66",12,140);if(p.hp<=0)endRun();return before-p.hp}
 function movement(){
  const p=run.p;if(p.stun>0)return {x:0,y:0,moving:false};
  let x=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystick.x,y=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0)+joystick.y;
@@ -253,7 +254,7 @@ function dash(){if(state!=="playing"||run.p.dashCD>0||run.p.stun>0)return;let p=
 function pulse(){if(state!=="playing"||run.p.pulseCD>0||run.p.stun>0)return;let p=run.p;p.pulseCD=9;particles.push({x:p.x,y:p.y,vx:0,vy:0,life:.55,max:.55,r:0,col:"#c6f5d6",ring:true});for(let e of enemies){if(e.spawn>0||e.hp<=0)continue;let d=distance(p,e);if(d<180){strike(e,p.pulseDamage,false,false,true);let a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*40;e.y+=Math.sin(a)*40}}enemyShots=enemyShots.filter(e=>distance(p,e)>180);burst(p.x,p.y,"#9ef7d0",24,180)}
 function collide(o){
  o.x=clamp(o.x,o.r+18,W-o.r-18);o.y=clamp(o.y,o.type==="boss"?Math.max(112,o.r+35):o.r+35,H-o.r-20);
- for(let b of obstacles){let dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy),min=b.r+o.r;if(d<min){if(d<.001){dx=1;dy=0;d=1}o.x=b.x+dx/d*min;o.y=b.y+dy/d*min}}
+ for(let b of worldObstacles()){let dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy),min=b.r+o.r;if(d<min){if(d<.001){dx=1;dy=0;d=1}o.x=b.x+dx/d*min;o.y=b.y+dy/d*min}}
 }
 function burst(x,y,col,num,speed){for(let i=0;i<num;i++){if(particles.length>500)break;let a=random(0,tau),s=random(8,speed),life=random(.16,.55);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life,max:life,r:random(1.2,3.8),col})}}
 const runeTiers=[
@@ -422,11 +423,11 @@ function update(dt){
  if(e.burn>0){e.burn=Math.max(0,e.burn-dt);e.burnTick+=dt;if(e.burnTick>=.5){e.burnTick-=.5;strike(e,run.p.burn*.5,false,true);if(e.hp<=0)continue}}else e.burnTick=0;
  let d=distance(p,e);e.a=Math.atan2(p.y-e.y,p.x-e.x);
  const tactic=enemyAttack(e,p,dt)||enemyMotion(e,p,m);let a=tactic.angle,move=tactic.mult,speed=e.speed*(e.slow?.55:1);
- if(move>0&&e.charge<=0){let ahead={x:e.x+Math.cos(a)*(e.r+18),y:e.y+Math.sin(a)*(e.r+18)};let block=obstacles.find(o=>distance(ahead,o)<o.r+e.r*.95);if(block){let sideAngle=Math.atan2(e.y-block.y,e.x-block.x);a=sideAngle+e.flank*Math.PI*.53}}
+ if(move>0&&e.charge<=0){let ahead={x:e.x+Math.cos(a)*(e.r+18),y:e.y+Math.sin(a)*(e.r+18)};let block=worldObstacles().find(o=>distance(ahead,o)<o.r+e.r*.95);if(block){let sideAngle=Math.atan2(e.y-block.y,e.x-block.x);a=sideAngle+e.flank*Math.PI*.53}}
  e.x+=Math.cos(a)*speed*move*dt;e.y+=Math.sin(a)*speed*move*dt;
  for(let o of enemies){if(e.type==="boar"&&e.charge>0)break;if(o===e||o.hp<=0||o.spawn>0)continue;let dx=e.x-o.x,dy=e.y-o.y,dd=Math.hypot(dx,dy),min=(e.r+o.r)*.88;if(dd>0&&dd<min){e.x+=dx/dd*(min-dd)*dt*6;e.y+=dy/dd*(min-dd)*dt*6}}
  collide(e);
- if(distance(p,e)<p.r+e.r-4){if(e.type==="boar"&&e.charge>0&&!e.chargeHit&&p.dash<=0&&!run.mods.god){e.chargeHit=true;p.stun=Math.max(p.stun||0,2);p.dash=0}hurt(e.damage*(e.charge>0?1.35:1));if(state==="ended")return}
+ if(distance(p,e)<p.r+e.r-4){if(e.type==="boar"&&e.charge>0&&!e.chargeHit&&p.dash<=0&&!run.mods.god){e.chargeHit=true;p.stun=Math.max(p.stun||0,2);p.dash=0}if(e.type==="vampire"||e.type==="tormented")stealHealth(e,e.damage);else hurt(e.damage*(e.charge>0?1.35:1));if(state==="ended")return}
  }
  for(let b of bullets)stepBolt(b,dt);
  for(let b of enemyShots){stepEnemyShot(b,dt);if(state==="ended")return}
@@ -436,14 +437,14 @@ function update(dt){
  if(!enemies.length&&!run.pending.length&&state==="playing"){
   if(run.wave===FINAL_WAVE&&finalBossDefeated()){finishCampaignStage();return}
   let firstClear=run.between===0;run.between+=dt;
-  if(firstClear){run.hazards=[];enemyShots=[];run.salvos=[];toast(run.wave>=FINAL_WAVE?"OSTATNI BOSS POKONANY!":"FALA OCZYSZCZONA")}
+  if(firstClear){run.hazards=[];run.crystalWalls=[];enemyShots=[];run.salvos=[];toast(run.wave>=FINAL_WAVE?"OSTATNI BOSS POKONANY!":"FALA OCZYSZCZONA")}
   if(run.between>=WAVE_CLEAR_DELAY){advanceWave();if(state==="ended")return}
  }
  updateHud();
 }
 function updateHud(){if(!run)return;let p=run.p;$("healthText").textContent=Math.ceil(p.hp)+" / "+p.max;$("hpBar").style.width=(p.hp/p.max*100)+"%";$("lvl").textContent=run.level;$("xpBar").style.width=clamp(run.xp/run.nextXp*100,0,100)+"%";$("waveNum").textContent=Math.min(run.wave,FINAL_WAVE)+" / "+FINAL_WAVE;$("waveInfo").textContent=run.between>0?(run.wave>=FINAL_WAVE?"Losowanie łupów…":"Kolejna fala za "+Math.max(0,Math.ceil(WAVE_CLEAR_DELAY-run.between))+" s"):"Pozostało: "+(enemies.length+run.pending.length);$("coins").textContent=run.coins;$("kills").textContent=run.kills;$("stoneRunCount").textContent=run.stoneLoot?.length||0;$("stoneRunHud").hidden=!(run.stoneLoot?.length);$("biomeLabel").textContent="PLANSZA "+(run.stage+1)+" · "+stages[run.stage].name.toUpperCase();$("runHeroXP").textContent=run.testOnly?"TEST BEZ ZAPISU":"+"+(run.permXP+run.clearedWaves*8)+" XP POSTACI";$("projectileRunes").textContent=[((weaponId==="twin"?2:1)+p.extra)+"× salwa",p.homing?"⦿ "+p.homing:"",p.pierce?"➶ "+p.pierce:"",p.bounces?"⤴ "+p.bounces:""].filter(Boolean).join(" · ");
  let bosses=enemies.filter(e=>e.type==="boss"||e.type==="mini");$("bossBar").hidden=!bosses.length;$("bossName").hidden=!bosses.length;if(bosses.length){$("bossBar").firstElementChild.style.width=(bosses.reduce((z,e)=>z+Math.max(0,e.hp),0)/bosses.reduce((z,e)=>z+e.max,0)*100)+"%";$("bossName").textContent=(run.wave===10?stages[run.stage].mini:stages[run.stage].boss)+(bosses.length>1?" ×"+bosses.length:"")}
- if($("regionalStatus"))$("regionalStatus").textContent=[p.stun>0?"OGŁUSZENIE "+p.stun.toFixed(1)+"s":"",p.confuse>0?"DEZORIENTACJA "+p.confuse.toFixed(1)+"s":"",p.webbed?"PAJĘCZYNA ×⅓":"",p.poison>0?"ZATRUCIE":""].filter(Boolean).join(" · ");
+ if($("regionalStatus"))$("regionalStatus").textContent=[p.stun>0?"OGŁUSZENIE "+p.stun.toFixed(1)+"s":"",p.confuse>0?"DEZORIENTACJA "+p.confuse.toFixed(1)+"s":"",p.webbed?"PAJĘCZYNA ×⅓":"",p.poison>0?"ZATRUCIE":"",p.drained>0?"KRADZIEŻ ŻYCIA":"",p.burningZone>0?"OGIEŃ":""].filter(Boolean).join(" · ");
  if($("dashStatus"))$("dashStatus").textContent=p.dashCD>0?p.dashCD.toFixed(1)+"s":"GOTOWY";if($("runeStatus"))$("runeStatus").textContent=p.pulseCD>0?p.pulseCD.toFixed(1)+"s":"GOTOWY";
 }
 function ellipse(c,x,y,rx,ry,fill,stroke,width=1){c.beginPath();c.ellipse(x,y,rx,ry,0,0,tau);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}}
@@ -475,7 +476,7 @@ function drawSpawnWarning(e){
 function drawEnemy(e){
  if(e.spawn>0){drawSpawnWarning(e);return}
  if(e.windup>0){const r=e.r+9;ellipse(ctx,e.x,e.y,r,r*.64,null,e.type==="brute"?"#ffd470":"#ff8c35",3);light(ctx,e.x,e.y,r*2,"#fd7d31",.28)}
- if(e.windup>0&&["boar","hound","magma","silver"].includes(e.type)){let a=e.chargeAngle,len=e.type==="boar"?e.speed*4.2*.65:e.type==="hound"?170:260;ctx.save();ctx.globalAlpha=.65;line(ctx,e.x,e.y,e.x+Math.cos(a)*len,e.y+Math.sin(a)*len,"#ffb355",e.type==="hound"?16:5);ctx.restore()}
+ if(e.windup>0&&["boar","hound","magma","silver","diamond","necromancer","tormented","vampire","imp","thorn"].includes(e.type)){let a=e.chargeAngle,len=e.type==="boar"?e.speed*4.2*.65:e.type==="hound"?170:260;ctx.save();ctx.globalAlpha=.65;line(ctx,e.x,e.y,e.x+Math.cos(a)*len,e.y+Math.sin(a)*len,"#ffb355",e.type==="hound"?16:5);ctx.restore()}
  if(!drawRegionalEnemy(e))drawMonsterThreeQuarter(e);
 }
 function drawProjectile(b,enemy=false){
@@ -483,6 +484,8 @@ function drawProjectile(b,enemy=false){
  if(!enemy&&b.trail?.length>1){ctx.save();ctx.lineCap="round";for(let i=1;i<b.trail.length;i++){let p=b.trail[i-1],q=b.trail[i];ctx.globalAlpha=(i/b.trail.length)*.48;line(ctx,p.x,p.y-lift,q.x,q.y-lift,b.homing?"#9fe8ff":"#d6f1c7",2.4)}ctx.restore()}
  let a=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(b.x,b.y-lift);ctx.rotate(a);
  if(enemy&&b.fire){light(ctx,0,0,b.r*5,"#ff6b22",.62);poly(ctx,[[-b.r*3,0],[-b.r*1.2,-b.r*.75],[b.r,-b.r*.62],[b.r*1.45,0],[b.r,b.r*.62],[-b.r*1.1,b.r*.75]],"#ff6129");ellipse(ctx,0,0,b.r*.8,b.r*.68,"#ffda70","#fff1b1",1.3);line(ctx,-b.r*3,0,-b.r*.6,0,"#ffb33f",3)}
+ else if(enemy&&b.bat){light(ctx,0,0,b.r*4,b.color,.3);const wing=5+Math.sin(clock*20)*3;poly(ctx,[[-5,0],[-10,-wing],[0,-3],[10,-wing],[5,0],[0,5]],"#48203f","#ee87ac",1)}
+ else if(enemy&&b.spear){line(ctx,-14,0,12,0,"#b8e3ff",3);poly(ctx,[[14,0],[5,-5],[1,0],[5,5]],"#d9f9ff","#80caff",1)}
  else if(enemy){light(ctx,0,0,b.r*4,b.color,.45);ellipse(ctx,0,0,b.r,b.r,b.color,"#ffe5f1",1);line(ctx,-b.r*2,0,0,0,b.color,2)}
  else if(b.kind==="staff"){light(ctx,0,0,22,b.homing?"#a4eaff":b.color,.5);ellipse(ctx,0,0,b.r,b.r,b.color,"#fff",1.3)}
  else{line(ctx,-16,0,4,0,b.homing?"#b9edff":b.color,2.4);poly(ctx,[[9,0],[1,-3],[1,3]],"#fff2d6");poly(ctx,[[-15,-4],[-8,0],[-15,4],[-11,0]],"#b6b28a")}

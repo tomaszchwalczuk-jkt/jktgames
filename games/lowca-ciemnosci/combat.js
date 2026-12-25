@@ -73,11 +73,13 @@ function stepBolt(b,dt){
  let wallTime=Math.min(tx,ty),hasWall=wallTime>=0&&wallTime<=1,t=hasWall?wallTime:1;
  let x2=x1+dx*t,y2=y1+dy*t;
  let events=[];
- for(let o of obstacles){let hit=segmentCircleTime(x1,y1,x2,y2,o.x,o.y,o.r+b.r*.55);if(Number.isFinite(hit))events.push({t:hit,obstacle:o})}
+ for(let o of worldObstacles()){let hit=segmentCircleTime(x1,y1,x2,y2,o.x,o.y,o.r+b.r*.55);if(Number.isFinite(hit))events.push({t:hit,obstacle:o})}
  for(let e of enemies){if(!validBoltTarget(b,e))continue;let hit=segmentCircleTime(x1,y1,x2,y2,e.x,e.y,e.r+b.r);if(Number.isFinite(hit))events.push({t:hit,e})}
+ const thorn=thornImpact(b,x1,y1,x2,y2);if(thorn)events.push(thorn);
  events.sort((a,c)=>a.t-c.t||(a.obstacle?-1:1));
  for(let hit of events){
   let x=x1+(x2-x1)*hit.t,y=y1+(y2-y1)*hit.t;b.x=x;b.y=y;
+  if(hit.thorn){reflectThorn(b,hit.thorn,x,y);return}
   if(hit.obstacle){b.life=0;burst(x,y,"#c1bba4",5,65);return}
   let e=hit.e;if(!validBoltTarget(b,e))continue;
   b.hit.add(e);let crit=Math.random()<run.p.crit;strike(e,b.damage*(crit?2:1),crit);

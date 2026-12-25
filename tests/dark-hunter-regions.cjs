@@ -18,7 +18,7 @@ const fs=require('node:fs'),path=require('node:path');
  const results=await page.evaluate(()=>{
   const ok=(v,m)=>{if(!v)throw Error(m)};
   const payload=heroCloudPayload();ok(decodeHeroCloud(payload).length===2,'cloud profiles');ok(decodeHeroCloud({format:SAVE_FORMAT,profile:payload.profile}).length===1,'legacy cloud');
-  ok(regionalPool(0).includes('ghost')&&regionalPool(20).includes('silver')&&regionalPool(40).includes('magma')&&!regionalPool(60),'pools');
+  ok(regionalPool(0).includes('ghost')&&regionalPool(20).includes('silver')&&regionalPool(40).includes('magma')&&regionalPool(60).includes('skeleton')&&!regionalPool(120),'pools');
   startRun(true);state='paused';run.pending=[];obstacles=[];const p=run.p;
   ok(regionalDamage({type:'ghost'},100,false,false)===50&&regionalDamage({type:'ghost'},100,false,true)===100,'ghost');
   const enemy=(type)=>({...regionalConfigs[type],type,x:p.x-100,y:p.y,max:100,hp:100,attackFactor:1,cd:0,windup:0,charge:0,a:0});
