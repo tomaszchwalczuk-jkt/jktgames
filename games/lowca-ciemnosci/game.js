@@ -7,6 +7,7 @@ function load(key,fallback){try{let v=JSON.parse(localStorage.getItem(key));retu
 function save(key,v){try{const data=JSON.stringify(v);localStorage.setItem(key,data);return localStorage.getItem(key)===data}catch{return false}}
 let saveProblem=false;
 let profile={souls:0,record:0,damage:0,life:0,...(load("dh.profile.v1",null)||load("dh.profile.backup.v1",{}))};
+let heroBundle=readHeroBundle(profile);profile=activeHero().profile;
 const defaultMods={god:false,rich:false,horde:false,boss:false,damage:1,speed:1,startWave:1,projectileLab:false};
 let mods={...defaultMods}, modsUnlocked=false, weaponId=load("dh.weapon.v1","bow");
 const BOOST_DURATION=600_000, BOOST_MULTIPLIER=10;
@@ -42,6 +43,7 @@ const biomes=[
 ];
 let W=1000,H=680,state="menu",run=null,terrain=[],obstacles=[],keys=new Set(),joystick={x:0,y:0},stickPointer=null,
  particles=[],floating=[],bullets=[],enemyShots=[],enemies=[],drops=[],lastTime=0,clock=0,toastTimer=0,menuReturn="menu";
+const mouseMove={active:false,x:0,y:0};
 let gearTint={}, gearQuality={};let terrainDirty=true;const terrainCache=document.createElement("canvas");
 let previewPlayer={x:500,y:350,a:-1.1,r:16,hit:0};
 function activeMods(){return Object.keys(defaultMods).some(k=>mods[k]!==defaultMods[k])}
@@ -68,7 +70,7 @@ function randSeed(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return see
 function resize(){
  let rect=frame.getBoundingClientRect(),oldW=W,oldH=H;W=rect.width<620?580:1000;H=Math.round(W*rect.height/Math.max(1,rect.width));
  canvas.width=W;canvas.height=H;
- if(run){for(const o of [run.p,...enemies,...bullets,...enemyShots,...drops,...particles,...floating]){o.x*=W/oldW;o.y*=H/oldH}}
+ if(run){mouseMove.active=false;for(const o of [run.p,...(run.hazards||[]),...enemies,...bullets,...enemyShots,...drops,...particles,...floating]){o.x*=W/oldW;o.y*=H/oldH}}
  previewPlayer.x=W*.5;previewPlayer.y=H*.65;makeTerrain();
 }
 function makeTerrain(){
@@ -87,14 +89,14 @@ function makeTerrain(){
  for(let i=0;i<positions.length;i++){let [x,y]=positions[i];obstacles.push({x:W*x,y:H*y,r:24+(i%2)*6,kind:i%2})}
 }
 const hold=()=>state!=="playing";
-function panel(html,wide=false){closeRunePreview();overlay.classList.remove("inactive");overlay.classList.toggle("rpg-overlay",wide);screen.classList.toggle("wide-screen",wide);screen.innerHTML=html;overlay.scrollTop=0;$("touch").hidden=true;let r=frame.getBoundingClientRect();if((state==="menu"||wide||state==="mods")&&(r.top<0||r.top>160))frame.scrollIntoView?.({block:"start"});}
+function panel(html,wide=false){mouseMove.active=false;closeRunePreview();overlay.classList.remove("inactive");overlay.classList.toggle("rpg-overlay",wide);screen.classList.toggle("wide-screen",wide);screen.innerHTML=html;overlay.scrollTop=0;$("touch").hidden=true;let r=frame.getBoundingClientRect();if((state==="menu"||wide||state==="mods")&&(r.top<0||r.top>160))frame.scrollIntoView?.({block:"start"});}
 function hidePanel(){overlay.classList.add("inactive");overlay.classList.remove("rpg-overlay");screen.classList.remove("wide-screen");screen.innerHTML="";if(run&&state==="playing")$("touch").hidden=false}
 function buttonBind(id,fn){$(id)?.addEventListener("click",fn)}
 function menu(){
  run=null;state="menu";syncWeapon();selectedStage=highestUnlocked();$("toast").hidden=true;toastTimer=0;enemies=[];bullets=[];enemyShots=[];particles=[];drops=[];floating=[];keys.clear();joystick.x=joystick.y=0;
  $("hud").hidden=true;$("touch").hidden=true;$("abilityHud")?.remove();makeTerrain();updateSidebar();
- panel('<div class="menu-eyebrow">KAMPANIA RPG</div><div class="menu-logo">ŁOWCA<em>CIEMNOŚCI</em></div><p class="menu-copy">Wyrusz szlakiem 200 plansz, pokonaj strażników i wykuj własną legendę.</p><div class="camp-stage" style="--stage:'+stages[selectedStage].color+'"><span>'+stages[selectedStage].icon+'</span><div><b>Plansza '+(selectedStage+1)+' · '+stages[selectedStage].name+'</b><small>20 fal · 2 bossowie · losowy łup</small></div></div><div class="menu-actions camp-menu"><button class="btn adventure-btn" id="startGame">Rozpocznij przygodę</button>'+(profile.suspendedRun?'<button class="btn secondary" id="continueRun">Wznów wyprawę · plansza '+(profile.suspendedRun.stage+1)+' / fala '+profile.suspendedRun.wave+'</button>':'')+'<div class="menu-row"><button class="btn secondary" id="menuInventory">Ekwipunek</button><button class="btn secondary" id="menuForge">Kuźnia</button></div><div class="menu-row"><button class="btn secondary" id="menuCharacter">Postać</button><button class="btn secondary" id="menuSave">Zapis gry</button></div>'+(modsUnlocked?'<button class="btn sub" id="menuMods">Mody</button>':'')+'</div><p class="menu-meta">Poziom postaci: <b>'+profile.heroLevel+'</b> · '+(mods.startWave!==1?'Test bossa · bez zapisu':activeMods()?'Mody · zapis włączony':'Tryb standardowy')+'</p>');
- buttonBind("continueRun",resumeCheckpoint);buttonBind("menuSave",openSaveTools);buttonBind("startGame",campaign);buttonBind("menuInventory",()=>inventory("all",false));buttonBind("menuForge",()=>inventory("all",true));buttonBind("menuCharacter",character);buttonBind("menuMods",openMods);
+ panel('<div class="menu-eyebrow">KAMPANIA RPG</div><div class="menu-logo">ŁOWCA<em>CIEMNOŚCI</em></div><p class="menu-copy">Wyrusz szlakiem 200 plansz, pokonaj strażników i wykuj własną legendę.</p><div class="camp-stage" style="--stage:'+stages[selectedStage].color+'"><span>'+stages[selectedStage].icon+'</span><div><b>Plansza '+(selectedStage+1)+' · '+stages[selectedStage].name+'</b><small>20 fal · 2 bossowie · losowy łup</small></div></div><div class="menu-actions camp-menu"><button class="btn secondary" id="menuProfiles">Profile bohaterów</button><button class="btn adventure-btn" id="startGame">Rozpocznij przygodę</button>'+(profile.suspendedRun?'<button class="btn secondary" id="continueRun">Wznów wyprawę · plansza '+(profile.suspendedRun.stage+1)+' / fala '+profile.suspendedRun.wave+'</button>':'')+'<div class="menu-row"><button class="btn secondary" id="menuInventory">Ekwipunek</button><button class="btn secondary" id="menuForge">Kuźnia</button></div><div class="menu-row"><button class="btn secondary" id="menuCharacter">Postać</button><button class="btn secondary" id="menuSave">Zapis gry</button></div>'+(modsUnlocked?'<button class="btn sub" id="menuMods">Mody</button>':'')+'</div><p class="menu-meta">Poziom postaci: <b>'+profile.heroLevel+'</b> · '+(mods.startWave!==1?'Test bossa · bez zapisu':activeMods()?'Mody · zapis włączony':'Tryb standardowy')+'</p>');
+ $("menuProfiles").textContent="Profile · "+activeHero().name;buttonBind("menuProfiles",openProfiles);buttonBind("continueRun",resumeCheckpoint);buttonBind("menuSave",openSaveTools);buttonBind("startGame",campaign);buttonBind("menuInventory",()=>inventory("all",false));buttonBind("menuForge",()=>inventory("all",true));buttonBind("menuCharacter",character);buttonBind("menuMods",openMods);
 }
 function help(){
  if(state==="playing")pause();
@@ -127,13 +129,15 @@ function spawnWave(){
  if(!run||run.settled||state!=="playing")return;run.wave=clamp(Math.floor(run.wave)||1,1,FINAL_WAVE);let w=run.wave,boss=w===MINI_WAVE||w===FINAL_WAVE;
  const difficulty=stageDifficulty(run.stage);let count=boss?(w===10?5:7)+difficulty.escort:Math.min(7+Math.floor(w*.52)+difficulty.extraEnemies,32);
  if(run.mods.horde)count*=2;
+ run.hazards=[];
  let candidates=w<2?["stalker","stalker","wisp"]:w<4?["stalker","spitter","wisp","stalker"]:["stalker","spitter","brute","wisp","spitter"];
- run.pending=Array.from({length:count},()=>pick(candidates));if(w>=2)run.pending[0]="spitter";if(w>=4)run.pending[1]="brute";if(boss){let bossCount=run.mods.boss?2:1;if(w===FINAL_WAVE){run.finalBossExpected=bossCount;run.finalBossKills=0}run.pending.unshift(...Array(bossCount).fill(w===MINI_WAVE?"mini":"boss"));}
+ run.pending=Array.from({length:count},()=>pick(candidates));if(w>=2)run.pending[0]="spitter";if(w>=4)run.pending[1]="brute";const pool=regionalPool(run.stage);if(pool){for(let i=0;i<run.pending.length;i++)if(i<3||Math.random()<.65)run.pending[i]=pool[i<3?i:Math.floor(Math.random()*pool.length)]}
+ if(boss){let bossCount=run.mods.boss?2:1;if(w===FINAL_WAVE){run.finalBossExpected=bossCount;run.finalBossKills=0}run.pending.unshift(...Array(bossCount).fill(w===MINI_WAVE?"mini":"boss"));}
  run.spawnTimer=.18;run.spawnIndex=0;run.between=0;
  toast(boss?(w===10?"⚠ MAŁY BOSS: "+stages[run.stage].mini:"⚠ DUŻY BOSS: "+stages[run.stage].boss):"FALA "+w+" / 20");
 }
 const SPAWN_WARNING=1.5;
-const enemyConfigs={
+const enemyConfigs={...regionalConfigs,
  stalker:{r:16,hp:43,speed:94,damage:12,col:"#a8bb76"},
  spitter:{r:17,hp:50,speed:72,damage:15,col:"#bc87d9"},
  brute:{r:23,hp:115,speed:59,damage:23,col:"#d49365"},
@@ -193,8 +197,11 @@ function stepEnemyShot(b,dt){
  if(Number.isFinite(hit)&&hit<wall){hurt(b.damage);b.life=0;return}
  if(Number.isFinite(wall)||nx<0||nx>W||ny<0||ny>H){b.life=0;return}
  b.x=nx;b.y=ny;
+ if(b.split!=null){b.split-=dt;if(b.split<=0){b.life=0;const a=Math.atan2(b.vy,b.vx);for(let j=-1;j<=1;j++)fireEnemy({x:b.x,y:b.y,r:0,damage:b.damage*.65},a+j*.45,240,6,{fire:true});}}
+
 }
 function enemyAttack(e,p,dt){
+ const regional=regionalAttack(e,p,dt);if(regional!==undefined)return regional;
  e.cd-=dt;
  if(e.charge>0){e.charge=Math.max(0,e.charge-dt);return {angle:e.chargeAngle,mult:2.9}}
  if(e.windup>0){
@@ -227,16 +234,23 @@ function enemyMotion(e,p,m){
  }else if(e.type==="boss"||e.type==="mini"){mult=d>105?1:.38;a+=e.flank*(d>100?.18:0)}
  return {angle:a,mult};
 }
-function strike(e,dmg,crit=false,dot=false){
- if(e.hp<=0||e.spawn>0)return;e.hp-=dmg;e.hit=.12;if(!dot){if(run.p.slow)e.slow=Math.max(e.slow,run.p.slow);if(run.p.burn){e.burn=3;}}
+function strike(e,dmg,crit=false,dot=false,magic=weaponId==="staff"){
+ if(e.hp<=0||e.spawn>0)return;dmg=regionalDamage(e,dmg,dot,magic);e.hp-=dmg;e.hit=.12;if(!dot){if(run.p.slow)e.slow=Math.max(e.slow,run.p.slow);if(run.p.burn){e.burn=3;}}
  floating.push({x:e.x,y:e.y-e.r*1.65,life:.65,text:Math.round(dmg),color:dot?"#ffac72":crit?"#ffe09a":"#ece8d1"});
  if(!dot)burst(e.x,e.y,e.col,5,85);
+ if(e.hp<=0&&revivePhoenix(e))return;
  if(e.hp<=0){let large=e.type==="boss",mini=e.type==="mini";if(large&&run.wave===FINAL_WAVE)run.finalBossKills++;run.kills++;run.score+=large?900:mini?450:60;let coins=large?125:mini?65:7;const scaling=stageDifficulty(run.stage);const baseGold=Math.round(coins*scaling.gold*run.goldMult*(run.mods.rich?5:1)),extraGold=baseGold*(lootMultiplier()-1);run.coins+=baseGold+extraGold;run.bonusGold=(run.bonusGold||0)+extraGold;run.permXP+=Math.round((large?95:mini?45:5)*scaling.xp);drops.push({x:e.x,y:e.y,amount:large?65:mini?32:e.type==="brute"?11:6,t:0});burst(e.x,e.y,e.col,large||mini?36:14,150);if(large||mini){let text=(large?stages[run.stage].boss:stages[run.stage].mini).toUpperCase()+" POKONANY!";if(!run.testOnly){const mult=lootMultiplier();for(let i=0;i<mult;i++)run.stoneLoot.push(rollBossStone(e.type,run.stage,run.luck,mult));text+=" · ◆ "+mult+" kamieni"}toast(text)}}
 }
 function hurt(d){const p=run.p;if(p.inv>0||p.dash>0||run.mods.god)return;p.hp=Math.max(0,p.hp-d*(1-p.armor));p.inv=.65;p.hit=.2;burst(p.x,p.y,"#ff6a66",12,140);if(p.hp<=0)endRun()}
-function movement(){let x=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystick.x,y=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0)+joystick.y;let m=Math.hypot(x,y);return m>.08?{x:x/Math.max(1,m),y:y/Math.max(1,m),moving:true}:{x:0,y:0,moving:false}}
-function dash(){if(state!=="playing"||run.p.dashCD>0)return;let p=run.p,m=movement();if(!m.moving)m={x:Math.cos(p.a),y:Math.sin(p.a)};p.dash=.20;p.dashCD=3.0;p.dx=m.x;p.dy=m.y;p.inv=.35;burst(p.x,p.y,"#b7ffe0",15,160)}
-function pulse(){if(state!=="playing"||run.p.pulseCD>0)return;let p=run.p;p.pulseCD=9;particles.push({x:p.x,y:p.y,vx:0,vy:0,life:.55,max:.55,r:0,col:"#c6f5d6",ring:true});for(let e of enemies){if(e.spawn>0||e.hp<=0)continue;let d=distance(p,e);if(d<180){strike(e,p.pulseDamage);let a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*40;e.y+=Math.sin(a)*40}}enemyShots=enemyShots.filter(e=>distance(p,e)>180);burst(p.x,p.y,"#9ef7d0",24,180)}
+function movement(){
+ const p=run.p;if(p.stun>0)return {x:0,y:0,moving:false};
+ let x=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystick.x,y=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0)+joystick.y;
+ let m=Math.hypot(x,y),target=false;if(m<=.08&&mouseMove.active){const tx=clamp(mouseMove.x,p.r+18,W-p.r-18),ty=clamp(mouseMove.y,p.r+35,H-p.r-20);x=tx-p.x;y=ty-p.y;m=Math.hypot(x,y);if(m<=5)return {x:0,y:0,moving:false};target=true}
+ const sign=p.confuse>0?-1:1;
+ return m>.08?{x:sign*x/Math.max(1,m),y:sign*y/Math.max(1,m),moving:true,limit:target?m:Infinity}:{x:0,y:0,moving:false}
+}
+function dash(){if(state!=="playing"||run.p.dashCD>0||run.p.stun>0)return;let p=run.p,m=movement();if(!m.moving)m={x:Math.cos(p.a),y:Math.sin(p.a)};p.dash=.20;p.dashCD=3.0;p.dx=m.x;p.dy=m.y;p.inv=.35;burst(p.x,p.y,"#b7ffe0",15,160)}
+function pulse(){if(state!=="playing"||run.p.pulseCD>0||run.p.stun>0)return;let p=run.p;p.pulseCD=9;particles.push({x:p.x,y:p.y,vx:0,vy:0,life:.55,max:.55,r:0,col:"#c6f5d6",ring:true});for(let e of enemies){if(e.spawn>0||e.hp<=0)continue;let d=distance(p,e);if(d<180){strike(e,p.pulseDamage,false,false,true);let a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*40;e.y+=Math.sin(a)*40}}enemyShots=enemyShots.filter(e=>distance(p,e)>180);burst(p.x,p.y,"#9ef7d0",24,180)}
 function collide(o){
  o.x=clamp(o.x,o.r+18,W-o.r-18);o.y=clamp(o.y,o.type==="boss"?Math.max(112,o.r+35):o.r+35,H-o.r-20);
  for(let b of obstacles){let dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy),min=b.r+o.r;if(d<min){if(d<.001){dx=1;dy=0;d=1}o.x=b.x+dx/d*min;o.y=b.y+dy/d*min}}
@@ -336,7 +350,7 @@ function bindRuneHold(button){
 function setupAbilityHud(){
  $("abilityHud")?.remove();const a=document.createElement("div");a.id="abilityHud";a.className="abilities-hud";
  a.innerHTML='<span class="ability-label">UNIK <b id="dashStatus">GOTOWY</b></span><span class="ability-label">ROZBŁYSK <b id="runeStatus">GOTOWY</b></span><button type="button" class="ability-label rune-hud-button" id="runeHudButton" aria-controls="runePreview" aria-expanded="false">✧ RUNY · Q</button>';
- frame.append(a);bindRuneHold($("runeHudButton"));frame.scrollIntoView?.({block:"start"});updateHud();
+ const status=document.createElement("span");status.id="regionalStatus";status.className="ability-label";status.style.color="#ffcf83";a.append(status);frame.append(a);bindRuneHold($("runeHudButton"));frame.scrollIntoView?.({block:"start"});updateHud();
 }
 function pause(){
  if(!run||state==="ended"||state==="level")return;state="paused";keys.clear();joystick.x=joystick.y=0;
@@ -398,10 +412,10 @@ function update(dt){
  let p=run.p;run.t+=dt;
  for(let k of ["dashCD","pulseCD","dash","inv","hit","shotCd","fired"])p[k]=Math.max(0,p[k]-dt);
  if(p.regen)p.hp=Math.min(p.max,p.hp+p.regen*dt);
- updateSalvos(dt);let m=movement();
+ tickRegional(dt);if(state==="ended")return;if(!(p.stun>0))updateSalvos(dt);let m=movement();
  if(p.dash>0){p.x+=p.dx*740*dt;p.y+=p.dy*740*dt;if(Math.random()<.7)burst(p.x,p.y,"#c0f1d0",2,30)}
- else if(m.moving){p.x+=m.x*p.speed*dt;p.y+=m.y*p.speed*dt;p.a=Math.atan2(m.y,m.x)}
- else if(p.shotCd<=0){let e=nearest();if(e){let delay=shoot(e);p.shotCd=Math.max(1/p.rate,delay+.025)}}
+ else if(m.moving){const step=Math.min(m.limit,p.speed*dt*(p.webbed?1/3:1));p.x+=m.x*step;p.y+=m.y*step;p.a=Math.atan2(m.y,m.x)}
+ else if(p.shotCd<=0&&!(p.stun>0)){let e=nearest();if(e){let delay=shoot(e);p.shotCd=Math.max(1/p.rate,delay+.025)}}
  collide(p);
  if(run.pending.length){run.spawnTimer-=dt;if(run.spawnTimer<=0){if(spawnEnemy(run.pending[0])){run.pending.shift();run.spawnTimer=.24}else run.spawnTimer=.1}}
  for(let e of enemies){if(e.hp<=0)continue;e.t+=dt;e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);e.spawn=Math.max(0,e.spawn-dt);if(e.spawn>0)continue;
@@ -410,9 +424,9 @@ function update(dt){
  const tactic=enemyAttack(e,p,dt)||enemyMotion(e,p,m);let a=tactic.angle,move=tactic.mult,speed=e.speed*(e.slow?.55:1);
  if(move>0&&e.charge<=0){let ahead={x:e.x+Math.cos(a)*(e.r+18),y:e.y+Math.sin(a)*(e.r+18)};let block=obstacles.find(o=>distance(ahead,o)<o.r+e.r*.95);if(block){let sideAngle=Math.atan2(e.y-block.y,e.x-block.x);a=sideAngle+e.flank*Math.PI*.53}}
  e.x+=Math.cos(a)*speed*move*dt;e.y+=Math.sin(a)*speed*move*dt;
- for(let o of enemies){if(o===e||o.hp<=0||o.spawn>0)continue;let dx=e.x-o.x,dy=e.y-o.y,dd=Math.hypot(dx,dy),min=(e.r+o.r)*.88;if(dd>0&&dd<min){e.x+=dx/dd*(min-dd)*dt*6;e.y+=dy/dd*(min-dd)*dt*6}}
+ for(let o of enemies){if(e.type==="boar"&&e.charge>0)break;if(o===e||o.hp<=0||o.spawn>0)continue;let dx=e.x-o.x,dy=e.y-o.y,dd=Math.hypot(dx,dy),min=(e.r+o.r)*.88;if(dd>0&&dd<min){e.x+=dx/dd*(min-dd)*dt*6;e.y+=dy/dd*(min-dd)*dt*6}}
  collide(e);
- if(distance(p,e)<p.r+e.r-4){hurt(e.damage*(e.charge>0?1.35:1));if(state==="ended")return}
+ if(distance(p,e)<p.r+e.r-4){if(e.type==="boar"&&e.charge>0&&!e.chargeHit&&p.dash<=0&&!run.mods.god){e.chargeHit=true;p.stun=Math.max(p.stun||0,2);p.dash=0}hurt(e.damage*(e.charge>0?1.35:1));if(state==="ended")return}
  }
  for(let b of bullets)stepBolt(b,dt);
  for(let b of enemyShots){stepEnemyShot(b,dt);if(state==="ended")return}
@@ -422,13 +436,14 @@ function update(dt){
  if(!enemies.length&&!run.pending.length&&state==="playing"){
   if(run.wave===FINAL_WAVE&&finalBossDefeated()){finishCampaignStage();return}
   let firstClear=run.between===0;run.between+=dt;
-  if(firstClear){enemyShots=[];run.salvos=[];toast(run.wave>=FINAL_WAVE?"OSTATNI BOSS POKONANY!":"FALA OCZYSZCZONA")}
+  if(firstClear){run.hazards=[];enemyShots=[];run.salvos=[];toast(run.wave>=FINAL_WAVE?"OSTATNI BOSS POKONANY!":"FALA OCZYSZCZONA")}
   if(run.between>=WAVE_CLEAR_DELAY){advanceWave();if(state==="ended")return}
  }
  updateHud();
 }
 function updateHud(){if(!run)return;let p=run.p;$("healthText").textContent=Math.ceil(p.hp)+" / "+p.max;$("hpBar").style.width=(p.hp/p.max*100)+"%";$("lvl").textContent=run.level;$("xpBar").style.width=clamp(run.xp/run.nextXp*100,0,100)+"%";$("waveNum").textContent=Math.min(run.wave,FINAL_WAVE)+" / "+FINAL_WAVE;$("waveInfo").textContent=run.between>0?(run.wave>=FINAL_WAVE?"Losowanie łupów…":"Kolejna fala za "+Math.max(0,Math.ceil(WAVE_CLEAR_DELAY-run.between))+" s"):"Pozostało: "+(enemies.length+run.pending.length);$("coins").textContent=run.coins;$("kills").textContent=run.kills;$("stoneRunCount").textContent=run.stoneLoot?.length||0;$("stoneRunHud").hidden=!(run.stoneLoot?.length);$("biomeLabel").textContent="PLANSZA "+(run.stage+1)+" · "+stages[run.stage].name.toUpperCase();$("runHeroXP").textContent=run.testOnly?"TEST BEZ ZAPISU":"+"+(run.permXP+run.clearedWaves*8)+" XP POSTACI";$("projectileRunes").textContent=[((weaponId==="twin"?2:1)+p.extra)+"× salwa",p.homing?"⦿ "+p.homing:"",p.pierce?"➶ "+p.pierce:"",p.bounces?"⤴ "+p.bounces:""].filter(Boolean).join(" · ");
  let bosses=enemies.filter(e=>e.type==="boss"||e.type==="mini");$("bossBar").hidden=!bosses.length;$("bossName").hidden=!bosses.length;if(bosses.length){$("bossBar").firstElementChild.style.width=(bosses.reduce((z,e)=>z+Math.max(0,e.hp),0)/bosses.reduce((z,e)=>z+e.max,0)*100)+"%";$("bossName").textContent=(run.wave===10?stages[run.stage].mini:stages[run.stage].boss)+(bosses.length>1?" ×"+bosses.length:"")}
+ if($("regionalStatus"))$("regionalStatus").textContent=[p.stun>0?"OGŁUSZENIE "+p.stun.toFixed(1)+"s":"",p.confuse>0?"DEZORIENTACJA "+p.confuse.toFixed(1)+"s":"",p.webbed?"PAJĘCZYNA ×⅓":"",p.poison>0?"ZATRUCIE":""].filter(Boolean).join(" · ");
  if($("dashStatus"))$("dashStatus").textContent=p.dashCD>0?p.dashCD.toFixed(1)+"s":"GOTOWY";if($("runeStatus"))$("runeStatus").textContent=p.pulseCD>0?p.pulseCD.toFixed(1)+"s":"GOTOWY";
 }
 function ellipse(c,x,y,rx,ry,fill,stroke,width=1){c.beginPath();c.ellipse(x,y,rx,ry,0,0,tau);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}}
@@ -460,7 +475,8 @@ function drawSpawnWarning(e){
 function drawEnemy(e){
  if(e.spawn>0){drawSpawnWarning(e);return}
  if(e.windup>0){const r=e.r+9;ellipse(ctx,e.x,e.y,r,r*.64,null,e.type==="brute"?"#ffd470":"#ff8c35",3);light(ctx,e.x,e.y,r*2,"#fd7d31",.28)}
- drawMonsterThreeQuarter(e);
+ if(e.windup>0&&["boar","hound","magma","silver"].includes(e.type)){let a=e.chargeAngle,len=e.type==="boar"?e.speed*4.2*.65:e.type==="hound"?170:260;ctx.save();ctx.globalAlpha=.65;line(ctx,e.x,e.y,e.x+Math.cos(a)*len,e.y+Math.sin(a)*len,"#ffb355",e.type==="hound"?16:5);ctx.restore()}
+ if(!drawRegionalEnemy(e))drawMonsterThreeQuarter(e);
 }
 function drawProjectile(b,enemy=false){
  const lift=enemy?9:10;
@@ -474,6 +490,7 @@ function drawProjectile(b,enemy=false){
 }
 function render(dt){
  const biome=biomes[run?.biome??stageBiome(selectedStage)];if(terrainDirty){renderGround(biome);terrainCache.width=W;terrainCache.height=H;terrainCache.getContext("2d").drawImage(canvas,0,0);terrainDirty=false}else ctx.drawImage(terrainCache,0,0);
+ if(run)drawHazards();
  // XP orbs
  for(let d of drops){let bob=Math.sin(d.t*4)*2;light(ctx,d.x,d.y,19,"#86ffd3",.32);poly(ctx,[[d.x,d.y-7+bob],[d.x+5,d.y+bob],[d.x,d.y+7+bob],[d.x-5,d.y+bob]],"#a7f6d5","#e5ffdf",1)}
  let actors=obstacles.map(o=>({y:o.y,draw:()=>drawObstacle(o,biome)}));
@@ -496,6 +513,10 @@ function render(dt){
 function loop(t){let dt=Math.min(.035,Math.max(0,(t-lastTime)/1000||0));lastTime=t;clock+=dt;update(dt);render(dt);requestAnimationFrame(loop)}
 window.addEventListener("keydown",e=>{if($("helpDialog").open||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable)return;let k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)&&state!=="menu"&&state!=="mods")e.preventDefault();if(k==="escape"){if(state==="playing")pause();else if(state==="paused")resume();else if(["mods","campaign","inventory","character"].includes(state))menu();return}if(k===" "&&state==="playing"){dash();return}if(k==="q"&&state==="playing"){e.preventDefault();if(!e.repeat)openRunePreview("q");return}if(k==="e"&&state==="playing"){if(!e.repeat)pulse();return}if(state==="playing")keys.add(k)});
 window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==="q"&&runeHoldSource==="q")closeRunePreview()});window.addEventListener("blur",()=>{closeRunePreview();keys.clear();joystick.x=joystick.y=0;if(state==="playing")pause()});document.addEventListener("visibilitychange",()=>{if(document.hidden){closeRunePreview();if(state==="playing")pause()}});
+canvas.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||state!=="playing")return;const r=canvas.getBoundingClientRect();mouseMove.active=true;mouseMove.x=(e.clientX-r.left)*W/r.width;mouseMove.y=(e.clientY-r.top)*H/r.height});
+canvas.addEventListener("pointerleave",()=>{mouseMove.active=false});
+canvas.addEventListener("pointercancel",()=>{mouseMove.active=false});
+canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button===0&&state==="playing")pulse()});
 const stick=$("stick"),knob=stick.firstElementChild;
 function stickMove(e){let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=33;if(l>m){x*=m/l;y*=m/l}joystick.x=x/m;joystick.y=y/m;knob.style.transform="translate("+x+"px,"+y+"px)"}
 stick.addEventListener("pointerdown",e=>{if(state!=="playing")return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e);e.preventDefault()});

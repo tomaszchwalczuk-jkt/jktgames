@@ -61,9 +61,7 @@ function initRPG(){
  normalizeGemData(profile);profile.suspendedRun=validateCheckpoint(profile.suspendedRun);selectedStage=highestUnlocked();if(profile.suspendedRun&&!isStageAvailable(profile.suspendedRun.stage))profile.suspendedRun=null;routeChapter=Math.floor(selectedStage/CHAPTER_SIZE);syncWeapon();persistRPG();
 }
 function persistRPG(){
- const ok=save("dh.profile.v1",profile);
- // The backup is a second copy, not a second transaction.
- if(ok)save("dh.profile.backup.v1",profile);
+ const ok=persistHeroBundle();
  saveProblem=!ok;
  const indicator=$("saveIndicator");if(indicator){indicator.hidden=ok;indicator.textContent=ok?"":"Nie udało się zapisać postępu. Nie odświeżaj strony — ponów zapis."}if($("saveWarning"))$("saveWarning").hidden=ok;
  if(ok&&typeof scheduleCloudSave==="function")scheduleCloudSave();

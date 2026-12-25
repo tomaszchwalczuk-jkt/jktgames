@@ -3,13 +3,14 @@
 // No automatic overwrite of a divergent cloud revision.
 const cloud={supported:false,db:null,user:null,row:null,active:false,busy:false,timer:null,status:"Zapis lokalny",pendingOverwrite:false,refreshing:false,epoch:0};
 const CLOUD_TABLE="jkt_dark_hunter_saves", CLOUD_LINK="dh.cloud.link.v1";
-function cloudPayload(){return {format:SAVE_FORMAT,profile}}
+function cloudPayload(){return heroCloudPayload()}
 function cloudSummary(row){
  const p=row?.state?.profile;if(!p)return "Brak zapisu na koncie.";
  const level=Math.max(1,Math.floor(Number(p.heroLevel)||1)),count=Array.isArray(p.cleared)?p.cleared.length:0;
+ const countHeroes=1+(Array.isArray(row.state.heroes)?row.state.heroes.length:0);
  const wave=p.suspendedRun&&Number.isInteger(p.suspendedRun.wave)?" · fala "+p.suspendedRun.wave:"";
  const date=row.updated_at?new Date(row.updated_at).toLocaleString("pl-PL"):"";
- return "Chmura: poziom "+level+" · "+count+"/200 plansz"+wave+(date?" · "+date:"");
+ return "Chmura: "+countHeroes+" profili · główny poziom "+level+" · "+count+"/200 plansz"+wave+(date?" · "+date:"");
 }
 function cloudStatus(text){cloud.status=text;renderCloudStatus()}
 function renderCloudStatus(){
@@ -91,14 +92,14 @@ function scheduleCloudSave(){
 }
 async function manualCloudSave(){
  if(!cloud.user||cloud.busy||cloud.refreshing)return;
- if(cloud.row&&!cloud.active&&!cloud.pendingOverwrite){cloud.pendingOverwrite=true;cloudStatus("Potwierdź zastąpienie zapisu na koncie bieżącym postępem z tego urządzenia.");return}
+ if(cloud.row&&!cloud.active&&!cloud.pendingOverwrite){cloud.pendingOverwrite=true;cloudStatus("Potwierdź zastąpienie wszystkich profili na koncie zapisami z tego urządzenia.");return}
  cloud.pendingOverwrite=false;await writeCloudSave(true)
 }
 async function writeCloudSave(manual){
  if(!cloud.user||!cloud.db||cloud.busy||cloud.refreshing||(!manual&&!cloud.active))return false;
  const uid=cloud.user,epoch=cloud.epoch,revision=cloud.row?.revision;
  let state;
- try{const serialized=JSON.stringify(cloudPayload());if(serialized.length>2_000_000)throw Error("Zapis zbyt duży");state=JSON.parse(serialized);validatePortableSave(serialized)}
+ try{const serialized=JSON.stringify(cloudPayload());if(serialized.length>2_000_000)throw Error("Zapis zbyt duży");state=JSON.parse(serialized);decodeHeroCloud(state)}
  catch(e){cloud.active=false;cloudStatus("Zapis nie spełnia wymagań chmury. Zachowano lokalną kopię.");return false}
  cloud.busy=true;renderCloudStatus();
  try{
@@ -120,10 +121,10 @@ async function writeCloudSave(manual){
 function loadCloudSave(){
  if(!cloud.user||!cloud.row||cloud.busy||!canManage())return;
  // Explicit confirmation: cloud data replaces the local profile, which is backed up.
- if(!window.confirm("Wczytać zapis z konta? Bieżący postęp lokalny zostanie zachowany jako kopia bezpieczeństwa."))return;
- let candidate;try{candidate=validatePortableSave(JSON.stringify(cloud.row.state))}catch(e){cloudStatus("Zapis na koncie jest nieprawidłowy. Zachowano bieżącą grę.");return}
+ if(!window.confirm("Wczytać wszystkie profile z konta? Dotychczasowe profile lokalne zostaną zachowane jako kopia bezpieczeństwa."))return;
+ let candidate;try{candidate=decodeHeroCloud(cloud.row.state)}catch(e){cloudStatus("Zapis na koncie jest nieprawidłowy. Zachowano bieżącą grę.");return}
  if(!save("dh.profile.pre-import.v1",profile)){cloudStatus("Nie można utworzyć kopii bezpieczeństwa. Wczytanie anulowane.");return}
- const old=profile;cloud.active=false;profile=candidate;initRPG();
- if(saveProblem){profile=old;initRPG();cloudStatus("Nie można zapisać danych lokalnie. Wczytanie anulowane.");return}
+ cloud.active=false;
+ if(!applyCloudHeroes(candidate,cloud.row.state.heroes===undefined)){cloudStatus("Nie można zapisać danych lokalnie. Wczytanie anulowane.");return}
  cloud.active=true;save(CLOUD_LINK,{user:cloud.user,revision:cloud.row.revision});cloudStatus("✓ Wczytano zapis z konta. Synchronizacja aktywna.");menu();toast("WCZYTANO ZAPIS Z KONTA")
 }
