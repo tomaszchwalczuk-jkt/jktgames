@@ -116,9 +116,7 @@ function advanceWave(){
   spawnWave();return;
  }
  run.clearedWaves=Math.min(FINAL_WAVE-1,run.clearedWaves+1);
- let heal=run.wave===MINI_WAVE?.30:.12;
  run.wave=Math.min(FINAL_WAVE,run.wave+1);
- run.p.hp=Math.min(run.p.max,run.p.hp+Math.max(14,run.p.max*heal));
  run.salvos=[];bullets=[];enemyShots=[];spawnWave();saveWaveCheckpoint();
 }
 
