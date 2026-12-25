@@ -87,7 +87,7 @@ function makeTerrain(){
  for(let i=0;i<positions.length;i++){let [x,y]=positions[i];obstacles.push({x:W*x,y:H*y,r:24+(i%2)*6,kind:i%2})}
 }
 const hold=()=>state!=="playing";
-function panel(html,wide=false){overlay.classList.remove("inactive");overlay.classList.toggle("rpg-overlay",wide);screen.classList.toggle("wide-screen",wide);screen.innerHTML=html;overlay.scrollTop=0;$("touch").hidden=true;let r=frame.getBoundingClientRect();if((state==="menu"||wide||state==="mods")&&(r.top<0||r.top>160))frame.scrollIntoView?.({block:"start"});}
+function panel(html,wide=false){closeRunePreview();overlay.classList.remove("inactive");overlay.classList.toggle("rpg-overlay",wide);screen.classList.toggle("wide-screen",wide);screen.innerHTML=html;overlay.scrollTop=0;$("touch").hidden=true;let r=frame.getBoundingClientRect();if((state==="menu"||wide||state==="mods")&&(r.top<0||r.top>160))frame.scrollIntoView?.({block:"start"});}
 function hidePanel(){overlay.classList.add("inactive");overlay.classList.remove("rpg-overlay");screen.classList.remove("wide-screen");screen.innerHTML="";if(run&&state==="playing")$("touch").hidden=false}
 function buttonBind(id,fn){$(id)?.addEventListener("click",fn)}
 function menu(){
@@ -119,8 +119,8 @@ function startRun(confirmed=false){
  if(mods.startWave===1)profile.suspendedRun=null;
  syncWeapon();const weapon=getWeapon(),base=heroStats();let max=base.hp,stage=selectedStage;
  run={wave:[1,MINI_WAVE,FINAL_WAVE].includes(mods.startWave)?mods.startWave:1,stage,biome:stageBiome(stage),weapon:{...weapon},modded:activeMods(),testOnly:mods.startWave!==1,mods:{...mods},score:0,coins:0,bonusGold:0,kills:0,level:1,xp:0,nextXp:18,t:0,between:0,spawnTimer:0,pending:[],skillCounts:{},choice:null,permXP:0,clearedWaves:0,victory:false,settled:false,finalBossKills:0,finalBossExpected:0,salvos:[],luck:base.luck,goldMult:base.gold,loot:[],stoneLoot:[],newLevels:0,p:{x:W*.50,y:H*.57,a:-Math.PI/2,r:15,hp:max,max,speed:base.move*mods.speed,damage:base.damage*mods.damage,rate:base.rate,shotCd:0,inv:0,dash:0,dashCD:0,pulseCD:0,pulseDamage:42+base.damage*.65,extra:mods.projectileLab?(weaponId==="twin"?2:3):0,pierce:mods.projectileLab?2:0,homing:mods.projectileLab?1:0,bounces:mods.projectileLab?2:0,fired:0,slow:base.frost,crit:base.crit,regen:base.regen,armor:base.armor,burn:base.burn,hit:0}};
- state="playing";particles=[];floating=[];bullets=[];enemyShots=[];enemies=[];drops=[];keys.clear();joystick.x=joystick.y=0;makeTerrain();spawnWave();saveWaveCheckpoint();hidePanel();$("hud").hidden=false;$("touch").hidden=false;updateSidebar();
- $("abilityHud")?.remove();let a=document.createElement("div");a.id="abilityHud";a.className="abilities-hud";a.innerHTML='<span class="ability-label">UNIK <b id="dashStatus">GOTOWY</b></span><span class="ability-label">RUNA <b id="runeStatus">GOTOWA</b></span>';frame.append(a);frame.scrollIntoView?.({block:"start"});updateHud();
+ run.runeBase=snapshotRuneBase(run.p);state="playing";particles=[];floating=[];bullets=[];enemyShots=[];enemies=[];drops=[];keys.clear();joystick.x=joystick.y=0;makeTerrain();spawnWave();saveWaveCheckpoint();hidePanel();$("hud").hidden=false;$("touch").hidden=false;updateSidebar();
+ setupAbilityHud();
 }
 function toast(text){$("toast").textContent=text;$("toast").hidden=false;toastTimer=2.3}
 function spawnWave(){
@@ -242,25 +242,101 @@ function collide(o){
  for(let b of obstacles){let dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy),min=b.r+o.r;if(d<min){if(d<.001){dx=1;dy=0;d=1}o.x=b.x+dx/d*min;o.y=b.y+dy/d*min}}
 }
 function burst(x,y,col,num,speed){for(let i=0;i<num;i++){if(particles.length>500)break;let a=random(0,tau),s=random(8,speed),life=random(.16,.55);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life,max:life,r:random(1.2,3.8),col})}}
-const skills=[
- {id:"fury",icon:"✷",name:"Gniew kniei",desc:"+25% obrażeń",apply:p=>p.damage*=1.25},
- {id:"swift",icon:"»",name:"Szybki lot",desc:"+23% szybkostrzelności",apply:p=>p.rate*=1.23},
- {id:"echo",icon:"♆",name:"Echo ostrza",desc:"+1 pocisk przy każdym ataku",apply:p=>p.extra++},
- {id:"heart",icon:"♥",name:"Serce dębu",desc:"+25 maks. życia i leczenie",apply:p=>{p.max+=25;p.hp=Math.min(p.max,p.hp+40)}},
- {id:"frost",icon:"❄",name:"Szron",desc:"Trafienia spowalniają wrogów",apply:p=>p.slow=Math.min(3,p.slow+1.4)},
- {id:"pierce",icon:"➶",name:"Przebicie",desc:"Pociski przebijają dodatkowego wroga",apply:p=>p.pierce++},
- {id:"homing",icon:"⦿",name:"Naprowadzanie",desc:"Pociski skręcają ku celom i po przebiciu szukają kolejnego",apply:p=>p.homing=Math.min(4,p.homing+1)},
- {id:"bounce",icon:"⤴",name:"Odbijanie od ścian",desc:"+1 odbicie od ścian areny na każdy pocisk",apply:p=>p.bounces++},
- {id:"nova",icon:"✧",name:"Rozbłysk",desc:"+45% siły aktywnej runy",apply:p=>p.pulseDamage*=1.45},
- {id:"wind",icon:"≋",name:"Krok wiatru",desc:"+15% szybkości poruszania",apply:p=>p.speed*=1.15},
- {id:"crit",icon:"◇",name:"Oko wilka",desc:"+15% szansy na podwójne obrażenia",apply:p=>p.crit=Math.min(.85,p.crit+.15)},
- {id:"regen",icon:"✚",name:"Lecząca mgła",desc:"Odzyskujesz 1 pkt życia na sekundę",apply:p=>p.regen+=1}
+const runeTiers=[
+ {id:"legendary",name:"Legendarna",weight:5},
+ {id:"rare",name:"Rzadka",weight:20},
+ {id:"common",name:"Zwykła",weight:75}
 ];
+const skills=[
+ {id:"fury",tier:"rare",icon:"✷",name:"Gniew kniei",desc:"+4% bazowych obrażeń"},
+ {id:"swift",tier:"rare",icon:"»",name:"Szybki lot",desc:"+3% bazowej szybkostrzelności"},
+ {id:"echo",tier:"legendary",icon:"♆",name:"Echo ostrza",desc:"+1 pocisk przy każdym ataku"},
+ {id:"heart",tier:"common",icon:"♥",name:"Serce dębu",desc:"+4% bazowego maks. życia i 20 pkt leczenia"},
+ {id:"frost",tier:"common",icon:"❄",name:"Szron",desc:"+0,7 s spowolnienia trafionych wrogów"},
+ {id:"pierce",tier:"common",icon:"➶",name:"Przebicie",desc:"+1 przebity wróg na pocisk"},
+ {id:"homing",tier:"legendary",icon:"⦿",name:"Naprowadzanie",desc:"Pociski skręcają ku celom i szukają kolejnego po przebiciu"},
+ {id:"bounce",tier:"legendary",icon:"⤴",name:"Odbijanie od ścian",desc:"+1 odbicie od ścian na pocisk"},
+ {id:"nova",tier:"common",icon:"✧",name:"Rozbłysk",desc:"+22,5% bazowej siły Rozbłysku"},
+ {id:"wind",tier:"rare",icon:"≋",name:"Krok wiatru",desc:"+3% bazowej szybkości poruszania"},
+ {id:"crit",tier:"common",icon:"◇",name:"Oko wilka",desc:"+2 pkt proc. szansy na podwójne obrażenia"},
+ {id:"regen",tier:"common",icon:"✚",name:"Lecząca mgła",desc:"+0,5 pkt życia na sekundę"}
+];
+const runeBaseFields=["damage","rate","speed","max","slow","crit","regen","pulseDamage","extra","pierce","homing","bounces"];
+function snapshotRuneBase(p){return Object.fromEntries(runeBaseFields.map(k=>[k,p[k]]))}
+function runeCount(counts,id){return Math.max(0,Math.floor(counts[id]||0))}
+function rollRuneChoices(counts,rng=Math.random){
+ const pool=skills.filter(s=>runeCount(counts,s.id)<4),choices=[];
+ while(pool.length&&choices.length<3){
+  const tiers=runeTiers.filter(t=>pool.some(s=>s.tier===t.id));
+  let roll=rng()*tiers.reduce((sum,t)=>sum+t.weight,0),tier=tiers[tiers.length-1];
+  for(const t of tiers){roll-=t.weight;if(roll<0){tier=t;break}}
+  const candidates=pool.filter(s=>s.tier===tier.id),chosen=candidates[Math.floor(rng()*candidates.length)];
+  choices.push(chosen);pool.splice(pool.indexOf(chosen),1);
+ }
+ return choices;
+}
+function runeStats(base,counts){
+ const n=id=>runeCount(counts,id);
+ return {damage:base.damage*(1+.04*n("fury")),rate:base.rate*(1+.03*n("swift")),speed:base.speed*(1+.03*n("wind")),
+ max:Math.round(base.max*(1+.04*n("heart"))),slow:Math.max(base.slow,Math.min(3,base.slow+.7*n("frost"))),
+ crit:Math.min(.85,base.crit+.02*n("crit")),regen:base.regen+.5*n("regen"),pulseDamage:base.pulseDamage*(1+.225*n("nova")),
+ extra:base.extra+n("echo"),pierce:base.pierce+n("pierce"),homing:Math.min(4,base.homing+n("homing")),bounces:base.bounces+n("bounce")};
+}
+function applyRuneStats(target,heal=0){
+ Object.assign(target.p,runeStats(target.runeBase,target.skillCounts));
+ target.p.hp=Math.min(target.p.max,target.p.hp+heal);
+}
+// Migrate a 0.9 checkpoint without deleting earned runes or permanent gear.
+function legacyRuneBase(target,gear){
+ const p=target.p,n=id=>runeCount(target.skillCounts,id),b=snapshotRuneBase(p);
+ b.damage/=1.25**n("fury");b.rate/=1.23**n("swift");b.speed/=1.15**n("wind");
+ b.max=Math.max(1,b.max-25*n("heart"));b.pulseDamage/=1.45**n("nova");
+ if(n("frost"))b.slow=p.slow>=3?gear.frost:Math.max(0,p.slow-1.4*n("frost"));
+ if(n("crit"))b.crit=p.crit>=.85?gear.crit:Math.max(0,p.crit-.15*n("crit"));
+ b.regen=Math.max(0,b.regen-n("regen"));b.extra=Math.max(0,b.extra-n("echo"));b.pierce=Math.max(0,b.pierce-n("pierce"));
+ b.homing=n("homing")&&p.homing>=4?(target.mods.projectileLab?1:0):Math.max(0,b.homing-n("homing"));
+ b.bounces=Math.max(0,b.bounces-n("bounce"));return b;
+}
 function chooseSkill(){
  state="level";keys.clear();joystick.x=joystick.y=0;
- if(!run.choice){let pool=skills.filter(s=>(run.skillCounts[s.id]||0)<4);if(pool.length<3)pool=skills.slice();run.choice=[];for(let i=0;i<3;i++){let k=Math.floor(Math.random()*pool.length);run.choice.push(pool.splice(k,1)[0])}}
- panel('<div class="menu-eyebrow">AWANS · POZIOM '+run.level+'</div><h2 class="dialogtitle">Wybierz runę</h2><p class="dialogcopy">Moc, która pozostanie z Tobą do końca wyprawy.</p><div class="choices">'+run.choice.map((s,i)=>'<button class="skill" data-skill="'+i+'"><span class="skill-icon">'+s.icon+'</span><b>'+s.name+'</b><small>'+s.desc+'</small><span class="tag">RUNA '+((run.skillCounts[s.id]||0)+1)+'</span></button>').join("")+'</div>');
- screen.querySelectorAll(".skill").forEach(b=>b.onclick=()=>{if(state!=="level")return;let s=run.choice[Number(b.dataset.skill)];s.apply(run.p);run.skillCounts[s.id]=(run.skillCounts[s.id]||0)+1;run.choice=null;state="playing";hidePanel();toast("RUNA: "+s.name);updateHud()});
+ if(!run.choice)run.choice=rollRuneChoices(run.skillCounts);
+ if(!run.choice.length){run.choice=null;state="playing";hidePanel();return}
+ panel('<div class="menu-eyebrow">AWANS · POZIOM '+run.level+'</div><h2 class="dialogtitle">Wybierz runę</h2><p class="dialogcopy">Bonus działa automatycznie do końca wyprawy.</p><div class="choices">'+run.choice.map((s,i)=>'<button class="skill rune-'+s.tier+'" data-skill="'+i+'"><span class="skill-icon">'+s.icon+'</span><b>'+s.name+'</b><small>'+s.desc+'</small><span class="tag">'+runeTiers.find(t=>t.id===s.tier).name+' · '+((run.skillCounts[s.id]||0)+1)+'/4</span></button>').join("")+'</div>');
+ screen.querySelectorAll(".skill").forEach(b=>b.onclick=()=>{if(state!=="level")return;let s=run.choice[Number(b.dataset.skill)];run.skillCounts[s.id]=(run.skillCounts[s.id]||0)+1;applyRuneStats(run,s.id==="heart"?20:0);run.choice=null;state="playing";hidePanel();toast("RUNA: "+s.name);updateHud()});
+}
+let runeHoldSource=null;
+function closeRunePreview(){
+ runeHoldSource=null;$("runePreview").hidden=true;
+ for(const id of ["runeHudButton","runeTouch"])$(id)?.setAttribute("aria-expanded","false");
+}
+function openRunePreview(source){
+ if(state!=="playing"||!run||runeHoldSource!==null)return;
+ runeHoldSource=source;
+ const p=run.p,b=run.runeBase,n=id=>runeCount(run.skillCounts,id),fmt=v=>Number(v.toFixed(2)).toLocaleString("pl-PL"),pct=(k)=>"+"+fmt((p[k]/b[k]-1)*100)+"%",delta=k=>"+"+fmt(p[k]-b[k]),status=(k)=>p[k]>0?fmt(p[k])+(b[k]>0?" (+"+fmt(p[k]-b[k])+" z run)":""):"Nieaktywne";
+ const rows=[
+ ["Obrażenia",pct("damage")+" · "+fmt(p.damage)],["Szybkość strzału",pct("rate")+" · "+fmt(p.rate)+"/s"],
+ ["Szybkość ruchu",pct("speed")],["Maks. życie",delta("max")+" · "+p.max],
+ ["Szansa krytyczna","+"+fmt((p.crit-b.crit)*100)+" p.p. · "+fmt(p.crit*100)+"%"],["Regeneracja",delta("regen")+"/s · "+fmt(p.regen)+"/s"],
+ ["Spowolnienie",delta("slow")+" s · "+fmt(p.slow)+" s"],["Rozbłysk",pct("pulseDamage")],
+ ["Dodatkowe pociski",status("extra")],["Przebicie",status("pierce")],["Naprowadzanie",status("homing")],["Odbicie",status("bounces")]
+ ];
+ $("runeList").innerHTML=rows.map(([label,value])=>'<div class="rune-stat"><span>'+label+'</span><b>'+value+'</b></div>').join("");
+ $("runeCount").textContent=skills.reduce((sum,s)=>sum+n(s.id),0)+" zdobytych run · bonusy z wyprawy";
+ $("runePreview").hidden=false;
+ for(const id of ["runeHudButton","runeTouch"])$(id)?.setAttribute("aria-expanded","true");
+}
+function bindRuneHold(button){
+ button.addEventListener("pointerdown",e=>{if(e.button!==0||runeHoldSource!==null||state!=="playing")return;e.preventDefault();button.setPointerCapture(e.pointerId);openRunePreview(e.pointerId)});
+ for(const event of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(event,e=>{if(runeHoldSource===e.pointerId)closeRunePreview()});
+ button.addEventListener("contextmenu",e=>e.preventDefault());
+ button.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();e.stopPropagation();if(!e.repeat)openRunePreview("button")}});
+ button.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(runeHoldSource==="button")closeRunePreview()}});
+ button.addEventListener("blur",()=>{if(runeHoldSource==="button")closeRunePreview()});
+}
+function setupAbilityHud(){
+ $("abilityHud")?.remove();const a=document.createElement("div");a.id="abilityHud";a.className="abilities-hud";
+ a.innerHTML='<span class="ability-label">UNIK <b id="dashStatus">GOTOWY</b></span><span class="ability-label">ROZBŁYSK <b id="runeStatus">GOTOWY</b></span><button type="button" class="ability-label rune-hud-button" id="runeHudButton" aria-controls="runePreview" aria-expanded="false">✧ RUNY · Q</button>';
+ frame.append(a);bindRuneHold($("runeHudButton"));frame.scrollIntoView?.({block:"start"});updateHud();
 }
 function pause(){
  if(!run||state==="ended"||state==="level")return;state="paused";keys.clear();joystick.x=joystick.y=0;
@@ -353,7 +429,7 @@ function update(dt){
 }
 function updateHud(){if(!run)return;let p=run.p;$("healthText").textContent=Math.ceil(p.hp)+" / "+p.max;$("hpBar").style.width=(p.hp/p.max*100)+"%";$("lvl").textContent=run.level;$("xpBar").style.width=clamp(run.xp/run.nextXp*100,0,100)+"%";$("waveNum").textContent=Math.min(run.wave,FINAL_WAVE)+" / "+FINAL_WAVE;$("waveInfo").textContent=run.between>0?(run.wave>=FINAL_WAVE?"Losowanie łupów…":"Kolejna fala za "+Math.max(0,Math.ceil(WAVE_CLEAR_DELAY-run.between))+" s"):"Pozostało: "+(enemies.length+run.pending.length);$("coins").textContent=run.coins;$("kills").textContent=run.kills;$("stoneRunCount").textContent=run.stoneLoot?.length||0;$("stoneRunHud").hidden=!(run.stoneLoot?.length);$("biomeLabel").textContent="PLANSZA "+(run.stage+1)+" · "+stages[run.stage].name.toUpperCase();$("runHeroXP").textContent=run.testOnly?"TEST BEZ ZAPISU":"+"+(run.permXP+run.clearedWaves*8)+" XP POSTACI";$("projectileRunes").textContent=[((weaponId==="twin"?2:1)+p.extra)+"× salwa",p.homing?"⦿ "+p.homing:"",p.pierce?"➶ "+p.pierce:"",p.bounces?"⤴ "+p.bounces:""].filter(Boolean).join(" · ");
  let bosses=enemies.filter(e=>e.type==="boss"||e.type==="mini");$("bossBar").hidden=!bosses.length;$("bossName").hidden=!bosses.length;if(bosses.length){$("bossBar").firstElementChild.style.width=(bosses.reduce((z,e)=>z+Math.max(0,e.hp),0)/bosses.reduce((z,e)=>z+e.max,0)*100)+"%";$("bossName").textContent=(run.wave===10?stages[run.stage].mini:stages[run.stage].boss)+(bosses.length>1?" ×"+bosses.length:"")}
- if($("dashStatus"))$("dashStatus").textContent=p.dashCD>0?p.dashCD.toFixed(1)+"s":"GOTOWY";if($("runeStatus"))$("runeStatus").textContent=p.pulseCD>0?p.pulseCD.toFixed(1)+"s":"GOTOWA";
+ if($("dashStatus"))$("dashStatus").textContent=p.dashCD>0?p.dashCD.toFixed(1)+"s":"GOTOWY";if($("runeStatus"))$("runeStatus").textContent=p.pulseCD>0?p.pulseCD.toFixed(1)+"s":"GOTOWY";
 }
 function ellipse(c,x,y,rx,ry,fill,stroke,width=1){c.beginPath();c.ellipse(x,y,rx,ry,0,0,tau);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}}
 function poly(c,points,fill,stroke,width=1){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}}
@@ -418,15 +494,15 @@ function render(dt){
  floating=floating.filter(q=>q.life>0);
 }
 function loop(t){let dt=Math.min(.035,Math.max(0,(t-lastTime)/1000||0));lastTime=t;clock+=dt;update(dt);render(dt);requestAnimationFrame(loop)}
-window.addEventListener("keydown",e=>{if($("helpDialog").open||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable)return;let k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)&&state!=="menu"&&state!=="mods")e.preventDefault();if(k==="escape"){if(state==="playing")pause();else if(state==="paused")resume();else if(["mods","campaign","inventory","character"].includes(state))menu();return}if(k===" "&&state==="playing"){dash();return}if(k==="q"&&state==="playing"){pulse();return}if(state==="playing")keys.add(k)});
-window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));window.addEventListener("blur",()=>{keys.clear();joystick.x=joystick.y=0;if(state==="playing")pause()});document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="playing")pause()});
+window.addEventListener("keydown",e=>{if($("helpDialog").open||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable)return;let k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)&&state!=="menu"&&state!=="mods")e.preventDefault();if(k==="escape"){if(state==="playing")pause();else if(state==="paused")resume();else if(["mods","campaign","inventory","character"].includes(state))menu();return}if(k===" "&&state==="playing"){dash();return}if(k==="q"&&state==="playing"){e.preventDefault();if(!e.repeat)openRunePreview("q");return}if(k==="e"&&state==="playing"){if(!e.repeat)pulse();return}if(state==="playing")keys.add(k)});
+window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==="q"&&runeHoldSource==="q")closeRunePreview()});window.addEventListener("blur",()=>{closeRunePreview();keys.clear();joystick.x=joystick.y=0;if(state==="playing")pause()});document.addEventListener("visibilitychange",()=>{if(document.hidden){closeRunePreview();if(state==="playing")pause()}});
 const stick=$("stick"),knob=stick.firstElementChild;
 function stickMove(e){let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=33;if(l>m){x*=m/l;y*=m/l}joystick.x=x/m;joystick.y=y/m;knob.style.transform="translate("+x+"px,"+y+"px)"}
 stick.addEventListener("pointerdown",e=>{if(state!=="playing")return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e);e.preventDefault()});
 stick.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer)stickMove(e)});
 function stickEnd(e){if(e.pointerId===stickPointer){joystick.x=joystick.y=0;stickPointer=null;knob.style.transform=""}}
 stick.addEventListener("pointerup",stickEnd);stick.addEventListener("pointercancel",stickEnd);stick.addEventListener("lostpointercapture",stickEnd);
-$("dashTouch").addEventListener("pointerdown",e=>{e.preventDefault();dash()});$("pulseTouch").addEventListener("pointerdown",e=>{e.preventDefault();pulse()});
+$("dashTouch").addEventListener("pointerdown",e=>{e.preventDefault();dash()});$("pulseTouch").addEventListener("pointerdown",e=>{e.preventDefault();pulse()});bindRuneHold($("runeTouch"));
 $("help").onclick=help;$("closeHelp").onclick=()=>$("helpDialog").close();$("codeForm").onsubmit=e=>{e.preventDefault();$("codeResult").textContent=redeemCode($("codeInput").value);$("codeInput").value="";};setInterval(updateBoostStatus,1000);updateBoostStatus();$("pauseBtn").onclick=()=>state==="playing"?pause():resume();$("openMods").onclick=openMods;$("openInventory").onclick=()=>inventory("all",false);$("openCharacter").onclick=character;$("openCampaign").onclick=()=>campaign();$("openSaveTools").onclick=openSaveTools;$("openStoneForge").onclick=()=>inventory("all",true);$("retryProfileSave").onclick=()=>{if(persistRPG()){if(run?.settled){run.saved=true;showEnd()}updateSidebar()}};
 if(typeof location!=="undefined"&&["jktgames.pl","www.jktgames.pl"].includes(location.hostname))$("portalReturn").hidden=false;
 initRPG();new ResizeObserver(resize).observe(frame);resize();menu();let pc=$("portrait").getContext("2d");drawHunter(pc,{x:50,y:72,a:0.6},1.25);requestAnimationFrame(loop);
