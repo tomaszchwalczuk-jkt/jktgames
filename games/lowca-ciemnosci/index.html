@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#11181b"><title>Łowca Ciemności · JKT Games</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div class="shell">
 <header class="top">
-  <div class="brand"><div class="sigil">✦</div><div><div class="studio">JKT GAMES · 0.7</div><div class="brandname">ŁOWCA <span>CIEMNOŚCI</span></div></div></div>
+  <div class="brand"><div class="sigil">✦</div><div><div class="studio">JKT GAMES · 0.8</div><div class="brandname">ŁOWCA <span>CIEMNOŚCI</span></div></div></div>
   <div class="topright"><div class="currency gold-bank" title="Złoto — rozwijanie ekwipunku"><span>◈</span><strong id="goldBank">0</strong><small> złota</small></div><div class="currency" title="Kryształy dusz — waluta stałego rozwoju"><span class="gem">◆</span><strong id="bank">0</strong><small> dusze</small></div><a class="portal-return" id="portalReturn" href="../../#library" hidden>JKT Games</a><button class="iconbtn" id="help" aria-label="Instrukcja" title="Instrukcja">?</button></div>
 </header>
 <div class="save-warning" id="saveWarning" role="status" hidden><span id="saveIndicator" hidden></span><button class="btn secondary" id="retryProfileSave">Ponów zapis</button></div>
@@ -28,7 +28,7 @@
  </div>
  <div id="touch" class="touch" hidden><div id="stick" class="stick"><i></i></div><div class="touch-actions"><button id="pulseTouch" class="ability">✧<small>RUNA</small></button><button id="dashTouch" class="ability">➤<small>UNIK</small></button></div></div>
 </div>
-<div class="gamebottom"><div class="control"><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> Ruch</div><div class="control"><kbd>SPACJA</kbd> Unik</div><div class="control"><kbd>Q</kbd> Runa</div><div class="control"><kbd>ESC</kbd> Pauza</div><div class="status" id="modeStatus">● TRYB STANDARDOWY</div></div>
+<div class="gamebottom"><div class="control"><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> Ruch</div><div class="control"><kbd>SPACJA</kbd> Unik</div><div class="control"><kbd>Q</kbd> Runa</div><div class="control"><kbd>ESC</kbd> Pauza</div><div id="boostStatus" class="boost-status" role="status" hidden></div><div class="status" id="modeStatus">● TRYB STANDARDOWY</div></div>
 </section>
 <aside class="side">
 <div class="sidecard hero-panel">
@@ -37,14 +37,14 @@
  <div class="statline"><span>Obrażenia</span><b id="damageStat">18</b></div><div class="statline"><span>Życie</span><b id="hpStat">100</b></div><div class="statline"><span>Atak / s</span><b id="speedStat">2.2</b></div>
  <div class="sectiontitle weapon-title"><span>ARSENAŁ</span><span id="weaponName">Łuk zmierzchu</span></div>
  <div class="equip-preview" id="equipPreview"></div>
- <p class="weapon-desc" id="weaponDesc"></p><div class="side-actions"><button class="btn secondary full" id="openInventory">Ekwipunek</button><button class="btn secondary full" id="openCharacter">Postać RPG</button></div><button class="btn secondary full forge-sidebar" id="openStoneForge">Kuźnia kamieni (0)</button>
+ <p class="weapon-desc" id="weaponDesc"></p><div class="side-actions"><button class="btn secondary full" id="openInventory">Ekwipunek</button><button class="btn secondary full" id="openCharacter">Postać RPG</button></div><button class="btn secondary full forge-sidebar" id="openStoneForge">Kuźnia</button>
 </div>
 <div class="sidecard campaign-panel"><div class="sectiontitle"><span>SZLAK ŁOWCY</span><span id="stageProgress">0 / 200 plansz</span></div><button class="btn secondary full" id="openCampaign">Mapa kampanii</button></div><div class="sidecard upgradepanel">
  <div class="sectiontitle"><span>KUŹNIA DUSZ</span><span class="subtle">◆</span></div>
  <p>Trwałe ulepszenia przed wyprawą.</p>
  <div id="upgrades"></div>
 </div>
-<div class="sidecard mods-summary">
+<div class="sidecard mods-summary" id="modsCard" hidden>
  <div class="sectiontitle"><span>LABORATORIUM MODÓW</span><span class="labicon">⚗</span></div>
  <div id="modSummary" class="mod-summary">Żaden mod nie jest aktywny.</div>
  <button class="btn secondary full" id="openMods">Konfiguruj mody</button>
@@ -53,18 +53,19 @@
 <div class="sidecard record"><div class="sectiontitle"><span>TWÓJ REKORD</span><span>✦</span></div><div class="record-num" id="record">0</div><div class="record-label">Najlepszy wynik standardowy</div></div>
 </aside>
 </main>
-<footer><span>JKT Games · Łowca Ciemności</span><span>Wersja 0.7 · 200 plansz</span></footer>
+<footer><span>JKT Games · Łowca Ciemności</span><span>Wersja 0.8 · 200 plansz</span></footer>
 </div>
-<script src="campaign-data.js?v=7"></script>
-<script src="rpg.js?v=7"></script>
-<script src="forge.js?v=7"></script>
-<script src="gear.js?v=7"></script>
-<script src="combat.js?v=7"></script>
-<script src="art.js?v=7"></script>
-<script src="save-tools.js?v=7"></script>
-<script src="checkpoint.js?v=7"></script>
-<script src="cloud-save.js?v=7"></script>
-<script src="game.js?v=7"></script>
+<dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle"><div class="help-head"><h2 id="helpTitle">Jak grać</h2><button class="iconbtn" id="closeHelp" aria-label="Zamknij instrukcję">×</button></div><div class="panelbox"><p><b>Ruch:</b> WASD, strzałki lub joystick.</p><p><b>Atak:</b> zatrzymaj się, aby łowca automatycznie zaatakował.</p><p><b>Unik:</b> spacja / Unik. <b>Runa:</b> Q / Runa.</p><p>Pokonaj 20 fal i bossów na falach 10. i 20. Nie ma automatycznego leczenia po fali. Regeneracja i runy leczenia nadal działają.</p><p>Zbieraj zielone iskry doświadczenia i wybieraj runy. Zwycięstwo odblokowuje kolejną planszę i losowy ekwipunek. Złoto rozwija przedmioty, dusze wzmacniają bohatera, a XP daje stałe punkty RPG. Runy z wyprawy nie przechodzą do następnej planszy. Naprowadzanie skręca pociski do wrogów, Przebicie umożliwia trafienie kolejnego celu, a Odbicie odbija pociski od ścian. Pełne wyprawy zapisują postęp także z modami; skrócony test bossa nie przyznaje nagród.</p></div><form id="codeForm" class="code-form"><label for="codeInput">Realizuj kod</label><div class="code-row"><input id="codeInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" placeholder="Wpisz kod"><button class="btn" type="submit">Aktywuj</button></div><p id="codeResult" role="status"></p><p id="helpBoostStatus" class="boost-status" hidden></p></form></dialog>
+<script src="campaign-data.js?v=8"></script>
+<script src="rpg.js?v=8"></script>
+<script src="forge.js?v=8"></script>
+<script src="gear.js?v=8"></script>
+<script src="combat.js?v=8"></script>
+<script src="art.js?v=8"></script>
+<script src="save-tools.js?v=8"></script>
+<script src="checkpoint.js?v=8"></script>
+<script src="cloud-save.js?v=8"></script>
+<script src="game.js?v=8"></script>
 </body></html>
 
 
