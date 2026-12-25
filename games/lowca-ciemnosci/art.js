@@ -246,7 +246,7 @@ function drawMonsterThreeQuarter(e){
  let scale=e.type==="wisp"?r/14:e.type==="brute"?r/22:large?r/25:mini?r/23:r/16;
  const step=state==="playing"?Math.sin(t*7)*4:Math.sin(t*2)*.8;
  const col=e.hit>0?"#f6ebca":e.col;
- ctx.save();ctx.globalAlpha=e.spawn>0?.55:1;
+ ctx.save();ctx.globalAlpha*=e.spawn>0?.55:1;
  contactShadow(ctx,x+5,y+10,r*1.27,r*.52);
  if(e.spawn>0)ellipse(ctx,x,y+7,r+5,r*.48,null,col,1.2);
  if(e.slow){ellipse(ctx,x,y+8,r+4,r*.5,null,"#9ee3ffbb",2);light(ctx,x,y,r*1.4,"#83cff9",.1)}
