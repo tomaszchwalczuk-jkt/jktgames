@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#11181b"><title>Łowca Ciemności · JKT Games</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div class="shell">
 <header class="top">
-  <div class="brand"><div class="sigil">✦</div><div><div class="studio">JKT GAMES · 0.8</div><div class="brandname">ŁOWCA <span>CIEMNOŚCI</span></div></div></div>
+  <div class="brand"><div class="sigil">✦</div><div><div class="studio">JKT GAMES · 0.9</div><div class="brandname">ŁOWCA <span>CIEMNOŚCI</span></div></div></div>
   <div class="topright"><div class="currency gold-bank" title="Złoto — rozwijanie ekwipunku"><span>◈</span><strong id="goldBank">0</strong><small> złota</small></div><div class="currency" title="Kryształy dusz — waluta stałego rozwoju"><span class="gem">◆</span><strong id="bank">0</strong><small> dusze</small></div><a class="portal-return" id="portalReturn" href="../../#library" hidden>JKT Games</a><button class="iconbtn" id="help" aria-label="Instrukcja" title="Instrukcja">?</button></div>
 </header>
 <div class="save-warning" id="saveWarning" role="status" hidden><span id="saveIndicator" hidden></span><button class="btn secondary" id="retryProfileSave">Ponów zapis</button></div>
@@ -53,19 +53,19 @@
 <div class="sidecard record"><div class="sectiontitle"><span>TWÓJ REKORD</span><span>✦</span></div><div class="record-num" id="record">0</div><div class="record-label">Najlepszy wynik standardowy</div></div>
 </aside>
 </main>
-<footer><span>JKT Games · Łowca Ciemności</span><span>Wersja 0.8 · 200 plansz</span></footer>
+<footer><span>JKT Games · Łowca Ciemności</span><span>Wersja 0.9 · 200 plansz</span></footer>
 </div>
-<dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle"><div class="help-head"><h2 id="helpTitle">Jak grać</h2><button class="iconbtn" id="closeHelp" aria-label="Zamknij instrukcję">×</button></div><div class="panelbox"><p><b>Ruch:</b> WASD, strzałki lub joystick.</p><p><b>Atak:</b> zatrzymaj się, aby łowca automatycznie zaatakował.</p><p><b>Unik:</b> spacja / Unik. <b>Runa:</b> Q / Runa.</p><p>Pokonaj 20 fal i bossów na falach 10. i 20. Nie ma automatycznego leczenia po fali. Regeneracja i runy leczenia nadal działają.</p><p>Zbieraj zielone iskry doświadczenia i wybieraj runy. Zwycięstwo odblokowuje kolejną planszę i losowy ekwipunek. Złoto rozwija przedmioty, dusze wzmacniają bohatera, a XP daje stałe punkty RPG. Runy z wyprawy nie przechodzą do następnej planszy. Naprowadzanie skręca pociski do wrogów, Przebicie umożliwia trafienie kolejnego celu, a Odbicie odbija pociski od ścian. Pełne wyprawy zapisują postęp także z modami; skrócony test bossa nie przyznaje nagród.</p></div><form id="codeForm" class="code-form"><label for="codeInput">Realizuj kod</label><div class="code-row"><input id="codeInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" placeholder="Wpisz kod"><button class="btn" type="submit">Aktywuj</button></div><p id="codeResult" role="status"></p><p id="helpBoostStatus" class="boost-status" hidden></p></form></dialog>
-<script src="campaign-data.js?v=8"></script>
-<script src="rpg.js?v=8"></script>
-<script src="forge.js?v=8"></script>
-<script src="gear.js?v=8"></script>
-<script src="combat.js?v=8"></script>
-<script src="art.js?v=8"></script>
-<script src="save-tools.js?v=8"></script>
-<script src="checkpoint.js?v=8"></script>
-<script src="cloud-save.js?v=8"></script>
-<script src="game.js?v=8"></script>
+<dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle"><div class="help-head"><h2 id="helpTitle">Jak grać</h2><button class="iconbtn" id="closeHelp" aria-label="Zamknij instrukcję">×</button></div><div class="panelbox"><p><b>Ruch:</b> WASD, strzałki lub joystick.</p><p><b>Atak:</b> zatrzymaj się, aby łowca automatycznie zaatakował.</p><p><b>Unik:</b> spacja / Unik. <b>Runa:</b> Q / Runa.</p><p>Pokonaj 20 fal i bossów na falach 10. i 20. Czerwone migające okręgi ostrzegają o pojawieniu się potwora za 1,5 s. Uważaj na szarże i zakrzywione ogniste pociski — zmieniaj pozycję. Nie ma automatycznego leczenia po fali. Regeneracja i runy leczenia nadal działają.</p><p>Zbieraj zielone iskry doświadczenia i wybieraj runy. Zwycięstwo odblokowuje kolejną planszę i losowy ekwipunek. Złoto rozwija przedmioty, dusze wzmacniają bohatera, a XP daje stałe punkty RPG. Runy z wyprawy nie przechodzą do następnej planszy. Naprowadzanie skręca pociski do wrogów, Przebicie umożliwia trafienie kolejnego celu, a Odbicie odbija pociski od ścian. Pełne wyprawy zapisują postęp także z modami; skrócony test bossa nie przyznaje nagród.</p></div><form id="codeForm" class="code-form"><label for="codeInput">Realizuj kod</label><div class="code-row"><input id="codeInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" placeholder="Wpisz kod"><button class="btn" type="submit">Aktywuj</button></div><p id="codeResult" role="status"></p><p id="helpBoostStatus" class="boost-status" hidden></p></form></dialog>
+<script src="campaign-data.js?v=9"></script>
+<script src="rpg.js?v=9"></script>
+<script src="forge.js?v=9"></script>
+<script src="gear.js?v=9"></script>
+<script src="combat.js?v=9"></script>
+<script src="art.js?v=9"></script>
+<script src="save-tools.js?v=9"></script>
+<script src="checkpoint.js?v=9"></script>
+<script src="cloud-save.js?v=9"></script>
+<script src="game.js?v=9"></script>
 </body></html>
 
 
