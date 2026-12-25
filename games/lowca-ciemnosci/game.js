@@ -8,11 +8,24 @@ function save(key,v){try{const data=JSON.stringify(v);localStorage.setItem(key,d
 let saveProblem=false;
 let profile={souls:0,record:0,damage:0,life:0,...(load("dh.profile.v1",null)||load("dh.profile.backup.v1",{}))};
 const defaultMods={god:false,rich:false,horde:false,boss:false,damage:1,speed:1,startWave:1,projectileLab:false};
-let mods={...defaultMods,...load("dh.mods.v1",{})}, weaponId=load("dh.weapon.v1","bow");
-// Old saved boss shortcuts silently disabled progression. Reset only the shortcut once;
-// the other mod preferences are preserved and full expeditions now earn rewards.
-if(load("dh.mods.schema",0)<2){mods.startWave=1;save("dh.mods.v1",mods);save("dh.mods.schema",2)}
-if(![1,10,20].includes(Number(mods.startWave)))mods.startWave=1;else mods.startWave=Number(mods.startWave);
+let mods={...defaultMods}, modsUnlocked=false, weaponId=load("dh.weapon.v1","bow");
+const BOOST_DURATION=600_000, BOOST_MULTIPLIER=10;
+let boostUntil=Number(load("dh.karmelek.until",0))||0;
+function lootMultiplier(){return Date.now()<boostUntil?BOOST_MULTIPLIER:1}
+function boostedDropWeights(weights,mult=1){
+ const total=weights.reduce((a,b)=>a+b,0);let tail=0,previous=0;
+ return weights.slice().reverse().map(w=>{tail+=w;const chance=Math.min(total,tail*mult),result=chance-previous;previous=chance;return result}).reverse();
+}
+function updateBoostStatus(){
+ const seconds=Math.max(0,Math.ceil((boostUntil-Date.now())/1000)),label=seconds?"KARMELEK ×10 · "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):"";
+ for(const id of ["boostStatus","helpBoostStatus"]){const el=$(id);if(el){el.hidden=!seconds;el.textContent=label}}
+}
+function redeemCode(code){
+ code=code.trim().toLowerCase();
+ if(code==="jktmode"){modsUnlocked=true;updateSidebar();if(state==="menu")menu();return "Odblokowano mody do ponownego otwarcia gry."}
+ if(code==="karmelek"){boostUntil=Date.now()+BOOST_DURATION;save("dh.karmelek.until",boostUntil);updateBoostStatus();return "Aktywowano premię ×10 do łupów i złota na 10 minut."}
+ return "Nieprawidłowy kod.";
+}
 const weapons={
  bow:{name:"Łuk zmierzchu",short:"Łuk",icon:"🏹",damage:18,rate:2.2,speed:540,color:"#c4dcac",desc:"Szybkie, precyzyjne strzały do najbliższego wroga."},
  staff:{name:"Kostur zorzy",short:"Kostur",icon:"✦",damage:28,rate:1.45,speed:430,color:"#b9a2ff",desc:"Pocisk magiczny z niewielkim wybuchem po trafieniu."},
@@ -35,21 +48,21 @@ function activeMods(){return Object.keys(defaultMods).some(k=>mods[k]!==defaultM
 function getWeapon(){return weapons[weaponId]}
 function updateSidebar(){
  $("bank").textContent=profile.souls;$("goldBank").textContent=profile.gold;$("record").textContent=profile.record;
- const w=getWeapon(),s=heroStats(),locked=!canManage();$("openStoneForge").disabled=locked;$("openStoneForge").textContent="Kuźnia kamieni ("+profile.stones.length+")";gearTint=Object.fromEntries(Object.keys(slots).map(k=>{let i=equipped(k);return [k,i?.rarity>0?rarities[i.rarity].color:null]}));gearQuality=Object.fromEntries(Object.keys(slots).map(k=>[k,equipped(k)?.rarity||0]));let pc=$("portrait").getContext("2d");pc.clearRect(0,0,100,100);drawHunter(pc,{x:50,y:72,a:0.6},1.25);$("damageStat").textContent=s.damage.toFixed(1);
+ const w=getWeapon(),s=heroStats(),locked=!canManage();$("openStoneForge").disabled=locked;$("openStoneForge").textContent="Kuźnia";gearTint=Object.fromEntries(Object.keys(slots).map(k=>{let i=equipped(k);return [k,i?.rarity>0?rarities[i.rarity].color:null]}));gearQuality=Object.fromEntries(Object.keys(slots).map(k=>[k,equipped(k)?.rarity||0]));let pc=$("portrait").getContext("2d");pc.clearRect(0,0,100,100);drawHunter(pc,{x:50,y:72,a:0.6},1.25);$("damageStat").textContent=s.damage.toFixed(1);
  $("hpStat").textContent=s.hp;$("speedStat").textContent=s.rate.toFixed(2);$("weaponName").textContent=w.name;
  $("heroLevel").textContent="Poziom "+profile.heroLevel+" · "+profile.points+" pkt rozwoju";
  $("heroXpText").textContent=profile.heroXP+" / "+heroXPNeeded(profile.heroLevel)+" XP";
  $("heroXpBar").style.width=clamp(profile.heroXP/heroXPNeeded(profile.heroLevel)*100,0,100)+"%";
  const eq=equipped("weapon");$("weaponDesc").textContent=(eq?rarityName(eq)+" · poz. "+eq.level+" — ":"")+w.desc;$("weaponName").style.color=eq?rarities[eq.rarity].color:"";
  $("equipPreview").innerHTML=Object.keys(slots).map(k=>{let i=equipped(k);return '<button class="gear-mini'+itemFrame(i)+'" data-quick="'+k+'" title="'+slots[k].name+(i?' · '+i.name:'')+'" style="--rare:'+(i?rarities[i.rarity].color:'#60716c')+'" '+(locked?'disabled':'')+'>'+gearArt(i,k)+'<small>'+slots[k].name+'</small></button>'}).join("");
- $("equipPreview").querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>inventory(b.dataset.quick));
+ $("equipPreview").querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>inventory(b.dataset.quick,false));
  $("openInventory").disabled=locked;$("openCharacter").disabled=locked;$("openCampaign").disabled=locked;
  $("stageProgress").textContent=profile.cleared.length+" / "+stages.length+" plansz";
  $("upgrades").innerHTML=[["damage","Hart strzały","+10% obrażeń"],["life","Witalność","+12 maks. życia"]].map(([id,n,d])=>{let cost=20+profile[id]*15;return '<button class="upgrade" data-up="'+id+'" '+(profile.souls<cost||locked?"disabled":"")+'><span><b>'+n+'</b><small>'+d+' · poz. '+profile[id]+'</small></span><span class="price">◆ '+cost+'</span></button>'}).join("");
  $("upgrades").querySelectorAll("button").forEach(b=>b.onclick=()=>{let id=b.dataset.up,cost=20+profile[id]*15;if(canManage()&&profile.souls>=cost){profile.souls-=cost;profile[id]++;persistRPG();updateSidebar();if(state==="character")character()}});
  let names=[];if(mods.god)names.push("Nieśmiertelność");if(mods.rich)names.push("Skarbiec ×5");if(mods.horde)names.push("Horda");if(mods.boss)names.push("Podwójne bossy");if(mods.damage!==1)names.push("Atak ×"+mods.damage);if(mods.speed!==1)names.push("Ruch ×"+mods.speed);if(mods.startWave!==1)names.push("Start: fala "+mods.startWave);if(mods.projectileLab)names.push("Test pocisków");
  $("modSummary").textContent=names.length?names.join(" · ")+(mods.startWave!==1?" · TEST BEZ ZAPISU":" · NAGRODY WŁĄCZONE"):"Żaden mod nie jest aktywny.";
- $("modeStatus").textContent=run?(run.testOnly?"● TEST · BEZ ZAPISU":run.modded?"● MODY · ZAPIS WŁĄCZONY":"● TRYB STANDARDOWY"):(mods.startWave!==1?"● TEST · BEZ ZAPISU":activeMods()?"● MODY · ZAPIS WŁĄCZONY":"● TRYB STANDARDOWY");$("modeStatus").classList.toggle("modded",run?run.modded:activeMods());$("openMods").disabled=locked;$("openSaveTools").disabled=locked;
+ $("modeStatus").textContent=run?(run.testOnly?"● TEST · BEZ ZAPISU":run.modded?"● MODY · ZAPIS WŁĄCZONY":"● TRYB STANDARDOWY"):(mods.startWave!==1?"● TEST · BEZ ZAPISU":activeMods()?"● MODY · ZAPIS WŁĄCZONY":"● TRYB STANDARDOWY");$("modeStatus").classList.toggle("modded",run?run.modded:activeMods());$("modsCard").hidden=!modsUnlocked;$("openMods").disabled=locked||!modsUnlocked;$("openSaveTools").disabled=locked;
 }
 function randSeed(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
 function resize(){
@@ -80,22 +93,22 @@ function buttonBind(id,fn){$(id)?.addEventListener("click",fn)}
 function menu(){
  run=null;state="menu";syncWeapon();selectedStage=highestUnlocked();$("toast").hidden=true;toastTimer=0;enemies=[];bullets=[];enemyShots=[];particles=[];drops=[];floating=[];keys.clear();joystick.x=joystick.y=0;
  $("hud").hidden=true;$("touch").hidden=true;$("abilityHud")?.remove();makeTerrain();updateSidebar();
- panel('<div class="menu-eyebrow">KAMPANIA RPG</div><div class="menu-logo">ŁOWCA<em>CIEMNOŚCI</em></div><p class="menu-copy">Wyrusz szlakiem 200 plansz, pokonaj strażników i wykuj własną legendę.</p><div class="camp-stage" style="--stage:'+stages[selectedStage].color+'"><span>'+stages[selectedStage].icon+'</span><div><b>Plansza '+(selectedStage+1)+' · '+stages[selectedStage].name+'</b><small>20 fal · 2 bossowie · losowy łup</small></div></div><div class="menu-actions">'+(profile.suspendedRun?'<button class="btn" id="continueRun">Wznów wyprawę · plansza '+(profile.suspendedRun.stage+1)+' / fala '+profile.suspendedRun.wave+'</button>':'')+'<button class="btn '+(profile.suspendedRun?'secondary':'')+'" id="startGame">Wybierz planszę</button><div class="menu-row"><button class="btn secondary" id="menuInventory">Ekwipunek i kuźnia</button><button class="btn secondary" id="menuForge">◆ Kamienie</button></div><div class="menu-row"><button class="btn sub" id="menuCharacter">Postać RPG</button><button class="btn sub" id="menuMods">Mody</button></div><div class="menu-row"><button class="btn sub" id="menuSave">Zapis gry</button><button class="btn sub" id="menuHelp">Jak grać</button></div></div><p class="menu-meta">Poziom postaci: <b>'+profile.heroLevel+'</b> · '+(mods.startWave!==1?'Test bossa · bez zapisu':activeMods()?'Mody · zapis włączony':'Tryb standardowy')+'</p>');
- buttonBind("continueRun",resumeCheckpoint);buttonBind("menuSave",openSaveTools);buttonBind("startGame",campaign);buttonBind("menuInventory",()=>inventory());buttonBind("menuForge",()=>{stoneNotice="";openStoneForge("sockets")});buttonBind("menuCharacter",character);buttonBind("menuMods",openMods);buttonBind("menuHelp",help);
+ panel('<div class="menu-eyebrow">KAMPANIA RPG</div><div class="menu-logo">ŁOWCA<em>CIEMNOŚCI</em></div><p class="menu-copy">Wyrusz szlakiem 200 plansz, pokonaj strażników i wykuj własną legendę.</p><div class="camp-stage" style="--stage:'+stages[selectedStage].color+'"><span>'+stages[selectedStage].icon+'</span><div><b>Plansza '+(selectedStage+1)+' · '+stages[selectedStage].name+'</b><small>20 fal · 2 bossowie · losowy łup</small></div></div><div class="menu-actions camp-menu"><button class="btn adventure-btn" id="startGame">Rozpocznij przygodę</button>'+(profile.suspendedRun?'<button class="btn secondary" id="continueRun">Wznów wyprawę · plansza '+(profile.suspendedRun.stage+1)+' / fala '+profile.suspendedRun.wave+'</button>':'')+'<div class="menu-row"><button class="btn secondary" id="menuInventory">Ekwipunek</button><button class="btn secondary" id="menuForge">Kuźnia</button></div><div class="menu-row"><button class="btn secondary" id="menuCharacter">Postać</button><button class="btn secondary" id="menuSave">Zapis gry</button></div>'+(modsUnlocked?'<button class="btn sub" id="menuMods">Mody</button>':'')+'</div><p class="menu-meta">Poziom postaci: <b>'+profile.heroLevel+'</b> · '+(mods.startWave!==1?'Test bossa · bez zapisu':activeMods()?'Mody · zapis włączony':'Tryb standardowy')+'</p>');
+ buttonBind("continueRun",resumeCheckpoint);buttonBind("menuSave",openSaveTools);buttonBind("startGame",campaign);buttonBind("menuInventory",()=>inventory("all",false));buttonBind("menuForge",()=>inventory("all",true));buttonBind("menuCharacter",character);buttonBind("menuMods",openMods);
 }
 function help(){
- if(state==="playing"){state="paused";keys.clear();joystick.x=joystick.y=0}
- const prev=state;
- panel('<h2 class="dialogtitle">Sztuka przetrwania</h2><div class="panelbox"><p><b>Ruch:</b> WASD, strzałki lub joystick na ekranie dotykowym.</p><p><b>Atak:</b> zatrzymaj się, a łowca automatycznie zaatakuje najbliższego wroga.</p><p><b>Unik:</b> spacja / przycisk Unik — krótki skok i odporność na trafienia.</p><p><b>Runa:</b> Q / przycisk Runa — fala energii, która rani i odpycha potwory.</p><p>Zbieraj zielone iskry doświadczenia i wybieraj runy. Na 10. fali walczysz z małym bossem, a na 20. z wielkim bossem. Zwycięstwo odblokowuje kolejną planszę i losowy ekwipunek. Złoto rozwija przedmioty, dusze wzmacniają bohatera, a XP daje stałe punkty RPG. Runy z wyprawy nie przechodzą do następnej planszy. Naprowadzanie skręca pociski do wrogów, Przebicie umożliwia trafienie kolejnego celu, a Odbicie odbija pociski od ścian. Po 20. fali wyprawa zawsze kończy się. Podczas pełnej wyprawy mody nie blokują już nagród ani XP. Skrócony test bossa (start od 10. lub 20. fali) nie przyznaje postępu.</p><button class="btn full" id="closeHelp">Rozumiem</button></div>');buttonBind("closeHelp",()=>{if(run&&prev==="paused")pause();else if(run&&prev==="level")chooseSkill();else if(run&&prev==="ended")showEnd();else menu()});
+ if(state==="playing")pause();
+ const dialog=$("helpDialog");if(dialog.open)return;
+ $("codeInput").value="";$("codeResult").textContent="";updateBoostStatus();dialog.showModal();
 }
 function openMods(){
- if(!canManage())return;
+ if(!modsUnlocked||!canManage())return;
  enterRPGState("mods");
  let rows=[["god","Nieśmiertelność","Brak obrażeń od przeciwników"],["rich","Skarbiec ×5","Pięciokrotnie więcej złota na arenie"],["horde","Horda","Dwukrotnie więcej wrogów"],["boss","Podwójne bossy","Dwóch strażników zamiast jednego"],["projectileLab","Test pocisków","4 strzały, naprowadzanie, przebicie i odbicia"]];
  panel('<h2 class="dialogtitle">Laboratorium modów</h2><p class="dialogcopy">Pełne wyprawy (start od fali 1) zapisują złoto, XP, łupy i odblokowania, również z modami. Skrócony test bossa nie przyznaje nagród. Rekord standardowy pozostaje oddzielny.</p><div class="panelbox"><div class="modlist">'+rows.map(([k,n,d])=>'<label class="modrow"><span><b>'+n+'</b><small>'+d+'</small></span><input type="checkbox" id="mod-'+k+'" '+(mods[k]?'checked':'')+'></label>').join("")+['damage','speed'].map((k,i)=>'<label class="modrow"><span><b>'+(i?'Szybkość łowcy':'Siła ataku')+'</b><small id="value-'+k+'">×'+mods[k]+'</small></span><input type="range" min="1" max="'+(i?3:8)+'" step="0.5" id="mod-'+k+'" value="'+mods[k]+'"></label>').join("")+'<label class="modrow"><span><b>Fala startowa</b><small>1 = pełna wyprawa z nagrodami; 10/20 = test bez zapisu</small></span><select id="mod-startWave"><option value="1" '+(mods.startWave===1?'selected':'')+'>1 · Pełna wyprawa</option><option value="10" '+(mods.startWave===10?'selected':'')+'>10 · Test małego bossa</option><option value="20" '+(mods.startWave===20?'selected':'')+'>20 · Test dużego bossa</option></select></label></div><div class="modfooter"><button class="btn sub" id="resetMods">Wyzeruj</button><button class="btn" id="saveMods">Zapisz i wróć</button></div></div>');
  for(let k of ["damage","speed"]){$("mod-"+k).oninput=e=>$("value-"+k).textContent="×"+e.target.value}
- buttonBind("resetMods",()=>{mods={...defaultMods};save("dh.mods.v1",mods);openMods();updateSidebar()});
- buttonBind("saveMods",()=>{for(let k of Object.keys(defaultMods))mods[k]=typeof defaultMods[k]==="boolean"?$("mod-"+k).checked:Number($("mod-"+k).value);save("dh.mods.v1",mods);menu()});
+ buttonBind("resetMods",()=>{mods={...defaultMods};openMods();updateSidebar()});
+ buttonBind("saveMods",()=>{for(let k of Object.keys(defaultMods))mods[k]=typeof defaultMods[k]==="boolean"?$("mod-"+k).checked:Number($("mod-"+k).value);menu()});
 }
 function startRun(confirmed=false){
  if(!isStageAvailable(selectedStage))return campaign();
@@ -105,7 +118,7 @@ function startRun(confirmed=false){
  }
  if(mods.startWave===1)profile.suspendedRun=null;
  syncWeapon();const weapon=getWeapon(),base=heroStats();let max=base.hp,stage=selectedStage;
- run={wave:[1,MINI_WAVE,FINAL_WAVE].includes(mods.startWave)?mods.startWave:1,stage,biome:stageBiome(stage),weapon:{...weapon},modded:activeMods(),testOnly:mods.startWave!==1,mods:{...mods},score:0,coins:0,kills:0,level:1,xp:0,nextXp:18,t:0,between:0,spawnTimer:0,pending:[],skillCounts:{},choice:null,permXP:0,clearedWaves:0,victory:false,settled:false,finalBossKills:0,finalBossExpected:0,salvos:[],luck:base.luck,goldMult:base.gold,loot:[],stoneLoot:[],newLevels:0,p:{x:W*.50,y:H*.57,a:-Math.PI/2,r:15,hp:max,max,speed:base.move*mods.speed,damage:base.damage*mods.damage,rate:base.rate,shotCd:0,inv:0,dash:0,dashCD:0,pulseCD:0,pulseDamage:42+base.damage*.65,extra:mods.projectileLab?(weaponId==="twin"?2:3):0,pierce:mods.projectileLab?2:0,homing:mods.projectileLab?1:0,bounces:mods.projectileLab?2:0,fired:0,slow:base.frost,crit:base.crit,regen:base.regen,armor:base.armor,burn:base.burn,hit:0}};
+ run={wave:[1,MINI_WAVE,FINAL_WAVE].includes(mods.startWave)?mods.startWave:1,stage,biome:stageBiome(stage),weapon:{...weapon},modded:activeMods(),testOnly:mods.startWave!==1,mods:{...mods},score:0,coins:0,bonusGold:0,kills:0,level:1,xp:0,nextXp:18,t:0,between:0,spawnTimer:0,pending:[],skillCounts:{},choice:null,permXP:0,clearedWaves:0,victory:false,settled:false,finalBossKills:0,finalBossExpected:0,salvos:[],luck:base.luck,goldMult:base.gold,loot:[],stoneLoot:[],newLevels:0,p:{x:W*.50,y:H*.57,a:-Math.PI/2,r:15,hp:max,max,speed:base.move*mods.speed,damage:base.damage*mods.damage,rate:base.rate,shotCd:0,inv:0,dash:0,dashCD:0,pulseCD:0,pulseDamage:42+base.damage*.65,extra:mods.projectileLab?(weaponId==="twin"?2:3):0,pierce:mods.projectileLab?2:0,homing:mods.projectileLab?1:0,bounces:mods.projectileLab?2:0,fired:0,slow:base.frost,crit:base.crit,regen:base.regen,armor:base.armor,burn:base.burn,hit:0}};
  state="playing";particles=[];floating=[];bullets=[];enemyShots=[];enemies=[];drops=[];keys.clear();joystick.x=joystick.y=0;makeTerrain();spawnWave();saveWaveCheckpoint();hidePanel();$("hud").hidden=false;$("touch").hidden=false;updateSidebar();
  $("abilityHud")?.remove();let a=document.createElement("div");a.id="abilityHud";a.className="abilities-hud";a.innerHTML='<span class="ability-label">UNIK <b id="dashStatus">GOTOWY</b></span><span class="ability-label">RUNA <b id="runeStatus">GOTOWA</b></span>';frame.append(a);frame.scrollIntoView?.({block:"start"});updateHud();
 }
@@ -140,7 +153,7 @@ function strike(e,dmg,crit=false,dot=false){
  if(e.hp<=0)return;e.hp-=dmg;e.hit=.12;if(!dot){if(run.p.slow)e.slow=Math.max(e.slow,run.p.slow);if(run.p.burn){e.burn=3;}}
  floating.push({x:e.x,y:e.y-e.r*1.65,life:.65,text:Math.round(dmg),color:dot?"#ffac72":crit?"#ffe09a":"#ece8d1"});
  if(!dot)burst(e.x,e.y,e.col,5,85);
- if(e.hp<=0){let large=e.type==="boss",mini=e.type==="mini";if(large&&run.wave===FINAL_WAVE)run.finalBossKills++;run.kills++;run.score+=large?900:mini?450:60;let coins=large?125:mini?65:7;const scaling=stageDifficulty(run.stage);run.coins+=Math.round(coins*scaling.gold*run.goldMult*(run.mods.rich?5:1));run.permXP+=Math.round((large?95:mini?45:5)*scaling.xp);drops.push({x:e.x,y:e.y,amount:large?65:mini?32:e.type==="brute"?11:6,t:0});burst(e.x,e.y,e.col,large||mini?36:14,150);if(large||mini){let text=(large?stages[run.stage].boss:stages[run.stage].mini).toUpperCase()+" POKONANY!";if(!run.testOnly){const stone=rollBossStone(e.type,run.stage,run.luck);run.stoneLoot.push(stone);text+=" · ◆ "+STONE_TYPES[stone.kind].name+" +1"}toast(text)}}
+ if(e.hp<=0){let large=e.type==="boss",mini=e.type==="mini";if(large&&run.wave===FINAL_WAVE)run.finalBossKills++;run.kills++;run.score+=large?900:mini?450:60;let coins=large?125:mini?65:7;const scaling=stageDifficulty(run.stage);const baseGold=Math.round(coins*scaling.gold*run.goldMult*(run.mods.rich?5:1)),extraGold=baseGold*(lootMultiplier()-1);run.coins+=baseGold+extraGold;run.bonusGold=(run.bonusGold||0)+extraGold;run.permXP+=Math.round((large?95:mini?45:5)*scaling.xp);drops.push({x:e.x,y:e.y,amount:large?65:mini?32:e.type==="brute"?11:6,t:0});burst(e.x,e.y,e.col,large||mini?36:14,150);if(large||mini){let text=(large?stages[run.stage].boss:stages[run.stage].mini).toUpperCase()+" POKONANY!";if(!run.testOnly){const mult=lootMultiplier();for(let i=0;i<mult;i++)run.stoneLoot.push(rollBossStone(e.type,run.stage,run.luck,mult));text+=" · ◆ "+mult+" kamieni"}toast(text)}}
 }
 function hurt(d){const p=run.p;if(p.inv>0||p.dash>0||run.mods.god)return;p.hp=Math.max(0,p.hp-d*(1-p.armor));p.inv=.65;p.hit=.2;burst(p.x,p.y,"#ff6a66",12,140);if(p.hp<=0)endRun()}
 function movement(){let x=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystick.x,y=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0)+joystick.y;let m=Math.hypot(x,y);return m>.08?{x:x/Math.max(1,m),y:y/Math.max(1,m),moving:true}:{x:0,y:0,moving:false}}
@@ -173,8 +186,8 @@ function chooseSkill(){
 }
 function pause(){
  if(!run||state==="ended"||state==="level")return;state="paused";keys.clear();joystick.x=joystick.y=0;
- panel('<h2 class="dialogtitle">Wyprawa wstrzymana</h2><p class="dialogcopy">Fala '+run.wave+' · Poziom '+run.level+' · '+run.kills+' pokonanych</p><div class="menu-actions"><button class="btn" id="resume">Wznów grę</button>'+(!run.testOnly?'<button class="btn secondary" id="pauseSave">Zapisz i wróć (początek fali)</button>':'')+'<button class="btn secondary" id="pauseHelp">Instrukcja</button><button class="btn sub" id="quit">Zakończ wyprawę</button></div>');
- buttonBind("resume",resume);buttonBind("pauseSave",()=>{if(persistRPG()){menu();toast("WYPRAWA ZAPISANA · POCZĄTEK FALI")}else toast("ZAPIS NIEUDANY · SPRÓBUJ PONOWNIE")});buttonBind("pauseHelp",help);buttonBind("quit",endRun);
+ panel('<h2 class="dialogtitle">Wyprawa wstrzymana</h2><p class="dialogcopy">Fala '+run.wave+' · Poziom '+run.level+' · '+run.kills+' pokonanych</p><div class="menu-actions"><button class="btn" id="resume">Wznów grę</button>'+(!run.testOnly?'<button class="btn secondary" id="pauseSave">Zapisz i wróć (początek fali)</button>':'')+'<button class="btn sub" id="quit">Zakończ wyprawę</button></div>');
+ buttonBind("resume",resume);buttonBind("pauseSave",()=>{if(persistRPG()){menu();toast("WYPRAWA ZAPISANA · POCZĄTEK FALI")}else toast("ZAPIS NIEUDANY · SPRÓBUJ PONOWNIE")});buttonBind("quit",endRun);
 }
 function resume(){if(state!=="paused")return;state="playing";hidePanel()}
 function endRun(){
@@ -183,10 +196,10 @@ function endRun(){
  run.salvos=[];state="ended";$("toast").hidden=true;toastTimer=0;keys.clear();joystick.x=joystick.y=0;
  run.victory=!!run.victory&&run.wave===FINAL_WAVE&&finalBossDefeated()&&!run.pending.length&&!enemies.some(e=>e.hp>0);
  const first=run.victory&&!profile.cleared.includes(run.stage),test=run.testOnly,bonus=stageVictoryBonus(run.stage),prior=highestUnlocked();
- run.reward=test?0:Math.max(0,Math.floor(run.coins/10)+run.clearedWaves*2+(run.victory?25:0));
- run.goldEarned=test?0:run.coins+(run.victory?bonus.gold:0);
+ run.reward=test?0:Math.max(0,Math.floor((run.coins-(run.bonusGold||0))/10)+run.clearedWaves*2+(run.victory?25:0));
+ run.goldEarned=test?0:run.coins+(run.victory?bonus.gold*lootMultiplier():0);
  run.xpEarned=test?0:run.permXP+run.clearedWaves*8+(run.victory?bonus.xp:0);
- run.total=Math.floor(run.score+run.coins+run.clearedWaves*100+(run.victory?1000:0));
+ run.total=Math.floor(run.score+run.coins-(run.bonusGold||0)+run.clearedWaves*100+(run.victory?1000:0));
  run.newRecord=!run.modded&&!test&&run.total>profile.record;
  run.newLevels=0;run.loot=[];run.unlockedNext=false;run.saved=false;
  if(!test){
@@ -195,11 +208,11 @@ function endRun(){
   run.newLevels=awardHeroXP(run.xpEarned);
   profile.bestWaves[run.stage]=Math.max(profile.bestWaves[run.stage]||0,run.clearedWaves);
   if(run.victory){
-   run.loot=rollLoot(run.stage,run.luck,first);run.revealed=true;addLoot(run.loot);markStageCleared(run.stage);
+   run.loot=rollLoot(run.stage,run.luck,first,test?1:lootMultiplier());run.revealed=true;addLoot(run.loot);markStageCleared(run.stage);
    run.unlockedNext=highestUnlocked()>prior;profile.lastReward={stage:run.stage,items:run.loot.map(i=>i.id),stones:run.stoneLoot.map(s=>s.id),gold:run.goldEarned,xp:run.xpEarned,souls:run.reward,levels:run.newLevels,restored:false};
   }
   run.saved=persistRPG();
- }else if(run.victory){run.loot=rollLoot(run.stage,run.luck,first);run.revealed=true}
+ }else if(run.victory){run.loot=rollLoot(run.stage,run.luck,first,test?1:lootMultiplier());run.revealed=true}
  $("touch").hidden=true;updateSidebar();showEnd();
 }
 function showEnd(){
@@ -208,7 +221,7 @@ function showEnd(){
  let status=test?"Test bossa — bez przyznawania łupów, XP, złota i odblokowań.":(run.saved?"✓ Postęp zapisany.":"⚠ Zapis nie powiódł się. Nie odświeżaj strony — ponów zapis.")+(run.newLevels?" Awans! +"+run.newLevels+" pkt rozwoju.":"")+(run.unlockedNext?" Odblokowano planszę "+(highestUnlocked()+1)+".":win&&profile.cleared.length===stages.length?" Kampania ukończona!":"")+(mod?" Mody aktywne.":"");
  panel('<div class="menu-eyebrow">'+(test?"TEST BOSSA · BEZ ZAPISU":win?"PLANSZA UKOŃCZONA!":run.newRecord?"NOWY REKORD!":"WYPRAWA ZAKOŃCZONA")+'</div><h2 class="dialogtitle">'+(win?"Zwycięstwo: "+stages[run.stage].name:run.p.hp<=0?"Ciemność zwyciężyła":"Powrót do obozu")+'</h2><div class="summarygrid rpg-summary"><div><strong>'+run.clearedWaves+'/20</strong><small>Fale</small></div><div><strong>◈ '+run.goldEarned+'</strong><small>Złoto</small></div><div><strong>'+run.xpEarned+'</strong><small>XP postaci</small></div><div><strong>◆ '+run.reward+'</strong><small>Dusze</small></div></div>'+lootBlock+stoneRewardsBlock(run.stoneLoot)+'<p class="dialogcopy '+(!test&&run.saved?'saved-reward-note':'')+'">'+status+'</p><div class="rpg-actions">'+(!test&&!run.saved?'<button class="btn" id="retrySave">Ponów zapis</button>':'')+'<button class="btn secondary" id="backHome">Obóz</button><button class="btn sub" id="retry">Powtórz planszę</button>'+(!test&&run.stoneLoot?.length?'<button class="btn secondary" id="rewardStones">Kamienie z bossów</button>':'')+(win&&!test?'<button class="btn secondary" id="rewardGear">Zobacz łup</button><button class="btn" id="nextStage">'+(profile.cleared.length<stages.length?'Następna plansza':'Szlak Łowcy')+'</button>':'')+'</div>',true);
  buttonBind("retrySave",()=>{run.saved=persistRPG();showEnd()});
- buttonBind("retry",()=>{selectedStage=run.stage;startRun()});buttonBind("backHome",menu);buttonBind("rewardGear",()=>inventory("recent"));buttonBind("rewardStones",()=>openStoneForge("sockets"));buttonBind("nextStage",()=>campaign());
+ buttonBind("retry",()=>{selectedStage=run.stage;startRun()});buttonBind("backHome",menu);buttonBind("rewardGear",()=>inventory("recent",false));buttonBind("rewardStones",()=>openStoneForge("sockets"));buttonBind("nextStage",()=>campaign());
 }
 function collectCrystal(d,p){
  if(d.amount<=0)return;const amount=d.amount;d.amount=0;p.hp=Math.min(p.max,p.hp+.3);run.xp+=amount;burst(d.x,d.y,"#79f0bb",4,40);
@@ -259,7 +272,7 @@ function update(dt){
  if(!enemies.length&&!run.pending.length&&state==="playing"){
   if(run.wave===FINAL_WAVE&&finalBossDefeated()){finishCampaignStage();return}
   let firstClear=run.between===0;run.between+=dt;
-  if(firstClear){enemyShots=[];run.salvos=[];toast(run.wave>=FINAL_WAVE?"OSTATNI BOSS POKONANY!":"FALA OCZYSZCZONA · ODNOWA ŻYCIA")}
+  if(firstClear){enemyShots=[];run.salvos=[];toast(run.wave>=FINAL_WAVE?"OSTATNI BOSS POKONANY!":"FALA OCZYSZCZONA")}
   if(run.between>=WAVE_CLEAR_DELAY){advanceWave();if(state==="ended")return}
  }
  updateHud();
@@ -318,7 +331,7 @@ function render(dt){
  floating=floating.filter(q=>q.life>0);
 }
 function loop(t){let dt=Math.min(.035,Math.max(0,(t-lastTime)/1000||0));lastTime=t;clock+=dt;update(dt);render(dt);requestAnimationFrame(loop)}
-window.addEventListener("keydown",e=>{if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable)return;let k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)&&state!=="menu"&&state!=="mods")e.preventDefault();if(k==="escape"){if(state==="playing")pause();else if(state==="paused")resume();else if(["mods","campaign","inventory","character"].includes(state))menu();return}if(k===" "&&state==="playing"){dash();return}if(k==="q"&&state==="playing"){pulse();return}if(state==="playing")keys.add(k)});
+window.addEventListener("keydown",e=>{if($("helpDialog").open||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable)return;let k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)&&state!=="menu"&&state!=="mods")e.preventDefault();if(k==="escape"){if(state==="playing")pause();else if(state==="paused")resume();else if(["mods","campaign","inventory","character"].includes(state))menu();return}if(k===" "&&state==="playing"){dash();return}if(k==="q"&&state==="playing"){pulse();return}if(state==="playing")keys.add(k)});
 window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));window.addEventListener("blur",()=>{keys.clear();joystick.x=joystick.y=0;if(state==="playing")pause()});document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="playing")pause()});
 const stick=$("stick"),knob=stick.firstElementChild;
 function stickMove(e){let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=33;if(l>m){x*=m/l;y*=m/l}joystick.x=x/m;joystick.y=y/m;knob.style.transform="translate("+x+"px,"+y+"px)"}
@@ -327,7 +340,7 @@ stick.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer)stickMove
 function stickEnd(e){if(e.pointerId===stickPointer){joystick.x=joystick.y=0;stickPointer=null;knob.style.transform=""}}
 stick.addEventListener("pointerup",stickEnd);stick.addEventListener("pointercancel",stickEnd);stick.addEventListener("lostpointercapture",stickEnd);
 $("dashTouch").addEventListener("pointerdown",e=>{e.preventDefault();dash()});$("pulseTouch").addEventListener("pointerdown",e=>{e.preventDefault();pulse()});
-$("help").onclick=help;$("pauseBtn").onclick=()=>state==="playing"?pause():resume();$("openMods").onclick=openMods;$("openInventory").onclick=()=>inventory();$("openCharacter").onclick=character;$("openCampaign").onclick=()=>campaign();$("openSaveTools").onclick=openSaveTools;$("openStoneForge").onclick=()=>{stoneNotice="";openStoneForge("sockets")};$("retryProfileSave").onclick=()=>{if(persistRPG()){if(run?.settled){run.saved=true;showEnd()}updateSidebar()}};
+$("help").onclick=help;$("closeHelp").onclick=()=>$("helpDialog").close();$("codeForm").onsubmit=e=>{e.preventDefault();$("codeResult").textContent=redeemCode($("codeInput").value);$("codeInput").value="";};setInterval(updateBoostStatus,1000);updateBoostStatus();$("pauseBtn").onclick=()=>state==="playing"?pause():resume();$("openMods").onclick=openMods;$("openInventory").onclick=()=>inventory("all",false);$("openCharacter").onclick=character;$("openCampaign").onclick=()=>campaign();$("openSaveTools").onclick=openSaveTools;$("openStoneForge").onclick=()=>inventory("all",true);$("retryProfileSave").onclick=()=>{if(persistRPG()){if(run?.settled){run.saved=true;showEnd()}updateSidebar()}};
 if(typeof location!=="undefined"&&["jktgames.pl","www.jktgames.pl"].includes(location.hostname))$("portalReturn").hidden=false;
 initRPG();new ResizeObserver(resize).observe(frame);resize();menu();let pc=$("portrait").getContext("2d");drawHunter(pc,{x:50,y:72,a:0.6},1.25);requestAnimationFrame(loop);
 
