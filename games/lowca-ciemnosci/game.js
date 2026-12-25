@@ -125,32 +125,110 @@ function startRun(confirmed=false){
 function toast(text){$("toast").textContent=text;$("toast").hidden=false;toastTimer=2.3}
 function spawnWave(){
  if(!run||run.settled||state!=="playing")return;run.wave=clamp(Math.floor(run.wave)||1,1,FINAL_WAVE);let w=run.wave,boss=w===MINI_WAVE||w===FINAL_WAVE;
- const difficulty=stageDifficulty(run.stage);let count=boss?(w===10?3:5)+difficulty.escort:Math.min(5+Math.floor(w*.36)+difficulty.extraEnemies,24);
+ const difficulty=stageDifficulty(run.stage);let count=boss?(w===10?5:7)+difficulty.escort:Math.min(7+Math.floor(w*.52)+difficulty.extraEnemies,32);
  if(run.mods.horde)count*=2;
- let candidates=w<2?["stalker"]:w<4?["stalker","stalker","spitter"]:["stalker","spitter","brute","stalker","wisp"];
- run.pending=Array.from({length:count},()=>pick(candidates));if(boss){let bossCount=run.mods.boss?2:1;if(w===FINAL_WAVE){run.finalBossExpected=bossCount;run.finalBossKills=0}run.pending.unshift(...Array(bossCount).fill(w===MINI_WAVE?"mini":"boss"));}
- run.spawnTimer=.25;run.between=0;
+ let candidates=w<2?["stalker","stalker","wisp"]:w<4?["stalker","spitter","wisp","stalker"]:["stalker","spitter","brute","wisp","spitter"];
+ run.pending=Array.from({length:count},()=>pick(candidates));if(w>=2)run.pending[0]="spitter";if(w>=4)run.pending[1]="brute";if(boss){let bossCount=run.mods.boss?2:1;if(w===FINAL_WAVE){run.finalBossExpected=bossCount;run.finalBossKills=0}run.pending.unshift(...Array(bossCount).fill(w===MINI_WAVE?"mini":"boss"));}
+ run.spawnTimer=.18;run.spawnIndex=0;run.between=0;
  toast(boss?(w===10?"⚠ MAŁY BOSS: "+stages[run.stage].mini:"⚠ DUŻY BOSS: "+stages[run.stage].boss):"FALA "+w+" / 20");
 }
+const SPAWN_WARNING=1.5;
+const enemyConfigs={
+ stalker:{r:16,hp:43,speed:94,damage:12,col:"#a8bb76"},
+ spitter:{r:17,hp:50,speed:72,damage:15,col:"#bc87d9"},
+ brute:{r:23,hp:115,speed:59,damage:23,col:"#d49365"},
+ wisp:{r:13,hp:37,speed:132,damage:12,col:"#72d9df"},
+ mini:{r:31,hp:340,speed:76,damage:21,col:"#e7b16e"},
+ boss:{r:45,hp:955,speed:58,damage:30,col:"#e27f8e"}};
+function findSpawnPoint(c,index){
+ const p=run.p,margin=c.r+22,top=Math.max(c.r+47,c.r>=45?112:0),bottom=H-c.r-25;
+ const minDist=c.r>=31?132:70,mode=index%5;
+ const valid=(x,y)=>x>=margin&&x<=W-margin&&y>=top&&y<=bottom&&distance({x,y},p)>=minDist&&
+ !obstacles.some(o=>Math.hypot(x-o.x,y-o.y)<o.r+c.r+12)&&
+ !enemies.some(e=>e.hp>0&&Math.hypot(x-e.x,y-e.y)<e.r+c.r+12);
+ for(let attempt=0;attempt<48;attempt++){
+  let x,y;
+  if(mode===0||mode===3){ // Interior, including the middle of the arena.
+   x=random(W*.26,W*.74);y=random(H*.26,H*.74);
+  }else if(mode===1||mode===4){ // Flank the player without materialising on top of them.
+   const a=random(0,tau),r=random(minDist+8,minDist+105);x=p.x+Math.cos(a)*r;y=p.y+Math.sin(a)*r;
+  }else{ // Full arena, not just the edges.
+   x=random(margin,W-margin);y=random(top,bottom);
+  }
+  if(valid(x,y))return {x,y};
+ }
+ // In crowded arenas, search the whole playfield rather than place inside a wall.
+ let points=[];for(let y=top;y<=bottom;y+=25)for(let x=margin;x<=W-margin;x+=25)if(valid(x,y))points.push({x,y});
+ if(points.length)return pick(points);
+ return null; // Retry next tick if there truly is no free position.
+}
 function spawnEnemy(type){
- const p=run.p;let x,y,side;
- for(let attempt=0;attempt<14;attempt++){side=Math.floor(random(0,4));x=side===0?43:side===1?W-43:random(65,W-65);y=side===2?65:side===3?H-45:random(100,H-55);if(Math.hypot(x-p.x,y-p.y)>160&&!obstacles.some(o=>Math.hypot(x-o.x,y-o.y)<o.r+45))break}
- const configs={
- stalker:{r:16,hp:30,speed:71,damage:9,col:"#a8bb76"},
- spitter:{r:17,hp:37,speed:56,damage:11,col:"#bc87d9"},
- brute:{r:23,hp:83,speed:43,damage:16,col:"#d49365"},
- wisp:{r:13,hp:28,speed:108,damage:8,col:"#72d9df"},
- mini:{r:31,hp:245,speed:62,damage:14,col:"#e7b16e"},
- boss:{r:45,hp:690,speed:46,damage:22,col:"#e27f8e"}};
- let c=configs[type],difficulty=stageDifficulty(run.stage),scale=difficulty.hp*(1+(run.wave-1)*.062);let hp=c.hp*scale;
- enemies.push({...c,type,x,y,hp,max:hp,damage:c.damage*difficulty.damage,speed:c.speed*(1+Math.min(.52,(run.wave-1)*.015+difficulty.speed)),attackFactor:difficulty.attack,a:0,hit:0,cd:random(.6,2),slow:0,t:random(0,tau),windup:0,ring:0,spawn:.5,burn:0,burnTick:0});
+ const c=enemyConfigs[type],index=run.spawnIndex||0,point=findSpawnPoint(c,index);
+ if(!point)return false;
+ run.spawnIndex=index+1;
+ const difficulty=stageDifficulty(run.stage),scale=difficulty.hp*(1+(run.wave-1)*.085),hp=c.hp*scale;
+ enemies.push({...c,type,...point,hp,max:hp,damage:c.damage*difficulty.damage*(1+(run.wave-1)*.013),speed:c.speed*(1+Math.min(.62,(run.wave-1)*.019+difficulty.speed)),attackFactor:difficulty.attack,a:0,hit:0,cd:random(.6,1.35),slow:0,t:random(0,tau),windup:0,charge:0,flank:Math.random()<.5?-1:1,spawn:SPAWN_WARNING,burn:0,burnTick:0});
+ return true;
 }
 function lineBlocked(a,b){let dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;return obstacles.some(o=>{let t=clamp(((o.x-a.x)*dx+(o.y-a.y)*dy)/len,0,1);return Math.hypot(a.x+dx*t-o.x,a.y+dy*t-o.y)<o.r+2})}
 function nearest(){let best=null,dd=Infinity;for(let e of enemies){if(e.hp<=0||e.spawn>0||lineBlocked(run.p,e))continue;let d=distance(run.p,e);if(d<dd){best=e;dd=d}}return best}
 function shoot(target){return shootSalvo(target)}
-function fireEnemy(e,a,speed=205,r=6){enemyShots.push({x:e.x+Math.cos(a)*(e.r+2),y:e.y+Math.sin(a)*(e.r+2),vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r,life:4,damage:e.damage,color:e.type==="boss"?"#ef718a":"#dba3f5"})}
+function fireEnemy(e,a,speed=205,r=6,curve=null){
+ if(enemyShots.length>=360)return;
+ enemyShots.push({x:e.x+Math.cos(a)*(e.r+2),y:e.y+Math.sin(a)*(e.r+2),vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r,life:4,damage:e.damage,color:curve?"#ff8b38":e.type==="boss"?"#ef718a":"#dba3f5",...(curve||{})});
+}
+function fireCurved(e,target,side=1,speed=245){
+ // Lock the destination when the cast starts. Turn at a fixed rate only for
+ // the planned arc; movement of the hero never alters this trajectory.
+ const a=Math.atan2(target.y-e.y,target.x-e.x),travel=clamp(distance(e,target)/speed,.35,1.85),offset=.34*side;
+ fireEnemy(e,a+offset,speed,8,{fire:true,turn:-2*offset/travel,turnLeft:travel});
+}
+function stepEnemyShot(b,dt){
+ if(b.life<=0)return;
+ if(b.turnLeft>0){const t=Math.min(dt,b.turnLeft),a=Math.atan2(b.vy,b.vx)+b.turn*t,s=Math.hypot(b.vx,b.vy);b.vx=Math.cos(a)*s;b.vy=Math.sin(a)*s;b.turnLeft-=t}
+ const x=b.x,y=b.y,nx=x+b.vx*dt,ny=y+b.vy*dt;
+ b.life-=dt;if(b.life<=0)return;
+ let wall=Infinity;for(const o of obstacles)wall=Math.min(wall,segmentCircleTime(x,y,nx,ny,o.x,o.y,o.r+b.r*.55));
+ const p=run.p,hit=segmentCircleTime(x,y,nx,ny,p.x,p.y,p.r+b.r);
+ if(Number.isFinite(hit)&&hit<wall){hurt(b.damage);b.life=0;return}
+ if(Number.isFinite(wall)||nx<0||nx>W||ny<0||ny>H){b.life=0;return}
+ b.x=nx;b.y=ny;
+}
+function enemyAttack(e,p,dt){
+ e.cd-=dt;
+ if(e.charge>0){e.charge=Math.max(0,e.charge-dt);return {angle:e.chargeAngle,mult:2.9}}
+ if(e.windup>0){
+  e.windup=Math.max(0,e.windup-dt);
+  if(e.windup===0){
+   const target=e.attackTarget,angle=Math.atan2(target.y-e.y,target.x-e.x);
+   if(e.type==="brute"){e.charge=.44;e.chargeAngle=angle;e.cd=2.6*(e.attackFactor||1);return {angle,mult:2.9}}
+   if(e.type==="spitter"){fireCurved(e,target,e.flank);if(run.wave>=6)fireCurved(e,target,-e.flank,230);e.cd=1.65*(e.attackFactor||1)}
+   if(e.type==="mini"){fireCurved(e,target,-1,240);fireCurved(e,target,1,240);fireEnemy(e,angle,270,7);e.cd=1.95*(e.attackFactor||1)}
+   if(e.type==="boss"){const enraged=e.hp<e.max*.5,n=enraged?16:11;for(let k=0;k<n;k++)fireEnemy(e,angle+k*tau/n,190+(enraged?45:0),8);fireCurved(e,target,-1,270);fireCurved(e,target,1,270);e.cd=(enraged?1.55:2.35)*(e.attackFactor||1)}
+   burst(e.x,e.y,e.type==="brute"?e.col:"#ffab54",8,80);
+  }
+  return {angle:e.a,mult:0};
+ }
+ const d=distance(e,p),range=e.type==="brute"?220:e.type==="spitter"?465:e.type==="mini"?550:e.type==="boss"?750:0;
+ if(range&&e.cd<=0&&d<range&&(e.type==="brute"||!lineBlocked(e,p)||e.type==="boss")){
+  e.attackTarget={x:p.x,y:p.y};e.windup=e.type==="brute"?.65:e.type==="boss"?.58:.42;return {angle:e.a,mult:0}
+ }
+ return null;
+}
+function enemyMotion(e,p,m){
+ let d=distance(e,p),a=Math.atan2(p.y-e.y,p.x-e.x),mult=1;
+ if(e.type==="spitter"){
+  const radial=d>225?1:d<145?-.9:.10;
+  a+=Math.atan2(e.flank*.68,radial);mult=d>225?1:.8;
+ }else if(e.type==="wisp"){
+  a+=Math.sin(e.t*3.2)*.34+e.flank*(d>65?.45:0);mult=1.08;
+ }else if(e.type==="stalker"){
+  const lead=Math.min(75,d*.22);a=Math.atan2(p.y+m.y*lead-e.y,p.x+m.x*lead-e.x);a+=e.flank*(d>90?.34:0);
+ }else if(e.type==="boss"||e.type==="mini"){mult=d>105?1:.38;a+=e.flank*(d>100?.18:0)}
+ return {angle:a,mult};
+}
 function strike(e,dmg,crit=false,dot=false){
- if(e.hp<=0)return;e.hp-=dmg;e.hit=.12;if(!dot){if(run.p.slow)e.slow=Math.max(e.slow,run.p.slow);if(run.p.burn){e.burn=3;}}
+ if(e.hp<=0||e.spawn>0)return;e.hp-=dmg;e.hit=.12;if(!dot){if(run.p.slow)e.slow=Math.max(e.slow,run.p.slow);if(run.p.burn){e.burn=3;}}
  floating.push({x:e.x,y:e.y-e.r*1.65,life:.65,text:Math.round(dmg),color:dot?"#ffac72":crit?"#ffe09a":"#ece8d1"});
  if(!dot)burst(e.x,e.y,e.col,5,85);
  if(e.hp<=0){let large=e.type==="boss",mini=e.type==="mini";if(large&&run.wave===FINAL_WAVE)run.finalBossKills++;run.kills++;run.score+=large?900:mini?450:60;let coins=large?125:mini?65:7;const scaling=stageDifficulty(run.stage);const baseGold=Math.round(coins*scaling.gold*run.goldMult*(run.mods.rich?5:1)),extraGold=baseGold*(lootMultiplier()-1);run.coins+=baseGold+extraGold;run.bonusGold=(run.bonusGold||0)+extraGold;run.permXP+=Math.round((large?95:mini?45:5)*scaling.xp);drops.push({x:e.x,y:e.y,amount:large?65:mini?32:e.type==="brute"?11:6,t:0});burst(e.x,e.y,e.col,large||mini?36:14,150);if(large||mini){let text=(large?stages[run.stage].boss:stages[run.stage].mini).toUpperCase()+" POKONANY!";if(!run.testOnly){const mult=lootMultiplier();for(let i=0;i<mult;i++)run.stoneLoot.push(rollBossStone(e.type,run.stage,run.luck,mult));text+=" · ◆ "+mult+" kamieni"}toast(text)}}
@@ -158,7 +236,7 @@ function strike(e,dmg,crit=false,dot=false){
 function hurt(d){const p=run.p;if(p.inv>0||p.dash>0||run.mods.god)return;p.hp=Math.max(0,p.hp-d*(1-p.armor));p.inv=.65;p.hit=.2;burst(p.x,p.y,"#ff6a66",12,140);if(p.hp<=0)endRun()}
 function movement(){let x=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystick.x,y=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0)+joystick.y;let m=Math.hypot(x,y);return m>.08?{x:x/Math.max(1,m),y:y/Math.max(1,m),moving:true}:{x:0,y:0,moving:false}}
 function dash(){if(state!=="playing"||run.p.dashCD>0)return;let p=run.p,m=movement();if(!m.moving)m={x:Math.cos(p.a),y:Math.sin(p.a)};p.dash=.20;p.dashCD=3.0;p.dx=m.x;p.dy=m.y;p.inv=.35;burst(p.x,p.y,"#b7ffe0",15,160)}
-function pulse(){if(state!=="playing"||run.p.pulseCD>0)return;let p=run.p;p.pulseCD=9;particles.push({x:p.x,y:p.y,vx:0,vy:0,life:.55,max:.55,r:0,col:"#c6f5d6",ring:true});for(let e of enemies){let d=distance(p,e);if(d<180){strike(e,p.pulseDamage);let a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*40;e.y+=Math.sin(a)*40}}enemyShots=enemyShots.filter(e=>distance(p,e)>180);burst(p.x,p.y,"#9ef7d0",24,180)}
+function pulse(){if(state!=="playing"||run.p.pulseCD>0)return;let p=run.p;p.pulseCD=9;particles.push({x:p.x,y:p.y,vx:0,vy:0,life:.55,max:.55,r:0,col:"#c6f5d6",ring:true});for(let e of enemies){if(e.spawn>0||e.hp<=0)continue;let d=distance(p,e);if(d<180){strike(e,p.pulseDamage);let a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*40;e.y+=Math.sin(a)*40}}enemyShots=enemyShots.filter(e=>distance(p,e)>180);burst(p.x,p.y,"#9ef7d0",24,180)}
 function collide(o){
  o.x=clamp(o.x,o.r+18,W-o.r-18);o.y=clamp(o.y,o.type==="boss"?Math.max(112,o.r+35):o.r+35,H-o.r-20);
  for(let b of obstacles){let dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy),min=b.r+o.r;if(d<min){if(d<.001){dx=1;dy=0;d=1}o.x=b.x+dx/d*min;o.y=b.y+dy/d*min}}
@@ -249,23 +327,19 @@ function update(dt){
  else if(m.moving){p.x+=m.x*p.speed*dt;p.y+=m.y*p.speed*dt;p.a=Math.atan2(m.y,m.x)}
  else if(p.shotCd<=0){let e=nearest();if(e){let delay=shoot(e);p.shotCd=Math.max(1/p.rate,delay+.025)}}
  collide(p);
- if(run.pending.length){run.spawnTimer-=dt;if(run.spawnTimer<=0){spawnEnemy(run.pending.shift());run.spawnTimer=.24}}
+ if(run.pending.length){run.spawnTimer-=dt;if(run.spawnTimer<=0){if(spawnEnemy(run.pending[0])){run.pending.shift();run.spawnTimer=.24}else run.spawnTimer=.1}}
  for(let e of enemies){if(e.hp<=0)continue;e.t+=dt;e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);e.spawn=Math.max(0,e.spawn-dt);if(e.spawn>0)continue;
  if(e.burn>0){e.burn=Math.max(0,e.burn-dt);e.burnTick+=dt;if(e.burnTick>=.5){e.burnTick-=.5;strike(e,run.p.burn*.5,false,true);if(e.hp<=0)continue}}else e.burnTick=0;
- let a=Math.atan2(p.y-e.y,p.x-e.x),d=distance(p,e);e.a=a;e.cd-=dt;let speed=e.speed*(e.slow?.55:1);
- let move=e.type==="spitter"?d>260?1:d<155?-.65:0:(e.type==="boss"||e.type==="mini")?d>110?1:.15:1;
- if(e.type==="wisp")a+=Math.sin(e.t*3)*.65;
- if(move>0){let ahead={x:e.x+Math.cos(a)*(e.r+15),y:e.y+Math.sin(a)*(e.r+15)};let block=obstacles.find(o=>distance(ahead,o)<o.r+e.r*.82);if(block){let sideAngle=Math.atan2(e.y-block.y,e.x-block.x);let sign=Math.sin(a-sideAngle)>0?1:-1;a=sideAngle+sign*Math.PI*.53}}
+ let d=distance(p,e);e.a=Math.atan2(p.y-e.y,p.x-e.x);
+ const tactic=enemyAttack(e,p,dt)||enemyMotion(e,p,m);let a=tactic.angle,move=tactic.mult,speed=e.speed*(e.slow?.55:1);
+ if(move>0&&e.charge<=0){let ahead={x:e.x+Math.cos(a)*(e.r+18),y:e.y+Math.sin(a)*(e.r+18)};let block=obstacles.find(o=>distance(ahead,o)<o.r+e.r*.95);if(block){let sideAngle=Math.atan2(e.y-block.y,e.x-block.x);a=sideAngle+e.flank*Math.PI*.53}}
  e.x+=Math.cos(a)*speed*move*dt;e.y+=Math.sin(a)*speed*move*dt;
- for(let o of enemies){if(o===e||o.hp<=0)continue;let dx=e.x-o.x,dy=e.y-o.y,dd=Math.hypot(dx,dy),min=(e.r+o.r)*.74;if(dd>0&&dd<min){e.x+=dx/dd*(min-dd)*dt*6;e.y+=dy/dd*(min-dd)*dt*6}}
+ for(let o of enemies){if(o===e||o.hp<=0||o.spawn>0)continue;let dx=e.x-o.x,dy=e.y-o.y,dd=Math.hypot(dx,dy),min=(e.r+o.r)*.88;if(dd>0&&dd<min){e.x+=dx/dd*(min-dd)*dt*6;e.y+=dy/dd*(min-dd)*dt*6}}
  collide(e);
- if(e.cd<=0&&e.type==="spitter"&&d<430){fireEnemy(e,e.a,195);e.cd=2.3*(e.attackFactor||1)}
- if(e.type==="mini"&&e.cd<=0&&d<550){for(let k=-1;k<=1;k++)fireEnemy(e,e.a+k*.24,220,7);e.cd=2.2*(e.attackFactor||1);burst(e.x,e.y,e.col,8,90)}
- if(e.type==="boss"&&e.cd<=0&&d<750){let enraged=e.hp<e.max*.5,n=enraged?14:9;for(let k=0;k<n;k++)fireEnemy(e,e.a+k*tau/n,165+(enraged?50:0),8);if(enraged)for(let k=-1;k<=1;k++)fireEnemy(e,e.a+k*.17,265,6);e.cd=(enraged?1.8:2.7)*(e.attackFactor||1);burst(e.x,e.y,e.col,16,115)}
- if(d<p.r+e.r-4){hurt(e.damage);if(state==="ended")return}
+ if(distance(p,e)<p.r+e.r-4){hurt(e.damage*(e.charge>0?1.35:1));if(state==="ended")return}
  }
  for(let b of bullets)stepBolt(b,dt);
- for(let b of enemyShots){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(obstacles.some(o=>distance(b,o)<o.r))b.life=0;if(b.life>0&&distance(p,b)<p.r+b.r){hurt(b.damage);b.life=0;if(state==="ended")return}}
+ for(let b of enemyShots){stepEnemyShot(b,dt);if(state==="ended")return}
  bullets=bullets.filter(b=>b.life>0);enemyShots=enemyShots.filter(b=>b.life>0);enemies=enemies.filter(e=>e.hp>0);
  moveCrystals(dt);
  if(run.xp>=run.nextXp&&!(run.wave>=FINAL_WAVE&&!enemies.length&&!run.pending.length)){run.xp-=run.nextXp;run.level++;run.nextXp=Math.floor(run.nextXp*1.22+5);chooseSkill()}
@@ -299,12 +373,25 @@ function drawPillar(x,y,b){
 }
 function drawObstacle(o,b){drawObstacleThreeQuarter(o,b)}
 function drawHunter(c,p,scale=1){drawHunterThreeQuarter(c,p,scale)}
-function drawEnemy(e){drawMonsterThreeQuarter(e)}
+function drawSpawnWarning(e){
+ const progress=clamp(1-e.spawn/SPAWN_WARNING,0,1),r=e.r+14,blink=.58+.42*Math.sin(progress*tau*4);
+ ctx.save();ctx.globalAlpha=.6+.4*blink;
+ ellipse(ctx,e.x,e.y,r,r*.75,"#ff4b3b22","#ff6252",3);
+ ellipse(ctx,e.x,e.y,r*(1.55-.55*progress),r*.75*(1.55-.55*progress),null,"#ffb26b",2);
+ light(ctx,e.x,e.y,r*1.6,"#ff481f",.2*blink);
+ ctx.restore();
+}
+function drawEnemy(e){
+ if(e.spawn>0){drawSpawnWarning(e);return}
+ if(e.windup>0){const r=e.r+9;ellipse(ctx,e.x,e.y,r,r*.64,null,e.type==="brute"?"#ffd470":"#ff8c35",3);light(ctx,e.x,e.y,r*2,"#fd7d31",.28)}
+ drawMonsterThreeQuarter(e);
+}
 function drawProjectile(b,enemy=false){
  const lift=enemy?9:10;
  if(!enemy&&b.trail?.length>1){ctx.save();ctx.lineCap="round";for(let i=1;i<b.trail.length;i++){let p=b.trail[i-1],q=b.trail[i];ctx.globalAlpha=(i/b.trail.length)*.48;line(ctx,p.x,p.y-lift,q.x,q.y-lift,b.homing?"#9fe8ff":"#d6f1c7",2.4)}ctx.restore()}
  let a=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(b.x,b.y-lift);ctx.rotate(a);
- if(enemy){light(ctx,0,0,b.r*4,b.color,.45);ellipse(ctx,0,0,b.r,b.r,b.color,"#ffe5f1",1);line(ctx,-b.r*2,0,0,0,b.color,2)}
+ if(enemy&&b.fire){light(ctx,0,0,b.r*5,"#ff6b22",.62);poly(ctx,[[-b.r*3,0],[-b.r*1.2,-b.r*.75],[b.r,-b.r*.62],[b.r*1.45,0],[b.r,b.r*.62],[-b.r*1.1,b.r*.75]],"#ff6129");ellipse(ctx,0,0,b.r*.8,b.r*.68,"#ffda70","#fff1b1",1.3);line(ctx,-b.r*3,0,-b.r*.6,0,"#ffb33f",3)}
+ else if(enemy){light(ctx,0,0,b.r*4,b.color,.45);ellipse(ctx,0,0,b.r,b.r,b.color,"#ffe5f1",1);line(ctx,-b.r*2,0,0,0,b.color,2)}
  else if(b.kind==="staff"){light(ctx,0,0,22,b.homing?"#a4eaff":b.color,.5);ellipse(ctx,0,0,b.r,b.r,b.color,"#fff",1.3)}
  else{line(ctx,-16,0,4,0,b.homing?"#b9edff":b.color,2.4);poly(ctx,[[9,0],[1,-3],[1,3]],"#fff2d6");poly(ctx,[[-15,-4],[-8,0],[-15,4],[-11,0]],"#b6b28a")}
  ctx.restore();
@@ -316,7 +403,7 @@ function render(dt){
  let actors=obstacles.map(o=>({y:o.y,draw:()=>drawObstacle(o,biome)}));
  if(run){
   let p=run.p;light(ctx,p.x,p.y,82,biome.glow,.12);
-  for(let e of enemies)actors.push({y:e.y,draw:()=>drawEnemy(e)});
+  for(let e of enemies)if(e.spawn<=0)actors.push({y:e.y,draw:()=>drawEnemy(e)});
   actors.push({y:p.y,draw:()=>drawHunter(ctx,p,1.08)});
  }else{
   let p={...previewPlayer,y:H*.68+Math.sin(clock*1.3)*2};
@@ -324,7 +411,7 @@ function render(dt){
   light(ctx,p.x,p.y,130,biome.glow,.3);actors.push({y:p.y,draw:()=>drawHunter(ctx,p,1.3)})
  }
  actors.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
- if(run){for(let b of bullets)drawProjectile(b);for(let b of enemyShots)drawProjectile(b,true)}
+ if(run){for(let e of enemies)if(e.spawn>0)drawSpawnWarning(e);for(let b of bullets)drawProjectile(b);for(let b of enemyShots)drawProjectile(b,true)}
  for(let q of particles){if(state==="playing"){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt}if(q.life>0){ctx.save();ctx.globalAlpha=clamp(q.life/q.max,0,1);if(q.ring){let r=(1-q.life/q.max)*180;ellipse(ctx,q.x,q.y,r,r,null,q.col,4);ellipse(ctx,q.x,q.y,r*.8,r*.8,null,"#82e1c4",1.5)}else ellipse(ctx,q.x,q.y,q.r,q.r,q.col);ctx.restore()}}
  particles=particles.filter(q=>q.life>0);
  for(let f of floating){if(state==="playing"){f.life-=dt;f.y-=30*dt}if(f.life>0){ctx.save();ctx.globalAlpha=clamp(f.life/.35,0,1);ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.strokeStyle="#17241c";ctx.lineWidth=3;ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);ctx.restore()}}
