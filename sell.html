@@ -27,9 +27,9 @@
 .parcel button{width:100%;margin-top:5px}
 .parcel .done{background:#ffbb86;color:#241609}
 #list .toShip{border:2px solid #ff795c;background:#301e25}
-#tracking[open] #saleForm{padding-top:10px}#olxPanel{padding:0 14px 12px;border:1px solid #296356;background:#142737;border-radius:14px;margin:12px 0}#olxPanel summary{color:#52e8c1;font-weight:650}#olxPanel button{margin:4px}#olxPanel textarea{overflow-wrap:anywhere}#writer{padding:14px;background:#12343b;border-radius:14px;margin-bottom:16px}#writer p{white-space:pre-wrap;overflow-wrap:anywhere}#revised{background:#0d2028;color:#f4fffe;padding:14px;border-radius:10px}#writer button{margin:4px 0}</style>
+#tracking[open] #saleForm{padding-top:10px}#olxPanel{padding:0 14px 12px;border:1px solid #296356;background:#142737;border-radius:14px;margin:12px 0}#olxPanel summary{color:#52e8c1;font-weight:650}#olxPanel button{margin:4px}#olxPanel textarea{overflow-wrap:anywhere}#writer{padding:14px;background:#12343b;border-radius:14px;margin-bottom:16px}#writer p{white-space:pre-wrap;overflow-wrap:anywhere}#revised{background:#0d2028;color:#f4fffe;padding:14px;border-radius:10px}#writer button{margin:4px 0}#exportPanel{padding:10px;border-radius:12px;background:#102735}#exportPanel>button,#copyWhole{margin-top:10px;width:100%}#listingPhotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px;max-height:42vh;overflow:auto}#listingPhotos>div{border:2px solid #394457;padding:5px;border-radius:12px}#listingPhotos>div.selected{border-color:#52e8c1}#listingPhotos img{width:100%;height:130px}#listingPhotos label,#listingPhotos a{display:block;min-width:0;padding:7px 0;font-size:14px}#listingPhotos input{width:18px;height:18px;margin:0 6px 0 0;vertical-align:middle;accent-color:#52e8c1}#listingPhotos button{font-size:14px;padding:7px;width:100%}#listingDesc,#listingSpec{user-select:text}</style>
 <header><strong>JKT <b>Sell</b></strong><a href="/">← JKT Games</a></header>
-<small>RODZINNA BETA · 0.9.1</small><p id=msg role=status>Sprawdzam dostęp…</p>
+<small>RODZINNA BETA · 0.9.2</small><p id=msg role=status>Sprawdzam dostęp…</p>
 <main hidden id=home><div class=row><h1>Mój magazyn</h1><button class=primary id=add>＋ Dodaj przedmiot</button></div>
 <section id=shipping aria-labelledby=shipTitle><h2 id=shipTitle aria-live=polite></h2><p id=shipHint></p><div id=shipList></div><div id=shipError role=alert></div></section><details id=olxPanel><summary>OLX Polska · <span id=olxState>Sprawdź połączenie</span></summary><p id=olxNote role=status></p><button hidden id=connectOlx>Połącz z OLX</button> <button hidden id=forgetOlx>Odłącz od JKT Sell</button> <button id=checkOlx>Sprawdź status</button>
 <details hidden id=olxSetup><summary>Rejestracja aplikacji · administrator</summary><p>Skopiuj dane do formularza OLX. Wysyłka zgłoszenia i akceptacja regulaminu należą do właściciela konta.</p>
@@ -49,11 +49,11 @@
 <dialog id=listingPreview>
 <div class=row><b id=previewName></b><button type=button id=backListing>Wróć</button></div>
 <p>Podgląd treści · sprawdź kategorię i wymagane pola na portalu.</p>
-<div id=listingPhotos></div>
+<section id=exportPanel><div class=row><b id=batchCount></b><button type=button id=toggleBatch></button></div><p>Wybór i kolejność dotyczą tego eksportu. Sprawdź, czy na zdjęciach nie ma prywatnych danych.</p><div id=listingPhotos></div><button class=primary type=button id=getZip>Pobierz ZIP</button><button type=button id=sendFiles hidden>Udostępnij wybrane zdjęcia</button><p role=status id=batchMsg></p></section>
 <h2 id=listingTitle></h2><strong id=listingPrice></strong>
 <p id=listingCategory></p><p id=listingSpec></p><p id=listingDesc></p>
 <div class=row><button type=button id=copyName>Kopiuj tytuł</button><button type=button id=copyBody>Kopiuj opis</button><button type=button id=copySpec>Kopiuj parametry</button></div>
-<p id=copyStatus role=status></p><a id=portalHome target=_blank rel="noopener noreferrer"></a>
+<button type=button id=copyWhole>Kopiuj całe ogłoszenie</button><p id=copyStatus role=status></p><a id=portalHome target=_blank rel="noopener noreferrer"></a>
 </dialog><dialog id=modal><form id=editor><fieldset id=fields>
 <div class=row><strong id=heading></strong><button type=button id=closeBtn aria-label="Zamknij">✕</button></div><details id=tracking><summary>Sprzedaż, wysyłka i statusy ofert</summary>
 <p>Wpisz datę pierwszego wystawienia na każdym portalu. Rezerwacja dotyczy wszystkich aktywnych ofert. Wybierz „Aktywna”, aby zwolnić rezerwację. Zamknięcie dotyczy tylko wybranego portalu. Zmiany na samych portalach wykonaj ręcznie.</p>
@@ -261,6 +261,80 @@ for(const n of names)$('c'+n).oninput=()=>{listings[channel][n]=$('c'+n).value;d
 $('regen').onclick=()=>editChannel(channel,true);
 $('saveListings').onclick=()=>{if(!$('title').value.trim()){$('channelMsg').textContent='Uzupełnij nazwę w magazynie.';return}
 if($('editor').reportValidity())save(false)};
+let batch=[];
+function zipListing(entries){
+const enc=new TextEncoder(),chunks=[],directory=[];
+let offset=0,dirSize=0;
+const table=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let n=0;n<8;n++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0});
+function pack(...pairs){
+const a=new Uint8Array(pairs.reduce((n,[size])=>n+size,0)),v=new DataView(a.buffer);
+let pos=0;for(const [size,num] of pairs){if(size===2)v.setUint16(pos,num,true);else v.setUint32(pos,num,true);pos+=size}return a
+}
+for(const {name,bytes} of entries){
+const filename=enc.encode(name),length=bytes.length;
+let crc=0xffffffff;
+for(const b of bytes)crc=table[(crc^b)&255]^(crc>>>8);
+const base=[[2,20],[2,2048],[2,0],[2,0],[2,33],[4,~crc],[4,length],[4,length],[2,filename.length],[2,0]];
+const local=pack([4,0x04034b50],...base);
+const central=pack([4,0x02014b50],[2,20],...base,[2,0],[2,0],[2,0],[4,0],[4,offset]);
+chunks.push(local,filename,bytes);directory.push(central,filename);
+offset+=local.length+filename.length+length;dirSize+=central.length+filename.length
+}
+const end=pack([4,0x06054b50],[2,0],[2,0],[2,entries.length],[2,entries.length],[4,dirSize],[4,offset],[2,0]);
+return new Blob([...chunks,...directory,end],{type:'application/zip'})
+}
+function listingText(){
+return ['listingTitle','listingPrice','listingCategory','listingSpec','listingDesc'].map(id=>$(id).textContent.trim()).filter(Boolean).join('\n\n')
+}
+function jpegBytes(src){return Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0))}
+function photoEntries(){
+return batch.filter(x=>x.checked).map((x,i)=>({name:String(i+1).padStart(2,'0')+'-'+(i===0?'glowne':x.accessory?'akcesoria':'przedmiot')+'.jpg',bytes:jpegBytes(x.src)}))
+}
+function exportLabel(){
+let n=batch.filter(x=>x.checked).length;
+$('batchCount').textContent='Wybrane zdjęcia: '+n+' z '+batch.length;
+$('sendFiles').hidden=!n||!navigator.share||!navigator.canShare;
+$('getZip').textContent=n?'Pobierz ZIP · opis i zdjęcia ('+n+')':'Pobierz ZIP · tylko opis';
+$('toggleBatch').hidden=!batch.length;$('toggleBatch').textContent=n===batch.length?'Odznacz wszystkie':'Zaznacz wszystkie'
+}
+function renderBatch(){
+let box=$('listingPhotos');box.replaceChildren();let lead=batch.find(x=>x.checked);
+for(const [i,x] of batch.entries()){
+const card=document.createElement('div'),img=new Image(),label=document.createElement('label'),tick=document.createElement('input'),first=document.createElement('button'),download=document.createElement('a');
+card.className=x.checked?'selected':'';img.src=x.src;img.alt=(x.accessory?'Akcesorium ':'Przedmiot ')+(i+1);
+tick.type='checkbox';tick.checked=x.checked;label.append(tick,x===lead?'Główne':img.alt);
+tick.onchange=()=>{x.checked=tick.checked;renderBatch()};
+first.type='button';first.textContent='Na główne';first.hidden=x===lead;
+first.onclick=()=>{batch.splice(i,1);batch.unshift(x);x.checked=true;renderBatch()};
+download.download='JKT-'+(i+1)+'.jpg';download.href=x.src;download.textContent='Pobierz JPG';
+card.append(img,label,first,download);box.append(card)
+}
+exportLabel()
+}
+function startBatch(){
+batch=[...photos,...extra].map((src,i)=>({src,accessory:i>=photos.length,checked:true})).filter(x=>typeof x.src==='string'&&x.src.startsWith('data:image/jpeg;base64,'));
+$('batchMsg').textContent='';renderBatch()
+}
+$('listingPreview').onclose=()=>{batch=[];$('listingPhotos').replaceChildren()};
+$('toggleBatch').onclick=()=>{let on=batch.some(x=>!x.checked);batch.forEach(x=>x.checked=on);renderBatch()};
+$('getZip').onclick=()=>{
+try{
+let rows=photoEntries();rows.push({name:'ogloszenie.txt',bytes:new TextEncoder().encode(listingText())});
+const url=URL.createObjectURL(zipListing(rows)),a=document.createElement('a');
+a.download='JKT-'+channel+'-'+$('listingTitle').textContent.replace(/[^\p{L}\d]+/gu,'-').slice(0,55)+'.zip';
+a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+$('batchMsg').textContent='Rozpakuj ZIP przed dodaniem zdjęć na portalu.'
+}catch{$('batchMsg').textContent='Nie udało się utworzyć paczki. Pobierz zdjęcia osobno.'}
+};
+$('sendFiles').onclick=async()=>{
+try{
+const files=photoEntries().map(x=>new File([x.bytes],x.name,{type:'image/jpeg'}));
+if(!navigator.canShare({files}))throw Error();
+await navigator.share({files});$('batchMsg').textContent='Sprawdź wybraną aplikację, aby dokończyć udostępnianie.'
+}catch(e){$('batchMsg').textContent=e.name==='AbortError'?'Anulowano.':'Urządzenie nie obsługuje tego zestawu. Wybierz mniej zdjęć lub pobierz ZIP.'}
+};
+$('copyWhole').onclick=async()=>{try{await navigator.clipboard.writeText(listingText());$('copyStatus').textContent='Skopiowano treść ogłoszenia.'}catch{$('copyStatus').textContent='Skorzystaj z pliku ogloszenie.txt w paczce ZIP.'}};
+
 $('previewListing').onclick=()=>{
 if(!checkChannel())return;
 const o=listings[channel];
@@ -270,8 +344,7 @@ $('listingTitle').textContent=o.title;$('listingDesc').textContent=o.desc;
 $('listingPrice').textContent=money(Number(o.price.replace(',','.')));
 $('listingCategory').textContent=o.category||'Wybierz kategorię na portalu';
 $('listingSpec').textContent=o.spec.split('\n').filter(l=>l.trim()&&!l.trim().endsWith(':')).join('\n');
-$('listingPhotos').replaceChildren();
-for(let src of [...photos,...extra])if(typeof src==='string'&&src.startsWith('data:image/jpeg;base64,')){let img=new Image();img.src=src;img.alt='Zdjęcie zestawu';$('listingPhotos').append(img)}
+startBatch();
 $('portalHome').href=portals[channel][1];$('portalHome').textContent='Przejdź do '+portals[channel][0]+' ↗';
 $('copyStatus').textContent='';$('listingPreview').showModal();$('listingPreview').scrollTop=0
 };
