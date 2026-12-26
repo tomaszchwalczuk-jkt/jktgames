@@ -1,0 +1,20 @@
+html.arena-open,html.arena-open body{overflow:hidden;overscroll-behavior:none}
+#gameframe.expanded{position:fixed;inset:0;z-index:2147483640;width:100vw;height:100vh;height:100dvh;min-height:0;max-height:none;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;background:#08121b}
+#fullArena{position:absolute;z-index:12;top:max(8px,env(safe-area-inset-top));right:max(9px,env(safe-area-inset-right));width:38px;height:38px;line-height:1;font-size:23px;border:1px solid #dcb87599;border-radius:10px;background:#08131ee6;color:#ffdf9a;cursor:pointer;touch-action:manipulation}
+#fullArena:hover,#fullArena:focus-visible{background:#364450;color:white}
+#fullArena[aria-pressed=true]{font-size:17px}
+#gameframe:has(.overlay.inactive) #fullArena{top:max(64px,calc(env(safe-area-inset-top) + 52px))}
+#gameframe .overlay:not(.inactive){padding-top:max(48px,calc(46px + env(safe-area-inset-top)))}
+.relic-book{background:#0b1521;border:1px solid #8e7654;border-radius:9px;color:#c2cedb;margin:8px 0;padding:10px;font-size:13px;text-align:left;line-height:1.55}
+.relic-book summary{cursor:pointer;font-weight:bold;color:#ffdc95}
+.relic-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin:10px 0}
+.relic-cols section{padding:9px;border-radius:6px;background:#141e2a}
+.relic-cols strong,.relic-cols .active{color:var(--shine)}
+.relic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0;text-align:center}
+.relic-grid .gear-art{--gear-size:46px;margin:auto}
+.relic-grid .missing{filter:grayscale(1);opacity:.55}
+.gear-art.relic-icon{border-color:var(--rare);box-shadow:0 0 9px color-mix(in srgb,var(--rare) 60%,transparent)}
+.relic-art{display:block;position:absolute;inset:0;background:url(relics.webp?v=18) no-repeat;background-size:600% 200%;filter:drop-shadow(0 0 3px var(--rare))}
+.relic-icon:after{content:"";position:absolute;inset:-50%;z-index:6;background:linear-gradient(115deg,transparent 42%,#fff9 49%,transparent 55%);animation:relicSweep 3s ease-in-out infinite;pointer-events:none}
+@keyframes relicSweep{0%,55%{transform:translateX(-85%)}100%{transform:translateX(85%)}}
+@media(prefers-reduced-motion:reduce){.relic-icon:after{display:none}}

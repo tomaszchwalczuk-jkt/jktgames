@@ -50,7 +50,7 @@ function activeMods(){return Object.keys(defaultMods).some(k=>mods[k]!==defaultM
 function getWeapon(){return weapons[weaponId]}
 function updateSidebar(){
  $("bank").textContent=profile.souls;$("goldBank").textContent=profile.gold;$("record").textContent=profile.record;
- const w=getWeapon(),s=heroStats(),locked=!canManage();$("openStoneForge").disabled=locked;$("openStoneForge").textContent="Kuźnia";gearTint=Object.fromEntries(Object.keys(slots).map(k=>{let i=equipped(k);return [k,i?.rarity>0?rarities[i.rarity].color:null]}));gearQuality=Object.fromEntries(Object.keys(slots).map(k=>[k,equipped(k)?.rarity||0]));let pc=$("portrait").getContext("2d");pc.clearRect(0,0,100,100);drawHunter(pc,{x:50,y:72,a:0.6},1.25);$("damageStat").textContent=s.damage.toFixed(1);
+ const w=getWeapon(),s=heroStats(),locked=!canManage();$("openStoneForge").disabled=locked;$("openStoneForge").textContent="Kuźnia";equippedLights=Object.values(relicSets).map(set=>({color:set.color,n:setCount(set)})).filter(s=>s.n);gearTint=Object.fromEntries(Object.keys(slots).map(k=>{let i=equipped(k);return [k,relic(i)?.color||(i?.rarity>0?rarities[i.rarity].color:null)]}));gearQuality=Object.fromEntries(Object.keys(slots).map(k=>[k,equipped(k)?.rarity||0]));let pc=$("portrait").getContext("2d");pc.clearRect(0,0,100,100);drawHunter(pc,{x:50,y:72,a:0.6},1.25);$("damageStat").textContent=s.damage.toFixed(1);
  $("hpStat").textContent=s.hp;$("speedStat").textContent=s.rate.toFixed(2);$("weaponName").textContent=w.name;
  $("heroLevel").textContent="Poziom "+profile.heroLevel+" · "+profile.points+" pkt rozwoju";
  $("heroXpText").textContent=profile.heroXP+" / "+heroXPNeeded(profile.heroLevel)+" XP";
@@ -122,7 +122,8 @@ function startRun(confirmed=false){
  }
  if(mods.startWave===1)profile.suspendedRun=null;
  syncWeapon();const weapon=getWeapon(),base=heroStats();let max=base.hp,stage=selectedStage;
- run={wave:[1,MINI_WAVE,FINAL_WAVE].includes(mods.startWave)?mods.startWave:1,stage,biome:stageBiome(stage),weapon:{...weapon},modded:activeMods(),testOnly:mods.startWave!==1,mods:{...mods},score:0,coins:0,bonusGold:0,kills:0,level:1,xp:0,nextXp:18,t:0,between:0,spawnTimer:0,pending:[],skillCounts:{},choice:null,permXP:0,clearedWaves:0,victory:false,settled:false,finalBossKills:0,finalBossExpected:0,salvos:[],luck:base.luck,goldMult:base.gold,loot:[],stoneLoot:[],newLevels:0,p:{x:W*.50,y:H*.57,a:-Math.PI/2,r:15,hp:max,max,speed:base.move*mods.speed,damage:base.damage*mods.damage,rate:base.rate,shotCd:0,inv:0,dash:0,dashCD:0,pulseCD:0,pulseDamage:42+base.damage*.65,extra:mods.projectileLab?(weaponId==="twin"?2:3):0,pierce:mods.projectileLab?2:0,homing:mods.projectileLab?1:0,bounces:mods.projectileLab?2:0,fired:0,slow:base.frost,crit:base.crit,regen:base.regen,armor:base.armor,burn:base.burn,hit:0}};
+ run={wave:[1,MINI_WAVE,FINAL_WAVE].includes(mods.startWave)?mods.startWave:1,stage,biome:stageBiome(stage),weapon:{...weapon},modded:activeMods(),testOnly:mods.startWave!==1,mods:{...mods},score:0,coins:0,bonusGold:0,kills:0,level:1,xp:0,nextXp:18,t:0,between:0,spawnTimer:0,pending:[],skillCounts:{},choice:null,permXP:0,clearedWaves:0,victory:false,settled:false,finalBossKills:0,finalBossExpected:0,salvos:[],luck:base.luck,goldMult:base.gold,loot:[],stoneLoot:[],newLevels:0,p:{x:W*.50,y:H*.57,a:-Math.PI/2,r:15,hp:max,max,speed:base.move*mods.speed,damage:base.damage*mods.damage,rate:base.rate,shotCd:0,inv:0,dash:0,dashCD:0,pulseCD:0,pulseDamage:(42+base.damage*.65)*(1+base.nova),extra:mods.projectileLab?(weaponId==="twin"?2:3):0,pierce:mods.projectileLab?2:0,homing:mods.projectileLab?1:0,bounces:mods.projectileLab?2:0,fired:0,slow:base.frost,crit:base.crit,regen:base.regen,armor:base.armor,burn:base.burn,hit:0}};
+ for(const key of ["extra","pierce","homing","bounces"])run.p[key]+=base[key];
  run.runeBase=snapshotRuneBase(run.p);state="playing";particles=[];floating=[];bullets=[];enemyShots=[];enemies=[];drops=[];keys.clear();joystick.x=joystick.y=0;makeTerrain();spawnWave();saveWaveCheckpoint();hidePanel();$("hud").hidden=false;$("touch").hidden=false;updateSidebar();
  setupAbilityHud();
 }
@@ -468,7 +469,7 @@ function drawPillar(x,y,b){
  ctx.shadowColor=b.glow;ctx.shadowBlur=14;poly(ctx,[[x,y-38],[x-6,y-19],[x,y-13],[x+6,y-19]],b.glow);ctx.shadowBlur=0;
 }
 function drawObstacle(o,b){drawObstacleThreeQuarter(o,b)}
-function drawHunter(c,p,scale=1){drawHunterThreeQuarter(c,p,scale)}
+function drawHunter(c,p,scale=1){drawHunterThreeQuarter(c,p,scale);relicGlow(c,p,scale)}
 function drawSpawnWarning(e){
  const progress=clamp(1-e.spawn/SPAWN_WARNING,0,1),r=e.r+14,blink=.58+.42*Math.sin(progress*tau*4);
  ctx.save();ctx.globalAlpha=.6+.4*blink;

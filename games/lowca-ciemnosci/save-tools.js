@@ -17,6 +17,7 @@ function validatePortableSave(text){
   let name=slot==="weapon"?weapons[kind].name:slots[slot].names.includes(it.name)?it.name:slots[slot].names[0];
   const item={id:it.id,slot,rarity:num(it.rarity,5),level:Math.max(1,num(it.level,20)),name,enchant:null,sockets:Array.isArray(it.sockets)?it.sockets.slice(0,4):[]};
   if(kind)item.kind=kind;
+  if(item.rarity===5&&typeof it.setId==="string"&&Object.hasOwn(relicSets,it.setId))bindRelic(item,it.setId);
   if(it.enchant&&Object.hasOwn(enchantments,it.enchant.type))item.enchant={type:it.enchant.type,level:Math.max(1,num(it.enchant.level,5))};
   inventory.push(item)
  }

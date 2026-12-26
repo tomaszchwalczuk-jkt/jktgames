@@ -11,12 +11,14 @@ function artType(i){
 }
 function gearArt(i,slot="weapon",extraClass=""){
  if(!i)return '<span class="gear-art gear-empty '+extraClass+'" aria-hidden="true"><span class="empty-diamond"></span></span>';
+ const set=relic(i);
+ if(set)extraClass+=" relic-icon relic-"+i.setId;
  const type=artType(i), rarity=Math.max(0,Math.min(5,Math.trunc(Number(i.rarity)||0))),
  level=Math.max(1,Math.min(20,Math.trunc(Number(i.level)||1))), quality=rarities[rarity],
  forge=Math.floor(level/5), et=i.enchant&&enchantments[i.enchant.type], variation=i.slot==="weapon"?0:Math.max(0,slots[i.slot]?.names.indexOf(i.name)||0);
  const effects=rarity>=4?'<span class="gear-aura"></span><span class="gear-mist"></span><span class="gear-sparks"><i></i><i></i><i></i><i></i><i></i></span><span class="gear-flare"></span>':'';
  const marks=forge?'<span class="forge-lines"></span><span class="forge-pips" aria-hidden="true">'+Array.from({length:4},(_,j)=>'<i'+(j<forge?' class="lit"':'')+'></i>').join("")+'</span>':'';
- return '<span class="gear-art quality-'+rarity+' forge-'+forge+' variant-'+variation+' '+extraClass+'" style="--rare:'+quality.color+';--enchant:'+(et?et.color:quality.color)+'" aria-hidden="true"><span class="gear-image"><img src="gear/'+type+'-'+rarity+'.webp" alt="" draggable="false"></span>'+effects+marks+(et?'<span class="gear-enchant-jewel"></span>':'')+'</span>';
+ return '<span class="gear-art quality-'+rarity+' forge-'+forge+' variant-'+variation+' '+extraClass+'" style="--rare:'+(set?.color||quality.color)+';--enchant:'+(et?et.color:quality.color)+'" aria-hidden="true"><span class="gear-image">'+(set?'<span class="relic-art" style="background-position:'+relicSlots.indexOf(i.slot)*20+'% '+set.row*100+'%"></span>':'<img src="gear/'+type+'-'+rarity+'.webp" alt="" draggable="false">')+'</span>'+effects+marks+(et?'<span class="gear-enchant-jewel"></span>':'')+'</span>';
 }
 function itemFrame(i){return i?" quality-frame-"+Math.max(0,Math.min(5,Math.trunc(i.rarity))):""}
 function gearCatalogue(type=catalogueType){
