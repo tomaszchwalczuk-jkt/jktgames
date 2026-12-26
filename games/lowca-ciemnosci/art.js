@@ -107,7 +107,9 @@ function drawHunterThreeQuarter(c,p,scale=1){
  c.save();c.translate(p.x,p.y+7);c.scale(scale,scale);
  contactShadow(c,3,7,24,9);hunterGearAura(c);
  if(p.inv>0){ellipse(c,0,7,26,10,null,"#d1f6bc99",1.7);light(c,0,-12,33,"#9cf9bf",.17)}
+ if(paintRanger(c,p,scale,flip,bob,step)){c.restore();return}
  c.save();c.scale(flip,1);c.translate(0,-bob);
+ // Procedural art remains available while the atlas loads.
  // Long weathered cloak and the far arm.
  const cape=gradient(c,-15,-19,16,15,[[0,tinted(cloak,.69)],[.48,cloak],[1,tinted(cloak,.48)]]);
  shape(c,cape,edge,1.5,q=>{q.moveTo(-11,-28);q.quadraticCurveTo(-22,-20,-20,-6);q.lineTo(-23+step*.5,12);q.quadraticCurveTo(-7,8,-2,16);q.lineTo(13+step*.45,11);q.quadraticCurveTo(14,-4,12,-27)});
@@ -265,6 +267,7 @@ function drawMonsterThreeQuarter(e){
   for(let i=0;i<8;i++){ctx.rotate(tau/8);poly(ctx,[[r+5,0],[r+12,-3],[r+18,0],[r+12,3]],col)}
   ctx.restore();
  }
+ if(paintCreature(e,flip)){ctx.restore();return}
  ctx.translate(x,y+5);ctx.scale(scale*flip,scale);
  if(e.type==="wisp")drawWisp(ctx,col,t);
  else if(e.type==="spitter")drawSpitter(ctx,col,step,back);

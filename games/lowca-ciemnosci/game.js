@@ -479,7 +479,7 @@ function drawEnemy(e){
  if(e.spawn>0){drawSpawnWarning(e);return}
  if(e.windup>0){const r=e.r+9;ellipse(ctx,e.x,e.y,r,r*.64,null,e.type==="brute"?"#ffd470":"#ff8c35",3);light(ctx,e.x,e.y,r*2,"#fd7d31",.28)}
  if(e.windup>0&&["boar","hound","magma","silver","diamond","necromancer","tormented","vampire","imp","thorn"].includes(e.type)){let a=e.chargeAngle,len=e.type==="boar"?e.speed*4.2*.65:e.type==="hound"?170:260;ctx.save();ctx.globalAlpha=.65;line(ctx,e.x,e.y,e.x+Math.cos(a)*len,e.y+Math.sin(a)*len,"#ffb355",e.type==="hound"?16:5);ctx.restore()}
- if(!drawRegionalEnemy(e))drawMonsterThreeQuarter(e);
+ if(paintedCast[e.type]||!drawRegionalEnemy(e))drawMonsterThreeQuarter(e);
 }
 function drawProjectile(b,enemy=false){
  const lift=enemy?9:10;
