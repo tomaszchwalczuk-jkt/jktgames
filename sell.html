@@ -1,9 +1,9 @@
 <!doctype html><html lang="pl"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>JKT Sell · Magazyn</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:980px;padding:20px;background:#0a1220;color:#eef6ff;font:16px/1.5 system-ui;color-scheme:dark}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:24px;letter-spacing:-1px}b,a,small{color:#52e8c1}a{text-decoration:none}small{letter-spacing:2px}header{border-bottom:1px solid #293745;padding-bottom:16px;margin-bottom:32px}h1{font-size:clamp(26px,5vw,40px);margin:4px 0 16px;letter-spacing:-1px}p,label{color:#b6c6d9}button,input,textarea,select,.pick{font:inherit;border:1px solid #35445c;background:#152237;color:inherit;padding:12px;border-radius:12px;min-width:0}button,.pick{cursor:pointer;font-weight:600}button:hover,.pick:hover{border-color:#52e8c1}.primary{color:#062821;background:#52e8c1;border:0;padding:14px 20px}input,textarea,select{width:100%;margin:5px 0 14px}label,.row input{flex:1;min-width:130px}#summary{padding:20px;background:linear-gradient(110deg,#124642,#192945);border-radius:18px;margin:18px 0}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}#list button{text-align:left;overflow-wrap:anywhere;padding:18px}#list span{display:block;color:#a6bad3;font-weight:400;margin:6px 0}dialog{background:#0d1828;color:inherit;border:1px solid #344565;border-radius:20px;width:min(560px,96vw);padding:20px}dialog::backdrop{background:#020914cf}img{width:86px;height:86px;object-fit:cover;border-radius:8px;display:block}#gallery{display:flex;gap:6px;overflow:auto;margin:12px 0}#gallery button{padding:4px;font-size:13px}.danger,[role=alert]{color:#ffb2a1}fieldset{border:0;padding:0;margin:0;min-width:0}button:disabled{opacity:.55}
-#preview,#before{width:100%;height:auto}#gallery>div{min-width:88px}#gallery button{display:block;width:100%;margin-top:4px}#gallery{padding-bottom:10px}#idea p{white-space:pre-line;overflow-wrap:anywhere;color:#e1f3f5}#idea button{margin:0 4px 6px 0}summary{cursor:pointer;padding:14px 0}#adminPanel{margin-top:18px;border-top:1px solid #35445c}#studio{max-height:90dvh}#preview{cursor:crosshair}#answers{margin-top:8px}.qa{border-top:1px solid #47726f;padding:14px 0}.qa button{padding:10px;margin:6px 4px 4px 0;font-size:15px}.qa button[aria-pressed=true]{background:#52e8c1;color:#062821}.qa textarea{margin-bottom:0}#extras .pick{display:block;margin:6px 0}#extraImg{width:100%;height:auto;max-height:200px;object-fit:contain}#qa{overflow-wrap:anywhere}</style>
+#preview,#before{width:100%;height:auto}#gallery>div{min-width:88px}#gallery button{display:block;width:100%;margin-top:4px}#gallery{padding-bottom:10px}#idea p{white-space:pre-line;overflow-wrap:anywhere;color:#e1f3f5}#idea button{margin:0 4px 6px 0}summary{cursor:pointer;padding:14px 0}#adminPanel{margin-top:18px;border-top:1px solid #35445c}#studio{max-height:90dvh}#preview{cursor:crosshair}#answers{margin-top:8px}.qa{border-top:1px solid #47726f;padding:14px 0}.qa button{padding:10px;margin:6px 4px 4px 0;font-size:15px}.qa button[aria-pressed=true]{background:#52e8c1;color:#062821}.qa textarea{margin-bottom:0}#extras .pick{display:block;margin:6px 0}#extraImg{width:100%;height:auto;max-height:200px;object-fit:contain}#qa{overflow-wrap:anywhere}#extraBox{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(76px,45%),1fr));gap:8px;margin-top:12px}#extraBox button{position:relative;padding:0;aspect-ratio:1;width:100%;border:2px dashed #52e8c1;color:#52e8c1;font-size:34px}#extraBox img{width:100%;height:100%;position:absolute;inset:0}#extraBox span{position:absolute;right:0;top:0;background:#091320de;border-radius:8px;color:white;font-size:18px;width:30px;height:30px}</style>
 <header><strong>JKT <b>Sell</b></strong><a href="/">← JKT Games</a></header>
-<small>RODZINNA BETA · 0.4</small><p id=msg role=status>Sprawdzam dostęp…</p>
+<small>RODZINNA BETA · 0.4.1</small><p id=msg role=status>Sprawdzam dostęp…</p>
 <main hidden id=home><div class=row><h1>Mój magazyn</h1><button class=primary id=add>＋ Dodaj przedmiot</button></div>
 <div id=summary></div><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
 <div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Treść skopiujesz w edytorze.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div></details></main>
@@ -20,10 +20,10 @@
 <div id=gallery></div>
 <section style="padding:14px;background:#12343b;border-radius:16px;margin-bottom:16px"><b>✦ Asystent ogłoszeń</b><div id=idea></div><div id=qa></div><div id=extras hidden>
 <label>Co dodajesz do zestawu?<textarea id=accessories maxlength=500 rows=2 placeholder="Np. torba i mysz bezprzewodowa"></textarea></label>
-<p>Możesz też dodać jedno osobne zdjęcie akcesoriów. Nie zajmuje miejsca w galerii przedmiotu.</p>
+<p>Dodaj do 6 zdjęć akcesoriów. Możesz zaznaczyć kilka naraz lub użyć przycisku +.</p>
 <label class=pick>Zrób zdjęcie<input hidden data-extra type=file accept="image/*" capture=environment></label>
-<label class=pick>Wybierz z galerii<input hidden data-extra type=file accept="image/*"></label>
-<div id=extraBox hidden><img id=extraImg alt="Akcesoria"><button type=button id=dropExtra>Usuń zdjęcie akcesoriów</button></div><p id=extraMsg role=status></p></div><label>Inne informacje<textarea id=answers maxlength=2000 rows=3 placeholder="Np. Oryginalny zasilacz, bateria działa ok. 3 godzin"></textarea></label><p id=aiStatus role=status></p><button type=button id=analyze>Analizuj zdjęcia</button></section><label>Nazwa<input id=title required maxlength=150 pattern=".*\S.*"></label>
+<label class=pick>Wybierz z galerii<input id=extraFiles multiple hidden data-extra type=file accept="image/*"></label>
+<div id=extraBox></div><p id=extraMsg role=status></p></div><label>Inne informacje<textarea id=answers maxlength=2000 rows=3 placeholder="Np. Oryginalny zasilacz, bateria działa ok. 3 godzin"></textarea></label><p id=aiStatus role=status></p><button type=button id=analyze>Analizuj zdjęcia</button></section><label>Nazwa<input id=title required maxlength=150 pattern=".*\S.*"></label>
 <div class=row><label>Cena (zł)<input type=number inputmode=decimal min=0 step=.01 max=99999999 id=price></label><label>Stan ogłoszenia<select id=state><option>Szkic</option><option>Gotowe</option><option>Wystawione</option><option>Sprzedane</option></select></label></div>
 <label>Opis<textarea rows=4 id=description maxlength=5000></textarea></label>
 <label>Prywatne miejsce przechowywania<input id=place maxlength=100 placeholder="np. Garaż, półka 3"></label>
@@ -72,25 +72,31 @@ $('search').oninput=$('filter').onchange=render;
 $('add').onclick=()=>openItem();
 async function openItem(x){
 if(modal.open)return;
-checks=[];extra=null;showIdea(null);modal.showModal();fields.disabled=true;err('');$('editor').reset();$('gallery').replaceChildren();dirty=false;
+checks=[];extra=[];showIdea(null);modal.showModal();fields.disabled=true;err('');$('editor').reset();$('gallery').replaceChildren();dirty=false;
 try{
 current=null;draftId=crypto.randomUUID();
-if(x){const {data,error}=await table().select('*').eq('id',x.id).single();if(error)throw error;current=data;checks=data.checklist||[];extra=data.accessory_photo;
+if(x){const {data,error}=await table().select('*').eq('id',x.id).single();if(error)throw error;current=data;checks=data.checklist||[];extra=[data.accessory_photo,...(data.accessory_more||[])].filter(Boolean);
 const cached=await db.from('jkt_sell_ideas').select('suggestion').eq('item',x.id).eq('revision',current.revision).maybeSingle();
 showIdea(cached.data?.suggestion);if(!cached.data)$("aiStatus").textContent="Analiza obejmuje do 6 zapisanych zdjęć.";if(cached.error)$('aiStatus').textContent='Nie udało się odczytać podpowiedzi.'}
 for(let k of ['title','description','answers','place','price','state'])$(k).value=current?.[k]??(k==='state'?'Szkic':'');
 photos=current?.photos||[];gallery();$('heading').textContent=x?'Edytuj przedmiot':'Nowy szkic';$('removeBtn').hidden=!x;modal.scrollTop=0
 }catch{modal.close();msg('Nie udało się otworzyć wpisu. Odśwież stronę.')}finally{fields.disabled=false}
 }
-let checks=[],extra=null;
+let checks=[],extra=[];
 const extraQ='Czy dołączasz dodatkowe akcesoria?';
 function changedQA(){dirty=true;$('analyze').textContent='Aktualizuj opis z odpowiedziami'}
 function previewExtra(){
-$('extraBox').hidden=!extra;
-if(extra)$('extraImg').src=extra;else $('extraImg').removeAttribute('src');
-$('extraMsg').textContent=''
+const box=$('extraBox');box.replaceChildren();
+extra.forEach((url,i)=>{
+let b=document.createElement('button'),img=new Image(),x=document.createElement('span');
+b.type='button';b.setAttribute('aria-label','Usuń zdjęcie akcesoriów '+(i+1));b.style.border='1px solid #547579';
+if(typeof url==='string'&&url.startsWith('data:image/jpeg;base64,'))img.src=url;
+x.textContent='×';b.append(img,x);
+b.onclick=()=>{if(confirm('Usunąć to zdjęcie akcesoriów?')){extra.splice(i,1);previewExtra();changedQA()}};
+box.append(b)});
+if(extra.length<6){let b=document.createElement('button');b.type='button';b.textContent='+';b.setAttribute('aria-label','Dodaj kolejne zdjęcie akcesoriów');b.onclick=()=>$('extraFiles').click();box.append(b)}
+$('extraMsg').textContent='Zdjęcia akcesoriów · '+extra.length+'/6'
 }
-$('dropExtra').onclick=()=>{extra=null;previewExtra();changedQA()};
 function questions(raw){
 let incoming=String(raw||'').split('?').map(t=>t.trim().replace(/^[\s•*0-9.)-]+/,'')).filter(Boolean).map(t=>t.slice(0,250)+'?');
 let acc=checks.find(q=>q.extra)||{q:extraQ,a:'',text:'',extra:true};
@@ -110,9 +116,9 @@ for(let answer of ['Tak','Nie','Nie wiem']){
 let b=document.createElement('button');b.type='button';b.textContent=answer;b.setAttribute('aria-pressed',String(item.a===answer));
 b.onclick=()=>{
 let next=item.a===answer?'':answer;
-if(item.extra&&next!=='Tak'&&(extra||item.text)){
-if(!confirm('Usunąć opis i zdjęcie dodatkowych akcesoriów ze szkicu?'))return;
-extra=null;item.text='';$('accessories').value='';previewExtra()}
+if(item.extra&&next!=='Tak'&&(extra.length||item.text)){
+if(!confirm('Usunąć opis i zdjęcia dodatkowych akcesoriów ze szkicu?'))return;
+extra=[];item.text='';$('accessories').value='';previewExtra()}
 item.a=next;buttons.forEach(el=>el.setAttribute('aria-pressed',String(item.a===el.textContent)));
 if(item.extra)$('extras').hidden=next!=='Tak';
 changedQA()};
@@ -147,8 +153,8 @@ $('analyze').onclick=async()=>{
 let status=$('aiStatus');
 if(!photos.length){status.textContent='Dodaj co najmniej jedno zdjęcie.';return}
 if(!$('price').reportValidity())return;
-if(checks.some(x=>x.extra&&x.a==='Tak'&&!x.text.trim()&&!extra)){status.textContent='Wpisz akcesoria lub dodaj ich zdjęcie.';return}
-if(!confirm('Zapisać bieżące zmiany w magazynie i wysłać do OpenAI zdjęcia ('+photos.length+(extra?' + zdjęcie akcesoriów':'')+') oraz odpowiedzi? Usuń dane prywatne. Analiza jest płatna i zużywa próbę.'))return;
+if(checks.some(x=>x.extra&&x.a==='Tak'&&!x.text.trim()&&!extra.length)){status.textContent='Wpisz akcesoria lub dodaj ich zdjęcie.';return}
+if(!confirm('Zapisać bieżące zmiany w magazynie i wysłać do OpenAI zdjęcia ('+photos.length+(extra.length?' + akcesoria: '+extra.length:'')+') oraz odpowiedzi? Usuń dane prywatne. Analiza jest płatna i zużywa próbę.'))return;
 if(!current||dirty){
 if(!$('title').value.trim())$('title').value='Szkic '+new Date().toLocaleDateString('pl-PL');
 if(!await save(false,true)){status.textContent='Nie potwierdzono zapisu. Analiza wstrzymana.';return}
@@ -222,12 +228,13 @@ $('answers').addEventListener('input',()=>{$('analyze').textContent='Aktualizuj 
 for(let input of document.querySelectorAll('[type=file]'))input.onchange=async()=>{
 fields.disabled=true;err('Przetwarzanie zdjęć…');
 try{
+if(input.hasAttribute("data-extra")&&extra.length+input.files.length>6){$("extraMsg").textContent="Limit 6 zdjęć. Wolne miejsca: "+(6-extra.length);err("");return}
 if(!input.hasAttribute("data-extra")&&photos.length+input.files.length>6)throw Error();
 for(let file of input.files){
 if(file.size>25000000||!/^image\/(jpeg|png|webp)$/i.test(file.type))throw Error();
 let img=await createImageBitmap(file),canvas=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(img.width,img.height)),url;
 do{canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);url=canvas.toDataURL('image/jpeg',.84);scale*=.8}while(url.length>550000);
-img.close();if(input.hasAttribute("data-extra")){extra=url;previewExtra();changedQA();continue}photos.push(url);dirty=true;gallery()
+img.close();if(input.hasAttribute("data-extra")){extra.push(url);previewExtra();changedQA();continue}photos.push(url);dirty=true;gallery()
 }err('')
 }catch{if(input.hasAttribute('data-extra'))$('extraMsg').textContent='Wybierz JPG, PNG lub WebP do 25 MB.';err('Sprawdź limit 6 zdjęć i format JPG, PNG lub WebP do 25 MB.')}finally{input.value='';fields.disabled=false}
 };
@@ -242,7 +249,7 @@ async function save(remove,stay=false){
 if(fields.disabled)return;
 fields.disabled=true;err('Zapisywanie…');
 try{
-let row={owner:uid,photos,checklist:checks,accessory_photo:extra,price:$('price').value===''?null:Number($('price').value),changed:new Date().toISOString(),revision:(current?.revision||0)+1};
+let row={owner:uid,photos,checklist:checks,accessory_photo:extra[0]||null,accessory_more:extra.slice(1),price:$('price').value===''?null:Number($('price').value),changed:new Date().toISOString(),revision:(current?.revision||0)+1};
 for(let k of ['title','state','description','answers','place'])row[k]=$(k).value.trim();
 let query=current?(remove?table().delete():table().update(row)).eq('id',current.id).eq('revision',current.revision):table().insert({...row,id: draftId});
 let {error}=await query.select('id').single();if(error)throw error;
