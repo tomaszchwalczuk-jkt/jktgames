@@ -24,7 +24,7 @@ function validatePortableSave(text){
  const equippedSet={};for(const k of Object.keys(slots)){let item=inventory.find(i=>i.id===p.equipped?.[k]&&i.slot===k);if(item)equippedSet[k]=item.id}
  const cleared=[...new Set((Array.isArray(p.cleared)?p.cleared:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<stages.length))];
  const bestWaves={};for(const [k,v] of Object.entries(p.bestWaves||{})){const n=Number(k);if(Number.isInteger(n)&&n>=0&&n<stages.length)bestWaves[n]=num(v,20)}
- return normalizeGemData({souls:num(p.souls),gold:num(p.gold),record:num(p.record),damage:num(p.damage,100000),life:num(p.life,100000),
+ return normalizeGemData({bestiary:cleanBestiary(p.bestiary),souls:num(p.souls),gold:num(p.gold),record:num(p.record),damage:num(p.damage,100000),life:num(p.life,100000),
   heroLevel:Math.max(1,num(p.heroLevel,10000)),heroXP:num(p.heroXP,100000000),points:num(p.points,100000),
   attrs:Object.fromEntries(Object.keys(attributes).map(k=>[k,num(p.attrs?.[k],100000)])),
   inventory,equipped:equippedSet,cleared,bestWaves,recentLoot:(Array.isArray(p.recentLoot)?p.recentLoot:[]).filter(id=>ids.has(id)).slice(0,100),

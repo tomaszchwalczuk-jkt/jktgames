@@ -21,16 +21,16 @@ function gearArt(i,slot="weapon",extraClass=""){
  return '<span class="gear-art quality-'+rarity+' forge-'+forge+' variant-'+variation+' '+extraClass+'" style="--rare:'+(set?.color||quality.color)+';--enchant:'+(et?et.color:quality.color)+'" aria-hidden="true"><span class="gear-image">'+(set?'<span class="relic-art" style="background-position:'+relicSlots.indexOf(i.slot)*20+'% '+set.row*100+'%"></span>':'<img src="gear/'+type+'-'+rarity+'.webp" alt="" draggable="false">')+'</span>'+effects+marks+(et?'<span class="gear-enchant-jewel"></span>':'')+'</span>';
 }
 function itemFrame(i){return i?" quality-frame-"+Math.max(0,Math.min(5,Math.trunc(i.rarity))):""}
-function gearCatalogue(type=catalogueType){
+function gearCatalogue(type=catalogueType,fromCamp=false){
  if(!canManage())return;
  enterRPGState("inventory");catalogueType=gearTypes.some(t=>t[0]===type)?type:"bow";
  const slot=["bow","staff","twin"].includes(catalogueType)?"weapon":catalogueType;
  const label=gearTypes.find(t=>t[0]===catalogueType)[1];
  const previewName=slot==="weapon"?weapons[catalogueType].name:slots[slot].names[0];
  function cards(){return rarities.map((r,n)=>{let item={slot,kind:catalogueType,rarity:n,level:catalogueLevel,name:previewName,enchant:null};return '<div class="catalogue-card'+itemFrame(item)+'" style="--rare:'+r.color+'">'+gearArt(item,slot,"catalogue-art")+'<b>'+r.name+'</b><small>'+previewName+' · poz. '+catalogueLevel+'</small></div>'}).join("")}
- panel('<div class="rpg-head"><div><h2 class="dialogtitle">Katalog wyposażenia</h2><p class="dialogcopy">Porównaj wygląd wszystkich jakości. Podgląd nie przyznaje przedmiotów.</p></div><button class="btn secondary" id="catalogueBack">Wróć do kuźni</button></div><div class="catalogue-controls"><label>Rodzaj przedmiotu<select id="catalogueType">'+gearTypes.map(([k,n])=>'<option value="'+k+'" '+(k===catalogueType?'selected':'')+'>'+n+'</option>').join("")+'</select></label><label>Poziom: <b id="catalogueLevelText">'+catalogueLevel+'</b><input type="range" min="1" max="20" value="'+catalogueLevel+'" id="catalogueLevel"></label></div><div class="catalogue-grid" id="catalogueGrid" aria-label="'+label+' – porównanie jakości">'+cards()+'</div><p class="catalogue-note">Rozwój poziomu dodaje oznaczenia kunsztu co 5 poziomów. Zmiana jakości odkrywa kolejny projekt uzbrojenia.</p>',true);
- buttonBind("catalogueBack",()=>inventory(inventorySlot));
- $("catalogueType").onchange=e=>gearCatalogue(e.target.value);
- $("catalogueLevel").oninput=e=>{catalogueLevel=Number(e.target.value);$("catalogueLevelText").textContent=catalogueLevel;$("catalogueGrid").innerHTML=cards()};
+ panel('<div class="rpg-head"><div><h2 class="dialogtitle">Księga uzbrojenia</h2><p class="dialogcopy">Porównaj wygląd wszystkich jakości. Podgląd nie przyznaje przedmiotów.</p></div><button class="btn secondary" id="catalogueBack">'+(fromCamp?'Obóz':'Wróć do wyposażenia')+'</button></div><div class="catalogue-controls"><label>Rodzaj przedmiotu<select id="catalogueType">'+gearTypes.map(([k,n])=>'<option value="'+k+'" '+(k===catalogueType?'selected':'')+'>'+n+'</option>').join("")+'</select></label><label>Poziom: <b id="catalogueLevelText">'+catalogueLevel+'</b><input type="range" min="1" max="20" value="'+catalogueLevel+'" id="catalogueLevel"></label></div><div class="catalogue-grid" id="catalogueGrid" aria-label="'+label+' – porównanie jakości">'+cards()+'</div><p class="catalogue-note">Rozwój poziomu dodaje oznaczenia kunsztu co 5 poziomów. Zmiana jakości odkrywa kolejny projekt uzbrojenia.</p><div id="uniqueArms" class="unique-arms">'+relicBook(true)+'</div>',true);
+ buttonBind("catalogueBack",fromCamp?menu:()=>inventory(inventorySlot));
+ $("catalogueType").onchange=e=>gearCatalogue(e.target.value,fromCamp);
+ $("catalogueLevel").oninput=e=>{catalogueLevel=Number(e.target.value);$("catalogueLevelText").textContent=catalogueLevel;$("catalogueGrid").innerHTML=cards();$("uniqueArms").innerHTML=relicBook(true)};
  updateSidebar()
 }

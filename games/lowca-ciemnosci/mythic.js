@@ -42,14 +42,14 @@ function addSetStats(s,replacement){
  Object.assign(s,{extra:bonus.extra,pierce:bonus.pierce,homing:bonus.homing,bounces:bonus.bounces,nova:bonus.nova});
  return bonus.rate
 }
-function relicBook(){
- return '<details class="relic-book"><summary>Zestawy mityczne · '+Object.values(relicSets).map(set=>set.title+' '+setCount(set)+'/6').join(' · ')+'</summary><p>Każdy przedmiot w łupie za zwycięstwo daje 0,5% szansy na dodatkową część. Najpierw wypadają brakujące części wylosowanego zestawu. Premie za założone części sumują się od 2 do 6.</p><div class="relic-cols">'+Object.entries(relicSets).map(([key,set])=>{
+function relicBook(catalogue=false){
+ return '<details class="relic-book" '+(catalogue?'open':'')+'><summary>Zestawy mityczne · '+Object.values(relicSets).map(set=>set.title+' '+setCount(set)+'/6').join(' · ')+'</summary><p>Każdy przedmiot w łupie za zwycięstwo daje 0,5% szansy na dodatkową część. Najpierw wypadają brakujące części wylosowanego zestawu. Premie za założone części sumują się od 2 do 6.</p><div class="relic-cols">'+Object.entries(relicSets).map(([key,set])=>{
   const n=setCount(set);
-  return '<section style="--shine:'+set.color+'"><strong>'+set.title+' · '+n+'/6</strong><div class="relic-grid">'+relicSlots.map((slot,j)=>{
+  return '<section style="--shine:'+set.color+'"><strong>'+set.title+' · '+n+'/6</strong>'+(catalogue?'<p>Każda część · '+Object.entries(set.stats).map(([k,v])=>displayStat(k,v)).join(' · ')+'</p>':'')+'<div class="relic-grid">'+relicSlots.map((slot,j)=>{
    const on=relic(equipped(slot))===set,owned=profile.inventory.some(i=>i.slot===slot&&relic(i)===set);
-   return '<span class="'+(on?'active':owned?'':'missing')+'" title="'+set.names[j]+'">'+gearArt(bindRelic({slot,level:1,rarity:5},key),slot)+'<small>'+(on?'✓ ':owned?'◆ ':'')+slots[slot].name+'</small></span>'
+   return '<span class="'+(on?'active':owned?'':'missing')+'" title="'+set.names[j]+'">'+gearArt(bindRelic({slot,level:catalogue?catalogueLevel:1,rarity:5},key),slot)+'<small>'+(on?'✓ ':owned?'◆ ':'')+(catalogue?set.names[j]:slots[slot].name)+'</small></span>'
   }).join('')+'</div>'+set.tiers.map(([label],j)=>'<div class="'+(n>=j+2?'active':'')+'">'+(n>=j+2?'✓ ':'◇ ')+(j+2)+'/6 · '+label+'</div>').join('')+'</section>'
- }).join('')+'</div><small>✓ Założone · ◆ W plecaku · Przygaszone ikony oznaczają brakujące części.</small></details>'
+ }).join('')+'</div><small>✓ Założone · ◆ W plecaku · '+(catalogue?'Bez oznaczenia · brak w kolekcji':'Przygaszone ikony oznaczają brakujące części.')+'</small></details>'
 }
 function relicChange(i){
  return Object.values(relicSets).map(set=>{

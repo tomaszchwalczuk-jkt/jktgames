@@ -97,7 +97,8 @@ function buttonBind(id,fn){$(id)?.addEventListener("click",fn)}
 function menu(){
  run=null;state="menu";syncWeapon();selectedStage=highestUnlocked();$("toast").hidden=true;toastTimer=0;enemies=[];bullets=[];enemyShots=[];particles=[];drops=[];floating=[];keys.clear();joystick.x=joystick.y=0;
  $("hud").hidden=true;$("touch").hidden=true;$("abilityHud")?.remove();makeTerrain();updateSidebar();
- panel('<div class="menu-eyebrow">KAMPANIA RPG</div><div class="menu-logo">ŁOWCA<em>CIEMNOŚCI</em></div><p class="menu-copy">Wyrusz szlakiem 200 plansz, pokonaj strażników i wykuj własną legendę.</p><div class="camp-stage" style="--stage:'+stages[selectedStage].color+'"><span>'+stages[selectedStage].icon+'</span><div><b>Plansza '+(selectedStage+1)+' · '+stages[selectedStage].name+'</b><small>20 fal · 2 bossowie · losowy łup</small></div></div><div class="menu-actions camp-menu"><button class="btn secondary" id="menuProfiles">Profile bohaterów</button><button class="btn adventure-btn" id="startGame">Rozpocznij przygodę</button>'+(profile.suspendedRun?'<button class="btn secondary" id="continueRun">Wznów wyprawę · plansza '+(profile.suspendedRun.stage+1)+' / fala '+profile.suspendedRun.wave+'</button>':'')+'<div class="menu-row"><button class="btn secondary" id="menuInventory">Ekwipunek</button><button class="btn secondary" id="menuForge">Kuźnia</button></div><div class="menu-row"><button class="btn secondary" id="menuCharacter">Postać</button><button class="btn secondary" id="menuSave">Zapis gry</button></div>'+(modsUnlocked?'<button class="btn sub" id="menuMods">Mody</button>':'')+'</div><p class="menu-meta">Poziom postaci: <b>'+profile.heroLevel+'</b> · '+(mods.startWave!==1?'Test bossa · bez zapisu':activeMods()?'Mody · zapis włączony':'Tryb standardowy')+'</p>');
+ panel('<div class="menu-eyebrow">KAMPANIA RPG</div><div class="menu-logo">ŁOWCA<em>CIEMNOŚCI</em></div><p class="menu-copy">Wyrusz szlakiem 200 plansz, pokonaj strażników i wykuj własną legendę.</p><div class="camp-stage" style="--stage:'+stages[selectedStage].color+'"><span>'+stages[selectedStage].icon+'</span><div><b>Plansza '+(selectedStage+1)+' · '+stages[selectedStage].name+'</b><small>20 fal · 2 bossowie · losowy łup</small></div></div><div class="menu-actions camp-menu"><button class="btn secondary" id="menuProfiles">Profile bohaterów</button><button class="btn adventure-btn" id="startGame">Rozpocznij przygodę</button>'+(profile.suspendedRun?'<button class="btn secondary" id="continueRun">Wznów wyprawę · plansza '+(profile.suspendedRun.stage+1)+' / fala '+profile.suspendedRun.wave+'</button>':'')+'<div class="menu-row"><button class="btn secondary" id="menuInventory">Ekwipunek</button><button class="btn secondary" id="menuForge">Kuźnia</button></div><div class="menu-row"><button class="btn secondary" id="campArms">Księga uzbrojenia</button><button class="btn secondary" id="campBeasts">Bestiariusz</button></div><div class="menu-row"><button class="btn secondary" id="menuCharacter">Postać</button><button class="btn secondary" id="menuSave">Zapis gry</button></div>'+(modsUnlocked?'<button class="btn sub" id="menuMods">Mody</button>':'')+'</div><p class="menu-meta">Poziom postaci: <b>'+profile.heroLevel+'</b> · '+(mods.startWave!==1?'Test bossa · bez zapisu':activeMods()?'Mody · zapis włączony':'Tryb standardowy')+'</p>');
+ buttonBind("campArms",()=>gearCatalogue(weaponId,true));buttonBind("campBeasts",showBestiary);
  $("menuProfiles").textContent="Profile · "+activeHero().name;buttonBind("menuProfiles",openProfiles);buttonBind("continueRun",resumeCheckpoint);buttonBind("menuSave",openSaveTools);buttonBind("startGame",campaign);buttonBind("menuInventory",()=>inventory("all",false));buttonBind("menuForge",()=>inventory("all",true));buttonBind("menuCharacter",character);buttonBind("menuMods",openMods);
 }
 function help(){
@@ -242,7 +243,7 @@ function strike(e,dmg,crit=false,dot=false,magic=weaponId==="staff"){
  if(e.hp<=0||e.spawn>0)return;dmg=regionalDamage(e,dmg,dot,magic);e.hp-=dmg;e.hit=.12;if(!dot){if(run.p.slow)e.slow=Math.max(e.slow,run.p.slow);if(run.p.burn){e.burn=3;}}
  floating.push({x:e.x,y:e.y-e.r*1.65,life:.65,text:Math.round(dmg),color:dot?"#ffac72":crit?"#ffe09a":"#ece8d1"});
  if(!dot)burst(e.x,e.y,e.col,5,85);
- if(e.hp<=0&&(revivePhoenix(e)||splitSkeleton(e)))return;
+ if(e.hp<=0){if(revivePhoenix(e))return;discoverBeast(e);if(splitSkeleton(e))return}
  if(e.hp<=0){const reward=e.rewardFactor??1;if(reward<=0){burst(e.x,e.y,e.col,8,90);return}let large=e.type==="boss",mini=e.type==="mini";if(large&&run.wave===FINAL_WAVE)run.finalBossKills++;run.kills++;run.score+=(large?900:mini?450:60)*reward;let coins=(large?125:mini?65:7)*reward;const scaling=stageDifficulty(run.stage);const baseGold=Math.round(coins*scaling.gold*run.goldMult*(run.mods.rich?5:1)),extraGold=baseGold*(lootMultiplier()-1);run.coins+=baseGold+extraGold;run.bonusGold=(run.bonusGold||0)+extraGold;run.permXP+=Math.round((large?95:mini?45:5)*scaling.xp*reward);drops.push({x:e.x,y:e.y,amount:(large?65:mini?32:e.type==="brute"?11:6)*reward,t:0});burst(e.x,e.y,e.col,large||mini?36:14,150);if(large||mini){let text=(large?stages[run.stage].boss:stages[run.stage].mini).toUpperCase()+" POKONANY!";if(!run.testOnly){const mult=lootMultiplier();for(let i=0;i<mult;i++)run.stoneLoot.push(rollBossStone(e.type,run.stage,run.luck,mult));text+=" · ◆ "+mult+" kamieni"}toast(text)}}
 }
 function hurt(d){const p=run.p;if(p.inv>0||p.dash>0||run.mods.god)return 0;const before=p.hp;p.hp=Math.max(0,p.hp-d*(1-p.armor));p.inv=.65;p.hit=.2;burst(p.x,p.y,"#ff6a66",12,140);if(p.hp<=0)endRun();return before-p.hp}
@@ -277,13 +278,14 @@ const skills=[
  {id:"nova",tier:"common",icon:"✧",name:"Rozbłysk",desc:"+22,5% bazowej siły Rozbłysku"},
  {id:"wind",tier:"rare",icon:"≋",name:"Krok wiatru",desc:"+3% bazowej szybkości poruszania"},
  {id:"crit",tier:"common",icon:"◇",name:"Oko wilka",desc:"+2 pkt proc. szansy na podwójne obrażenia"},
- {id:"regen",tier:"common",icon:"✚",name:"Lecząca mgła",desc:"+0,5 pkt życia na sekundę"}
+ {id:"regen",tier:"common",icon:"✚",name:"Lecząca mgła",desc:"+2 HP/s za każdą runę. Piąta dodaje też 1% maks. HP/s."}
 ];
 const runeBaseFields=["damage","rate","speed","max","slow","crit","regen","pulseDamage","extra","pierce","homing","bounces"];
 function snapshotRuneBase(p){return Object.fromEntries(runeBaseFields.map(k=>[k,p[k]]))}
 function runeCount(counts,id){return Math.max(0,Math.floor(counts[id]||0))}
+function runeLimit(id){return id==="regen"?5:4}
 function rollRuneChoices(counts,rng=Math.random){
- const pool=skills.filter(s=>runeCount(counts,s.id)<4),choices=[];
+ const pool=skills.filter(s=>runeCount(counts,s.id)<runeLimit(s.id)),choices=[];
  while(pool.length&&choices.length<3){
   const tiers=runeTiers.filter(t=>pool.some(s=>s.tier===t.id));
   let roll=rng()*tiers.reduce((sum,t)=>sum+t.weight,0),tier=tiers[tiers.length-1];
@@ -295,9 +297,10 @@ function rollRuneChoices(counts,rng=Math.random){
 }
 function runeStats(base,counts){
  const n=id=>runeCount(counts,id);
+ const max=Math.round(base.max*(1+.04*n("heart"))),mist=Math.min(5,n("regen"));
  return {damage:base.damage*(1+.04*n("fury")),rate:base.rate*(1+.03*n("swift")),speed:base.speed*(1+.03*n("wind")),
- max:Math.round(base.max*(1+.04*n("heart"))),slow:Math.max(base.slow,Math.min(3,base.slow+.7*n("frost"))),
- crit:Math.min(.85,base.crit+.02*n("crit")),regen:base.regen+.5*n("regen"),pulseDamage:base.pulseDamage*(1+.225*n("nova")),
+ max,slow:Math.max(base.slow,Math.min(3,base.slow+.7*n("frost"))),
+ crit:Math.min(.85,base.crit+.02*n("crit")),regen:base.regen+2*mist+(mist===5?max*.01:0),pulseDamage:base.pulseDamage*(1+.225*n("nova")),
  extra:base.extra+n("echo"),pierce:base.pierce+n("pierce"),homing:Math.min(4,base.homing+n("homing")),bounces:base.bounces+n("bounce")};
 }
 function applyRuneStats(target,heal=0){
@@ -319,7 +322,7 @@ function chooseSkill(){
  state="level";keys.clear();joystick.x=joystick.y=0;
  if(!run.choice)run.choice=rollRuneChoices(run.skillCounts);
  if(!run.choice.length){run.choice=null;state="playing";hidePanel();return}
- panel('<div class="menu-eyebrow">AWANS · POZIOM '+run.level+'</div><h2 class="dialogtitle">Wybierz runę</h2><p class="dialogcopy">Bonus działa automatycznie do końca wyprawy.</p><div class="choices">'+run.choice.map((s,i)=>'<button class="skill rune-'+s.tier+'" data-skill="'+i+'"><span class="skill-icon">'+s.icon+'</span><b>'+s.name+'</b><small>'+s.desc+'</small><span class="tag">'+runeTiers.find(t=>t.id===s.tier).name+' · '+((run.skillCounts[s.id]||0)+1)+'/4</span></button>').join("")+'</div>');
+ panel('<div class="menu-eyebrow">AWANS · POZIOM '+run.level+'</div><h2 class="dialogtitle">Wybierz runę</h2><p class="dialogcopy">Bonus działa automatycznie do końca wyprawy.</p><div class="choices">'+run.choice.map((s,i)=>'<button class="skill rune-'+s.tier+'" data-skill="'+i+'"><span class="skill-icon">'+s.icon+'</span><b>'+s.name+'</b><small>'+s.desc+'</small><span class="tag">'+runeTiers.find(t=>t.id===s.tier).name+' · '+((run.skillCounts[s.id]||0)+1)+'/'+runeLimit(s.id)+'</span></button>').join("")+'</div>');
  screen.querySelectorAll(".skill").forEach(b=>b.onclick=()=>{if(state!=="level")return;let s=run.choice[Number(b.dataset.skill)];run.skillCounts[s.id]=(run.skillCounts[s.id]||0)+1;applyRuneStats(run,s.id==="heart"?20:0);run.choice=null;state="playing";hidePanel();toast("RUNA: "+s.name);updateHud()});
 }
 let runeHoldSource=null;
@@ -334,7 +337,7 @@ function openRunePreview(source){
  const rows=[
  ["Obrażenia",pct("damage")+" · "+fmt(p.damage)],["Szybkość strzału",pct("rate")+" · "+fmt(p.rate)+"/s"],
  ["Szybkość ruchu",pct("speed")],["Maks. życie",delta("max")+" · "+p.max],
- ["Szansa krytyczna","+"+fmt((p.crit-b.crit)*100)+" p.p. · "+fmt(p.crit*100)+"%"],["Regeneracja",delta("regen")+"/s · "+fmt(p.regen)+"/s"],
+ ["Szansa krytyczna","+"+fmt((p.crit-b.crit)*100)+" p.p. · "+fmt(p.crit*100)+"%"],["Regeneracja · "+n("regen")+"/5"+(n("regen")>=5?" (+1% HP/s)":""),delta("regen")+"/s · "+fmt(p.regen)+"/s"],
  ["Spowolnienie",delta("slow")+" s · "+fmt(p.slow)+" s"],["Rozbłysk",pct("pulseDamage")],
  ["Dodatkowe pociski",status("extra")],["Przebicie",status("pierce")],["Naprowadzanie",status("homing")],["Odbicie",status("bounces")]
  ];
