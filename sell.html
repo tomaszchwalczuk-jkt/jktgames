@@ -27,12 +27,19 @@
 .parcel button{width:100%;margin-top:5px}
 .parcel .done{background:#ffbb86;color:#241609}
 #list .toShip{border:2px solid #ff795c;background:#301e25}
-#tracking[open] #saleForm{padding-top:10px}</style>
+#tracking[open] #saleForm{padding-top:10px}#olxPanel{padding:0 14px 12px;border:1px solid #296356;background:#142737;border-radius:14px;margin:12px 0}#olxPanel summary{color:#52e8c1;font-weight:650}#olxPanel button{margin:4px}#olxPanel textarea{overflow-wrap:anywhere}</style>
 <header><strong>JKT <b>Sell</b></strong><a href="/">← JKT Games</a></header>
-<small>RODZINNA BETA · 0.8</small><p id=msg role=status>Sprawdzam dostęp…</p>
+<small>RODZINNA BETA · 0.9</small><p id=msg role=status>Sprawdzam dostęp…</p>
 <main hidden id=home><div class=row><h1>Mój magazyn</h1><button class=primary id=add>＋ Dodaj przedmiot</button></div>
-<section id=shipping aria-labelledby=shipTitle><h2 id=shipTitle aria-live=polite></h2><p id=shipHint></p><div id=shipList></div><div id=shipError role=alert></div></section><div id=summary></div><section id=centre><h2>Centrum sprzedaży</h2><div id=metrics></div><div id=tasks></div><details><summary>Oferty na portalach</summary><div id=liveRows></div></details><details><summary id=historyLabel>Historia sprzedaży</summary><div id=historyRows></div></details><details><summary>Sugestie cenowe</summary><p>Po 14 dniach proponujemy obniżkę o 5%, po 30 dniach o 10%. To propozycje względem ceny w magazynie. Ceny na portalach pozostają bez zmian.</p><div id=reductions></div></details></section><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
-<div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Otwórz przedmiot i rozwiń „Przygotuj ogłoszenia”. W podglądzie skopiujesz treść dla każdego portalu.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div><details><summary>OLX · przygotowanie integracji</summary><p>Do rejestracji aplikacji potrzebne są konto OLX Polska i publiczny adres HTTPS do powrotu po logowaniu. Integracja wymaga akceptacji OLX. Adres powrotu nie jest jeszcze uruchomiony.</p><p>Proponowany opis do zgłoszenia</p><p>JKT Sell to prywatna aplikacja rodzinna do przygotowywania i zarządzania własnymi ogłoszeniami. Użytkownik autoryzuje dostęp do swojego konta OLX, zatwierdza publikację i monitoruje status ofert, aby po sprzedaży zakończyć nieaktualne ogłoszenia.</p><a href="https://developer.olx.pl/docs/getting-access-to-api" target="_blank" rel="noopener noreferrer">Rejestracja aplikacji w OLX ↗</a></details></details></main>
+<section id=shipping aria-labelledby=shipTitle><h2 id=shipTitle aria-live=polite></h2><p id=shipHint></p><div id=shipList></div><div id=shipError role=alert></div></section><details id=olxPanel><summary>OLX Polska · <span id=olxState>Sprawdź połączenie</span></summary><p id=olxNote role=status></p><button hidden id=connectOlx>Połącz z OLX</button> <button hidden id=forgetOlx>Odłącz od JKT Sell</button> <button id=checkOlx>Sprawdź status</button>
+<details hidden id=olxSetup><summary>Rejestracja aplikacji · administrator</summary><p>Skopiuj dane do formularza OLX. Wysyłka zgłoszenia i akceptacja regulaminu należą do właściciela konta.</p>
+<label>App name<input readonly value="JKT Sell"></label>
+<label>App website URL<input readonly value="https://jktgames.pl/sell.html"></label>
+<label>Redirect URI<textarea readonly rows=3>https://grskrhtojtasqhldocnz.supabase.co/functions/v1/jkt-olx</textarea></label>
+<label>App description<textarea readonly rows=6>JKT Sell to prywatny magazyn rodzinny. Planujemy umożliwić użytkownikom autoryzację ich kont OLX, publikację własnych ofert po zatwierdzeniu, aktualizowanie cen i statusów oraz obsługę zamówień i zakończenie ofert po sprzedaży na innym portalu.</textarea></label>
+<a href="https://developer.olx.pl/" target=_blank rel="noopener noreferrer">Portal deweloperski OLX ↗</a>
+<p>Po zatwierdzeniu aplikacji zapisz dane w sekretach Supabase pod nazwami JKT_OLX_CLIENT_ID i JKT_OLX_CLIENT_SECRET. Nie wpisuj ich w ogłoszeniu.</p></details></details><div id=summary></div><section id=centre><h2>Centrum sprzedaży</h2><div id=metrics></div><div id=tasks></div><details><summary>Oferty na portalach</summary><div id=liveRows></div></details><details><summary id=historyLabel>Historia sprzedaży</summary><div id=historyRows></div></details><details><summary>Sugestie cenowe</summary><p>Po 14 dniach proponujemy obniżkę o 5%, po 30 dniach o 10%. To propozycje względem ceny w magazynie. Ceny na portalach pozostają bez zmian.</p><div id=reductions></div></details></section><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
+<div id=list></div><details><summary>Portale sprzedażowe</summary><p>Publikowanie ogłoszeń pozostaje ręczne. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Otwórz przedmiot i rozwiń „Przygotuj ogłoszenia”. W podglądzie skopiujesz treść dla każdego portalu.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div></details></main>
 <dialog id=studio><strong>Korekta zdjęcia</strong><p>Oryginał w magazynie zastąpisz po zapisaniu wpisu. Sprawdź, czy widać wszystkie wady.</p>
 <details><summary>Przed korektą</summary><img id=before></details>
 <canvas id=preview></canvas>
@@ -109,6 +116,33 @@ const $=id=>document.getElementById(id), modal=$('modal'), fields=$('fields'), m
 let db,uid,items=[],current,photos=[],dirty=false;
 const table=()=>db.from('jkt_sell_items'), msg=t=>$('msg').textContent=t, err=t=>$('error').textContent=t;
 $('filter').innerHTML+=$('state').innerHTML;
+const olxKey='jkt-olx-state'
+let linking=false;
+async function linkOLX(action='status',args={}){
+if(linking)return;
+linking=true;
+const state=$('olxState'),note=$('olxNote'),join=$('connectOlx'),drop=$('forgetOlx');
+join.hidden=drop.hidden=true;state.textContent='Sprawdzam…';note.textContent='';
+try{
+const {data,error}=await db.functions.invoke('jkt-olx',{body:{action,...args}})
+if(error||!data)throw Error()
+if(data.issue){state.textContent='Sprawdź status';note.textContent=data.issue;return}
+if(action==='start'){
+let target=new URL(data.authorize);
+if(target.origin!=='https://www.olx.pl'||target.searchParams.get('state')!==data.nonce)throw Error()
+sessionStorage.setItem(olxKey,data.nonce);location.assign(target.href);return
+}
+state.textContent=data.linked?'Zapisano połączenie':data.ready?'Niepołączone':'Wymagana konfiguracja';
+join.hidden=!data.ready||data.linked;drop.hidden=!data.linked;
+note.textContent=data.linked?'Autoryzacja zapisana. Publikacja i aktualizacja ofert pozostają ręczne.':data.ready?'Połącz własne konto OLX, aby zezwolić na odczyt i zapis. Samo połączenie niczego nie publikuje.':'Potrzebna jest akceptacja aplikacji i konfiguracja danych OLX przez administratora.';
+if(action==='disconnect')note.textContent='Usunięto dane połączenia z JKT Sell. Sprawdź też uprawnienia na koncie OLX.'
+}catch{state.textContent='Nie potwierdzono połączenia';note.textContent='Sprawdź połączenie z internetem i logowanie.'}
+finally{linking=false}
+}
+$('connectOlx').onclick=()=>linkOLX('start');
+$('forgetOlx').onclick=()=>{if(confirm('Usunąć zapisane dane autoryzacji OLX z JKT Sell? Ogłoszenia pozostaną na portalu.'))linkOLX('disconnect')};
+$('checkOlx').onclick=()=>linkOLX();
+$('olxPanel').ontoggle=()=>{if($('olxPanel').open&&$('olxState').textContent==='Sprawdź połączenie')linkOLX()};
 async function start(){
 const c=window.JKT_CONFIG;
 db=supabase.createClient(c.supabaseUrl,c.supabasePublishableKey,{auth:{flowType:'pkce',storageKey:'jkt-auth-v1'}});
@@ -120,7 +154,16 @@ const {data,error}=await db.from('jkt_members').select('role').eq('user_id',uid)
 if(error)throw error;
 if(!['member','admin'].includes(data?.role))return msg('Dostęp mają członkowie rodziny i administratorzy JKT Games.');
 if(data.role==="admin"){$("adminPanel").hidden=false;$("adminPanel").ontoggle=()=>{if($("adminPanel").open)report()}}
+$('olxSetup').hidden=data.role!=='admin';
 await refresh()
+if(location.hash.startsWith('#olx=')){
+const ticket=location.hash.slice(5);history.replaceState(null,'',location.pathname);
+let nonce=sessionStorage.getItem(olxKey);sessionStorage.removeItem(olxKey)
+$('olxPanel').open=true;
+if(nonce&&/^[a-f0-9-]{36}$/.test(ticket))await linkOLX('finish',{ticket,nonce});
+else $('olxState').textContent='Połączenie anulowane lub wygasłe';
+$('olxPanel').scrollIntoView()
+}
 }
 async function refresh(){
 let rows=[];
