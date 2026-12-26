@@ -217,3 +217,27 @@
 @media(max-width:760px),(pointer:coarse){.touch-actions{gap:5px}.touch-actions .ability{width:53px;height:53px;font-size:21px}.touch-actions .ability small{font-size:8px}.rune-preview{padding:10px}.rune-preview h2{font-size:19px}.rune-stat{font-size:11px}.rune-stat b{font-size:12px}.rune-list{gap:3px 8px}}
 
 #regionalStatus:empty{display:none}#regionalStatus{max-width:240px;text-align:center;white-space:normal}#heroForm{display:grid;gap:10px;max-width:400px;margin:12px auto}#heroForm input{background:#162321;color:#f6ead3;border:1px solid #55716a;border-radius:6px;padding:10px;width:100%}#heroList{max-width:400px}
+
+
+/* Moonlit campaign */
+body{background:radial-gradient(ellipse at 42% 0%,#192e39,#090f16 64%);--gold:#edca89;--mint:#93eddf;--line:#33434d}
+.gameframe{border-color:#877452;box-shadow:0 22px 65px #01070bc9,0 0 0 4px #111c25,0 0 0 5px #75634655}
+.overlay:has(.menu-logo){
+ background:linear-gradient(90deg,#03101b15,#030c17a8 40%,#030c179e 60%,#03101b0a),url("cover.webp") center center/cover no-repeat,#09151e;
+ backdrop-filter:none
+}
+.menu-logo{color:#fff4d8;letter-spacing:.045em;text-shadow:0 3px 4px #000,0 0 32px #9ee8ff45}
+.menu-logo em{color:#edc47a;letter-spacing:.015em}
+.menu-eyebrow{display:flex;align-items:center;justify-content:center;gap:14px;color:#c5f6ef;text-shadow:0 1px 5px black}
+.menu-eyebrow:before,.menu-eyebrow:after{content:"";width:48px;height:1px;background:linear-gradient(90deg,transparent,#ebc481)}
+.menu-eyebrow:after{transform:rotate(180deg)}
+.menu-copy{color:#deebee;text-shadow:0 1px 6px #000}
+.camp-stage{background:linear-gradient(105deg,#132935ea,#0a1723ef);box-shadow:inset 0 1px #ffffff12,0 4px 16px #0004}
+.camp-menu .btn{border-radius:6px;box-shadow:inset 0 1px #fff3,0 4px 12px #0006}
+.camp-menu .btn.secondary{background:linear-gradient(#1b3140f5,#0b1926f5);border-color:#617b89;color:#e3edf3}
+.camp-menu #startGame{background:linear-gradient(115deg,#c59350,#ffe4a6 48%,#cd9b53);border-color:#f5d399;color:#231708}
+.meter.health,.meter.xp{box-shadow:0 1px 4px #01040a99,inset 0 1px 4px #0009}
+@media(max-width:620px){
+ .overlay:has(.menu-logo){background-position:72% center;background-image:linear-gradient(#020a1244,#03101bd4 55%,#040c16df),url("cover.webp")}
+ .menu-logo{letter-spacing:0}
+}

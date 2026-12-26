@@ -69,7 +69,9 @@ function updateSidebar(){
 function randSeed(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
 function resize(){
  let rect=frame.getBoundingClientRect(),oldW=W,oldH=H;W=rect.width<620?580:1000;H=Math.round(W*rect.height/Math.max(1,rect.width));
- canvas.width=W;canvas.height=H;
+ const density=Math.max(1,Math.min(2,(window.devicePixelRatio||1)*rect.width/W,Math.sqrt(2100000/(W*H))));
+ canvas.width=Math.round(W*density);canvas.height=Math.round(H*density);
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
  if(run){mouseMove.active=false;for(const o of [run.p,...(run.hazards||[]),...enemies,...bullets,...enemyShots,...drops,...particles,...floating]){o.x*=W/oldW;o.y*=H/oldH}}
  previewPlayer.x=W*.5;previewPlayer.y=H*.65;makeTerrain();
 }
@@ -483,6 +485,11 @@ function drawProjectile(b,enemy=false){
  const lift=enemy?9:10;
  if(!enemy&&b.trail?.length>1){ctx.save();ctx.lineCap="round";for(let i=1;i<b.trail.length;i++){let p=b.trail[i-1],q=b.trail[i];ctx.globalAlpha=(i/b.trail.length)*.48;line(ctx,p.x,p.y-lift,q.x,q.y-lift,b.homing?"#9fe8ff":"#d6f1c7",2.4)}ctx.restore()}
  let a=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(b.x,b.y-lift);ctx.rotate(a);
+ if(!enemy||b.spear){
+  const tone=enemy?"#ff8465":b.homing?"#67cfff":"#6cffe2";
+  poly(ctx,[[-44,0],[-4,-3],[5,0],[-4,3]],tone+"50");
+  line(ctx,-24,0,4,0,tone,1.3);
+ }
  if(enemy&&b.fire){light(ctx,0,0,b.r*5,"#ff6b22",.62);poly(ctx,[[-b.r*3,0],[-b.r*1.2,-b.r*.75],[b.r,-b.r*.62],[b.r*1.45,0],[b.r,b.r*.62],[-b.r*1.1,b.r*.75]],"#ff6129");ellipse(ctx,0,0,b.r*.8,b.r*.68,"#ffda70","#fff1b1",1.3);line(ctx,-b.r*3,0,-b.r*.6,0,"#ffb33f",3)}
  else if(enemy&&b.bat){light(ctx,0,0,b.r*4,b.color,.3);const wing=5+Math.sin(clock*20)*3;poly(ctx,[[-5,0],[-10,-wing],[0,-3],[10,-wing],[5,0],[0,5]],"#48203f","#ee87ac",1)}
  else if(enemy&&b.spear){line(ctx,-14,0,12,0,"#b8e3ff",3);poly(ctx,[[14,0],[5,-5],[1,0],[5,5]],"#d9f9ff","#80caff",1)}
@@ -492,7 +499,8 @@ function drawProjectile(b,enemy=false){
  ctx.restore();
 }
 function render(dt){
- const biome=biomes[run?.biome??stageBiome(selectedStage)];if(terrainDirty){renderGround(biome);terrainCache.width=W;terrainCache.height=H;terrainCache.getContext("2d").drawImage(canvas,0,0);terrainDirty=false}else ctx.drawImage(terrainCache,0,0);
+ const biome=biomes[run?.biome??stageBiome(selectedStage)];if(terrainDirty){renderGround(biome);terrainCache.width=canvas.width;terrainCache.height=canvas.height;terrainCache.getContext("2d").drawImage(canvas,0,0);terrainDirty=false}else ctx.drawImage(terrainCache,0,0,W,H);
+ drawAtmosphere(biome);
  if(run)drawHazards();
  // XP orbs
  for(let d of drops){let bob=Math.sin(d.t*4)*2;light(ctx,d.x,d.y,19,"#86ffd3",.32);poly(ctx,[[d.x,d.y-7+bob],[d.x+5,d.y+bob],[d.x,d.y+7+bob],[d.x-5,d.y+bob]],"#a7f6d5","#e5ffdf",1)}
@@ -508,7 +516,11 @@ function render(dt){
  }
  actors.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
  if(run){for(let e of enemies)if(e.spawn>0)drawSpawnWarning(e);for(let b of bullets)drawProjectile(b);for(let b of enemyShots)drawProjectile(b,true)}
- for(let q of particles){if(state==="playing"){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt}if(q.life>0){ctx.save();ctx.globalAlpha=clamp(q.life/q.max,0,1);if(q.ring){let r=(1-q.life/q.max)*180;ellipse(ctx,q.x,q.y,r,r,null,q.col,4);ellipse(ctx,q.x,q.y,r*.8,r*.8,null,"#82e1c4",1.5)}else ellipse(ctx,q.x,q.y,q.r,q.r,q.col);ctx.restore()}}
+ for(let q of particles){if(state==="playing"){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt}if(q.life>0){ctx.save();ctx.globalAlpha=clamp(q.life/q.max,0,1);if(q.ring){let r=(1-q.life/q.max)*180;ellipse(ctx,q.x,q.y,r,r,null,q.col,4);ellipse(ctx,q.x,q.y,r*.8,r*.8,null,"#82e1c4",1.5)}else {
+ const len=Math.min(.036,10/(Math.hypot(q.vx,q.vy)||1));
+ line(ctx,q.x-q.vx*len,q.y-q.vy*len,q.x,q.y,q.col,Math.max(1,q.r));
+ ellipse(ctx,q.x,q.y,q.r*.7,q.r*.7,"#ffefcc");
+ }ctx.restore()}}
  particles=particles.filter(q=>q.life>0);
  for(let f of floating){if(state==="playing"){f.life-=dt;f.y-=30*dt}if(f.life>0){ctx.save();ctx.globalAlpha=clamp(f.life/.35,0,1);ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.strokeStyle="#17241c";ctx.lineWidth=3;ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);ctx.restore()}}
  floating=floating.filter(q=>q.life>0);
@@ -533,4 +545,5 @@ initRPG();new ResizeObserver(resize).observe(frame);resize();menu();let pc=$("po
 
 
 if(typeof initCloudSave==="function")initCloudSave();
+
 
