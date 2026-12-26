@@ -29,6 +29,7 @@ function paintActor(c,s,size,hit){
  return h;
 }
 function paintRanger(c,p,scale,flip,bob,step){
+ if(movingRanger(c,p,flip))return true;
  const s=paintedCast[weaponId];if(!s)return false;
  const release=(p.fired||0)/.15;
  c.save();c.scale(flip,1);c.translate(-release*2,15-bob*1.6);

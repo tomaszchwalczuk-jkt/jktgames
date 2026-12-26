@@ -391,6 +391,7 @@ function showEnd(){
  const lootBlock=win?'<div class="victory-loot"><h3>'+(test?'Przykładowy łup testowy · nieotrzymany':run.saved?'Łup zapisany w ekwipunku':'Łup w pamięci · zapis oczekuje')+'</h3><div class="loot-items loot-reveal">'+run.loot.map(i=>itemCard(i,false)).join("")+'</div></div>':'';
  let status=test?"Test bossa — bez przyznawania łupów, XP, złota i odblokowań.":(run.saved?"✓ Postęp zapisany.":"⚠ Zapis nie powiódł się. Nie odświeżaj strony — ponów zapis.")+(run.newLevels?" Awans! +"+run.newLevels+" pkt rozwoju.":"")+(run.unlockedNext?" Odblokowano planszę "+(highestUnlocked()+1)+".":win&&profile.cleared.length===stages.length?" Kampania ukończona!":"")+(mod?" Mody aktywne.":"");
  panel('<div class="menu-eyebrow">'+(test?"TEST BOSSA · BEZ ZAPISU":win?"PLANSZA UKOŃCZONA!":run.newRecord?"NOWY REKORD!":"WYPRAWA ZAKOŃCZONA")+'</div><h2 class="dialogtitle">'+(win?"Zwycięstwo: "+stages[run.stage].name:run.p.hp<=0?"Ciemność zwyciężyła":"Powrót do obozu")+'</h2><div class="summarygrid rpg-summary"><div><strong>'+run.clearedWaves+'/20</strong><small>Fale</small></div><div><strong>◈ '+run.goldEarned+'</strong><small>Złoto</small></div><div><strong>'+run.xpEarned+'</strong><small>XP postaci</small></div><div><strong>◆ '+run.reward+'</strong><small>Dusze</small></div></div>'+lootBlock+stoneRewardsBlock(run.stoneLoot)+'<p class="dialogcopy '+(!test&&run.saved?'saved-reward-note':'')+'">'+status+'</p><div class="rpg-actions">'+(!test&&!run.saved?'<button class="btn" id="retrySave">Ponów zapis</button>':'')+'<button class="btn secondary" id="backHome">Obóz</button><button class="btn sub" id="retry">Powtórz planszę</button>'+(!test&&run.stoneLoot?.length?'<button class="btn secondary" id="rewardStones">Kamienie z bossów</button>':'')+(win&&!test?'<button class="btn secondary" id="rewardGear">Zobacz łup</button><button class="btn" id="nextStage">'+(profile.cleared.length<stages.length?'Następna plansza':'Szlak Łowcy')+'</button>':'')+'</div>',true);
+ if(win)victoryBadge();
  buttonBind("retrySave",()=>{run.saved=persistRPG();showEnd()});
  buttonBind("retry",()=>{selectedStage=run.stage;startRun()});buttonBind("backHome",menu);buttonBind("rewardGear",()=>inventory("recent",false));buttonBind("rewardStones",()=>openStoneForge("sockets"));buttonBind("nextStage",()=>campaign());
 }
@@ -416,10 +417,11 @@ function update(dt){
  for(let k of ["dashCD","pulseCD","dash","inv","hit","shotCd","fired"])p[k]=Math.max(0,p[k]-dt);
  if(p.regen)p.hp=Math.min(p.max,p.hp+p.regen*dt);
  tickRegional(dt);if(state==="ended")return;if(!(p.stun>0))updateSalvos(dt);let m=movement();
+ const oldX=p.x,oldY=p.y;
  if(p.dash>0){p.x+=p.dx*740*dt;p.y+=p.dy*740*dt;if(Math.random()<.7)burst(p.x,p.y,"#c0f1d0",2,30)}
  else if(m.moving){const step=Math.min(m.limit,p.speed*dt*(p.webbed?1/3:1));p.x+=m.x*step;p.y+=m.y*step;p.a=Math.atan2(m.y,m.x)}
  else if(p.shotCd<=0&&!(p.stun>0)){let e=nearest();if(e){let delay=shoot(e);p.shotCd=Math.max(1/p.rate,delay+.025)}}
- collide(p);
+ collide(p);trackRanger(p,oldX,oldY,m,dt);
  if(run.pending.length){run.spawnTimer-=dt;if(run.spawnTimer<=0){if(spawnEnemy(run.pending[0])){run.pending.shift();run.spawnTimer=.24}else run.spawnTimer=.1}}
  for(let e of enemies){if(e.hp<=0)continue;e.t+=dt;e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);e.spawn=Math.max(0,e.spawn-dt);if(e.spawn>0)continue;
  if(e.burn>0){e.burn=Math.max(0,e.burn-dt);e.burnTick+=dt;if(e.burnTick>=.5){e.burnTick-=.5;strike(e,run.p.burn*.5,false,true);if(e.hp<=0)continue}}else e.burnTick=0;
