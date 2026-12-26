@@ -21,7 +21,82 @@ const regionalConfigs={
  thorn:{r:20,hp:116,speed:49,damage:22,col:"#ce96e0",label:"Cierniowa Dusza",art:"wisp"}
 };
 const regionPools=[["ghost","boar","spider"],["silver","mercury","fumes"],["magma","hound","phoenix"],["skeleton","spikes","diamond"],["necromancer","tormented","vampire"],["imp","devil","thorn"]];
-function regionalPool(stage){const b=stageBiome(stage);return (stage<120&&b<6)?regionPools[b]:null}
+const lateFoes=[
+ ["legion","Legionista","brute","#ffda86",155,65,215,3.8,"🛡"],
+ ["pilum","Oszczepnik","spitter","#ffb065",98,78,485,3.2,"➶"],
+ ["oracle","Wyrocznia","wisp","#79ffe1",85,69,420,5,"✚"],
+ ["ram","Piekielny Taran","brute","#ff5936",148,86,315,4,"♈"],
+ ["cinder","Siewca Popiołu","spitter","#ffc560",104,73,495,4.6,"♨"],
+ ["ember","Żarłacz Iskier","stalker","#ff9950",96,101,255,3.7,"✹"],
+ ["eclipse","Zaćmienie","wisp","#bc98ff",102,71,390,5,"☾"],
+ ["weaver","Tkacz Nocy","spitter","#799fff",110,82,450,4,"✧"],
+ ["reaper","Żniwiarz","stalker","#edabff",118,94,340,3.6,"❯"],
+ ["warden","Bastion","brute","#80e8ff",168,59,335,5,"♜"],
+ ["ballista","Kusznik Cytadeli","spitter","#ff87af",115,76,540,3.9,"➳"],
+ ["regent","Czarny Regent","wisp","#ffe394",136,77,460,4.5,"♛"]
+];
+for(const [type,label,art,col,hp,speed,range,period,sigil] of lateFoes){
+ regionalConfigs[type]={label,art,col,hp,speed,range,period,sigil,r:art==="brute"?23:18,damage:art==="brute"?24:19};
+}
+for(let i=0;i<lateFoes.length;i+=3)regionPools.push(lateFoes.slice(i,i+3).map(row=>row[0]));
+function regionalPool(stage){return regionPools[stage<120?stageBiome(stage):Math.floor(stage/CHAPTER_SIZE)]??null}
+
+function lateAttack(e,p,dt,d,a,factor){
+ if(e.charge>0){e.charge=Math.max(0,e.charge-dt);return {angle:e.chargeAngle,mult:3.7}}
+ if(e.windup>0){
+  e.windup=Math.max(0,e.windup-dt);
+  const ang=e.chargeAngle;
+  if(e.windup>0)return {angle:ang,mult:0};
+  e.cd=e.period*factor;
+  const shot=(offset,speed,r=6,opts={})=>fireEnemy(e,ang+offset,speed,r,{color:e.col,...opts});
+  switch(e.type){
+   case "legion":for(const i of [-1,0,1])shot(i*.36,295,8,{life:.52,spear:true});break;
+   case "pilum":shot(0,365,6,{spear:true});shot(0,205,6,{spear:true});break;
+   case "oracle":{
+    const ally=enemies.filter(o=>o!==e&&o.hp>0&&!o.spawn&&o.hp<o.max&&regionalConfigs[o.type]&&o.type!=="oracle"&&distance(o,e)<235&&!lineBlocked(e,o)).sort((u,v)=>u.hp/u.max-v.hp/v.max)[0];
+    if(ally)healEnemy(ally,ally.max*.12);else shot(0,225);break;
+   }
+   case "ram":addHazard("flame",e.x,e.y,43,e.damage,{life:3});e.charge=.58;break;
+   case "cinder":for(const i of [-1,0,1])addHazard("flame",e.mark.x+Math.sin(ang)*i*73,e.mark.y-Math.cos(ang)*i*73,34,e.damage,{life:2.6});break;
+   case "ember":for(let i=0;i<8;i++)shot(i*tau/8,184,5,{life:1.55,fire:true});break;
+   case "eclipse":addHazard("gas",e.mark.x,e.mark.y,55,e.damage,{life:.15,effect:"confuse"});break;
+   case "weaver":addHazard("web",e.mark.x,e.mark.y,49,0,{life:3});shot(0,200);break;
+   case "reaper":for(const side of [-1,1])fireCurved(e,e.mark,side,245);break;
+   case "warden":addCrystalWall(e,e.mark);shot(0,210,10);break;
+   case "ballista":for(const i of [-1,0,1])shot(i*.15,370,5,{spear:true});break;
+   case "regent":addHazard("thornRing",e.x,e.y,28,e.damage,{life:1.35,maxR:225,oldR:28});break;
+  }
+  return {angle:ang,mult:0};
+ }
+ if(e.cd<=0&&d<=e.range&&!lineBlocked(e,p)){
+  e.mark={x:p.x,y:p.y};e.chargeAngle=a;e.windup=.9;
+  return {angle:a,mult:0};
+ }
+ if(e.art==="brute"||e.type==="ember")return null;
+ return {angle:a+(d<175?2.45:d<295?e.flank*1.35:0),mult:d<295?.72:1};
+}
+function drawLateSign(e){
+ ctx.save();
+ const {x,y,r,col}=e;
+ ctx.fillStyle=col;ctx.textAlign="center";ctx.font="bold 17px system-ui";
+ ctx.fillText(e.sigil,x,y-r*1.8-3);
+ if(e.windup>0){
+  const a=e.chargeAngle,m=e.mark,c="#ff4559";
+  ctx.globalAlpha=.72+.22*Math.sin(clock*10);
+  if(["cinder","eclipse","weaver"].includes(e.type)){
+   const n=e.type==="cinder"?1:0;
+   for(let i=-n;i<=n;i++)ellipse(ctx,m.x+Math.sin(a)*i*73,m.y-Math.cos(a)*i*73,n?34:e.type==="weaver"?49:55,n?34:e.type==="weaver"?49:55,"#ff334433",c,3);
+  }else if(["ember","regent","oracle"].includes(e.type))ellipse(ctx,x,y,r+12,r+12,null,e.type==="oracle"?col:c,3);
+  else{
+   const spread=e.type==="ballista"?.15:e.type==="legion"?.36:0;
+   for(const offset of spread?[-spread,0,spread]:[0]){
+    const len=e.type==="ram"?e.speed*3.7*.58:e.range;
+    line(ctx,x,y,x+Math.cos(a+offset)*len,y+Math.sin(a+offset)*len,c,2);
+   }
+  }
+ }
+ ctx.restore();
+}
 function hazards(){return run.hazards||(run.hazards=[])}
 function addHazard(type,x,y,r,damage,extra={}){
  const list=hazards();if(list.length>=100)return;
@@ -86,6 +161,7 @@ function tickRegional(dt){
 function regionalAttack(e,p,dt){
  if(!regionalConfigs[e.type])return undefined;
  e.cd-=dt;const d=distance(e,p),a=Math.atan2(p.y-e.y,p.x-e.x),factor=e.attackFactor||1;
+ if(e.sigil)return lateAttack(e,p,dt,d,a,factor);
  if(e.type==="devil"&&!e.initialFlame){e.initialFlame=true;addHazard("flame",e.x,e.y,54,e.damage)}
  if(e.type==="necromancer"){
   e.summonCd=(e.summonCd??8)-dt;if(e.summonCd<=0){callMinion(e);e.summonCd=8}
@@ -197,6 +273,7 @@ function drawRegionalEnemy(e){
   if(e.type==="tormented")ellipse(ctx,x,y-r*.6,r*.36,r*.47,null,"#d4f4ff",2);
   ctx.restore();
  }
+ if(e.sigil)drawLateSign(e);
  if(e.hp<e.max){ctx.fillStyle="#151918";ctx.fillRect(e.x-e.r,e.y-e.r*1.8,e.r*2,4);ctx.fillStyle=e.col;ctx.fillRect(e.x-e.r,e.y-e.r*1.8,e.r*2*clamp(e.hp/e.max,0,1),4)}
  ctx.fillStyle=e.col;ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText(conf.label,e.x,e.y+e.r+15);
  return true
