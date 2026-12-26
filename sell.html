@@ -1,18 +1,24 @@
 <!doctype html><html lang="pl"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>JKT Sell · Magazyn</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:980px;padding:20px;background:#0a1220;color:#eef6ff;font:16px/1.5 system-ui;color-scheme:dark}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:24px;letter-spacing:-1px}b,a,small{color:#52e8c1}a{text-decoration:none}small{letter-spacing:2px}header{border-bottom:1px solid #293745;padding-bottom:16px;margin-bottom:32px}h1{font-size:clamp(26px,5vw,40px);margin:4px 0 16px;letter-spacing:-1px}p,label{color:#b6c6d9}button,input,textarea,select,.pick{font:inherit;border:1px solid #35445c;background:#152237;color:inherit;padding:12px;border-radius:12px;min-width:0}button,.pick{cursor:pointer;font-weight:600}button:hover,.pick:hover{border-color:#52e8c1}.primary{color:#062821;background:#52e8c1;border:0;padding:14px 20px}input,textarea,select{width:100%;margin:5px 0 14px}label,.row input{flex:1;min-width:130px}#summary{padding:20px;background:linear-gradient(110deg,#124642,#192945);border-radius:18px;margin:18px 0}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}#list button{text-align:left;overflow-wrap:anywhere;padding:18px}#list span{display:block;color:#a6bad3;font-weight:400;margin:6px 0}dialog{background:#0d1828;color:inherit;border:1px solid #344565;border-radius:20px;width:min(560px,96vw);padding:20px}dialog::backdrop{background:#020914cf}img{width:86px;height:86px;object-fit:cover;border-radius:8px;display:block}#gallery{display:flex;gap:6px;overflow:auto;margin:12px 0}#gallery button{padding:4px;font-size:13px}.danger,[role=alert]{color:#ffb2a1}fieldset{border:0;padding:0;margin:0;min-width:0}button:disabled{opacity:.55}
-</style>
+#preview,#before{width:100%;height:auto}#gallery>div{min-width:88px}#gallery button{display:block;width:100%;margin-top:4px}#gallery{padding-bottom:10px}#idea p{white-space:pre-line;overflow-wrap:anywhere;color:#e1f3f5}#idea button{margin:0 4px 6px 0}summary{cursor:pointer;padding:14px 0}#adminPanel{margin-top:18px;border-top:1px solid #35445c}#studio{max-height:90dvh}#preview{cursor:crosshair}#answers{margin-top:8px}</style>
 <header><strong>JKT <b>Sell</b></strong><a href="/">← JKT Games</a></header>
-<small>RODZINNA BETA · 0.2</small><p id=msg role=status>Sprawdzam dostęp…</p>
+<small>RODZINNA BETA · 0.3</small><p id=msg role=status>Sprawdzam dostęp…</p>
 <main hidden id=home><div class=row><h1>Mój magazyn</h1><button class=primary id=add>＋ Dodaj przedmiot</button></div>
 <div id=summary></div><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
-<div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Treść skopiujesz w edytorze.</p></details></main>
+<div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Treść skopiujesz w edytorze.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div></details></main>
+<dialog id=studio><strong>Korekta zdjęcia</strong><p>Oryginał w magazynie zastąpisz po zapisaniu wpisu. Sprawdź, czy widać wszystkie wady.</p>
+<details><summary>Przed korektą</summary><img id=before></details>
+<canvas id=preview></canvas>
+<label>Jasność<input type=range id=light min=65 max=145></label><label>Kontrast<input type=range id=contrast min=70 max=145></label>
+<p>Automatycznie przycinamy jednolite brzegi. Aby uzyskać jasne tło, zaznacz obrys przedmiotu kolejnymi dotknięciami.</p>
+<button id=undo>Cofnij punkt</button> <button id=full>Pełny kadr</button><hr><button id=cancelPhoto>Anuluj</button> <button class=primary id=acceptPhoto>Zastosuj</button></dialog>
 <dialog id=modal><form id=editor><fieldset id=fields>
 <div class=row><strong id=heading></strong><button type=button id=closeBtn aria-label="Zamknij">✕</button></div>
 <p>Do 6 zdjęć. Zapisujemy pomniejszone kopie. Pierwsze będzie główne.</p>
 <div class=row><label class=pick>Aparat<input hidden type=file accept="image/*" capture=environment></label><label class=pick>Galeria<input hidden type=file accept="image/*" multiple></label></div>
 <div id=gallery></div>
-<section style="padding:14px;background:#12343b;border-radius:16px;margin-bottom:16px"><b>✦ Asystent ogłoszeń</b><div id=idea></div><p id=aiStatus role=status></p><button type=button id=analyze>Analizuj zdjęcia</button></section><label>Nazwa<input id=title required maxlength=150 pattern=".*\S.*"></label>
+<section style="padding:14px;background:#12343b;border-radius:16px;margin-bottom:16px"><b>✦ Asystent ogłoszeń</b><div id=idea></div><label>Odpowiedzi i dodatkowe informacje<textarea id=answers maxlength=2000 rows=3 placeholder="Np. Oryginalny zasilacz, bateria działa ok. 3 godzin"></textarea></label><p id=aiStatus role=status></p><button type=button id=analyze>Analizuj zdjęcia</button></section><label>Nazwa<input id=title required maxlength=150 pattern=".*\S.*"></label>
 <div class=row><label>Cena (zł)<input type=number inputmode=decimal min=0 step=.01 max=99999999 id=price></label><label>Stan ogłoszenia<select id=state><option>Szkic</option><option>Gotowe</option><option>Wystawione</option><option>Sprzedane</option></select></label></div>
 <label>Opis<textarea rows=4 id=description maxlength=5000></textarea></label>
 <label>Prywatne miejsce przechowywania<input id=place maxlength=100 placeholder="np. Garaż, półka 3"></label>
@@ -35,6 +41,7 @@ db.auth.onAuthStateChange((event,s)=>{if(s?.user.id!==uid)location.reload()});
 const {data,error}=await db.from('jkt_members').select('role').eq('user_id',uid).maybeSingle();
 if(error)throw error;
 if(!['member','admin'].includes(data?.role))return msg('Dostęp mają członkowie rodziny i administratorzy JKT Games.');
+if(data.role==="admin"){$("adminPanel").hidden=false;$("adminPanel").ontoggle=()=>{if($("adminPanel").open)report()}}
 await refresh()
 }
 async function refresh(){
@@ -65,39 +72,107 @@ try{
 current=null;draftId=crypto.randomUUID();
 if(x){const {data,error}=await table().select('*').eq('id',x.id).single();if(error)throw error;current=data;
 const cached=await db.from('jkt_sell_ideas').select('suggestion').eq('item',x.id).eq('revision',current.revision).maybeSingle();
-showIdea(cached.data?.suggestion);if(!cached.data)$("aiStatus").textContent="Analiza obejmuje do 3 zapisanych zdjęć.";if(cached.error)$('aiStatus').textContent='Nie udało się odczytać podpowiedzi.'}
-for(let k of ['title','description','place','price','state'])$(k).value=current?.[k]??(k==='state'?'Szkic':'');
+showIdea(cached.data?.suggestion);if(!cached.data)$("aiStatus").textContent="Analiza obejmuje do 6 zapisanych zdjęć.";if(cached.error)$('aiStatus').textContent='Nie udało się odczytać podpowiedzi.'}
+for(let k of ['title','description','answers','place','price','state'])$(k).value=current?.[k]??(k==='state'?'Szkic':'');
 photos=current?.photos||[];gallery();$('heading').textContent=x?'Edytuj przedmiot':'Nowy szkic';$('removeBtn').hidden=!x;modal.scrollTop=0
 }catch{modal.close();msg('Nie udało się otworzyć wpisu. Odśwież stronę.')}finally{fields.disabled=false}
 }
 function showIdea(v){
 const box=$('idea');box.replaceChildren();
-$('aiStatus').textContent=v?'Sprawdź dane przed zapisaniem. Wycena jest orientacyjna, bez porównania ofert.':'Zapisz szkic ze zdjęciem i otwórz go ponownie, aby wykonać analizę.';
+$('aiStatus').textContent=v?'Sprawdź dane przed zapisaniem. Wycena jest orientacyjna, bez porównania ofert.':'Dodaj zdjęcia. Przed analizą zapiszemy szkic automatycznie.';
 $('analyze').textContent=v?'Ponów analizę':'Analizuj zdjęcia';
 if(!v)return;
 function line(t){let p=document.createElement('p');p.textContent=t;box.append(p)}
-function apply(k,label,value){
+function apply(k,label,value,val=v[k]){
 line(value);let b=document.createElement('button');b.type='button';b.textContent=label;
-b.onclick=()=>{if($(k).value&&$(k).value!==String(v[k])&&!confirm('Zastąpić bieżącą wartość pola?'))return;
-$(k).value=v[k];dirty=true;b.textContent='Wstawiono ✓';$('aiStatus').textContent='Zmiany czekają na zapis w magazynie.'};box.append(b)}
+b.onclick=()=>{if($(k).value&&$(k).value!==String(val)&&!confirm('Zastąpić bieżącą wartość pola?'))return;
+$(k).value=val;dirty=true;b.textContent='Wstawiono ✓';$('aiStatus').textContent='Zmiany czekają na zapis w magazynie.'};box.append(b)}
 apply('title','Wstaw tytuł',v.title);apply('description','Wstaw opis',v.description);
-if(v.price!=null)apply('price','Wstaw cenę','Orientacyjnie · '+money(v.price));else line('Za mało danych do wyceny.');
-line('Do sprawdzenia · '+v.questions)
+if(v.price!=null){
+for(let [label,f] of [['Szybka sprzedaż',.9],['Cena optymalna',1],['Wyższa cena',1.1]]){
+let val=Math.min(99999999,Math.max(.01,Math.round(v.price*f*100)/100));
+apply('price','Wybierz '+money(val),label,val)}
+line('Warianty to szacunek AI oraz ±10%.')}
+else line('Za mało danych do wyceny.');
+if(v.cover>0&&v.cover<=6)line('Proponowane zdjęcie główne · nr '+v.cover+' w chwili analizy. Wybierz „Na główne” przy zdjęciu.');
+if(v.cost!=null)line('Koszt odpowiedzi ≈ '+usd(v.cost)+(v.logged?'':' · poza raportem'));
+line(v.questions?'Do sprawdzenia · '+v.questions:'Sprawdź dane przed zapisem.')
 }
 $('analyze').onclick=async()=>{
 let status=$('aiStatus');
-if(!current||dirty||!photos.length){status.textContent='Zapisz szkic ze zdjęciem i otwórz go ponownie.';return}
-if(!confirm('Przesłać do OpenAI pierwsze '+Math.min(3,photos.length)+' zdjęcia do analizy? Usuń wcześniej dane prywatne ze zdjęć. Próba może kosztować środki z konta API. Limit 5 prób dziennie.'))return;
+if(!photos.length){status.textContent='Dodaj co najmniej jedno zdjęcie.';return}
+if(!$('price').reportValidity())return;
+if(!confirm('Zapisać bieżące zmiany w magazynie i wysłać do OpenAI zdjęcia ('+photos.length+') oraz odpowiedzi? Usuń dane prywatne. Analiza jest płatna i zużywa próbę.'))return;
+if(!current||dirty){
+if(!$('title').value.trim())$('title').value='Szkic '+new Date().toLocaleDateString('pl-PL');
+if(!await save(false,true)){status.textContent='Nie potwierdzono zapisu. Analiza wstrzymana.';return}
+showIdea(null)}
 fields.disabled=true;status.textContent='Trwa analiza zdjęć…';
 try{const {data,error}=await db.functions.invoke('jkt-sell-analyze',{body:{id:current.id,revision:current.revision}});
 if(error)throw error;
-if(data.issue)status.textContent=data.issue;else showIdea(data.suggestion)
+if(data.issue)status.textContent=data.issue;else {showIdea(data.suggestion);$('idea').scrollIntoView({block:'start'})}
 }catch{status.textContent='Brak połączenia z asystentem. Sprawdź logowanie i połączenie.'}finally{fields.disabled=false}
+};
+const usd=n=>Number(n).toFixed(6)+' USD';
+async function report(target=null,maximum=null){
+const box=$('report');box.textContent='Pobieranie…';
+const {data,error}=await db.rpc('sell_report',{target,maximum});
+if(error){box.textContent='Nie potwierdzono operacji. Odśwież panel.';return}
+box.replaceChildren();
+const today=new Date().toISOString().slice(0,10),events=data.events;
+function line(t){let p=document.createElement('p');p.textContent=t;box.append(p)}
+for(let [label,rows] of [['Dziś',events.filter(e=>e.stamp.startsWith(today))],['Ten miesiąc',events]])line(label+' · '+rows.length+' analiz · ≈ '+usd(rows.reduce((a,e)=>a+Number(e.usd),0)));
+line('Od wersji 0.3 · UTC · szacunkowe koszty odpowiedzi API. Próby obejmują też błędy. Limit 0 wyłącza analizę.');
+for(let m of data.members){
+let l=document.createElement('label'),i=document.createElement('input'),b=document.createElement('button');
+l.textContent=m.label+' · '+m.used+' prób dziś · limit dzienny';i.type='number';i.min=0;i.max=50;i.required=true;i.value=m.cap;l.append(i);b.textContent='Zapisz limit';b.onclick=()=>{if(i.reportValidity())report(m.id,+i.value)};box.append(l,b)}
+let d=document.createElement('details');d.innerHTML='<summary>Koszt każdej analizy</summary>';box.append(d);
+for(let e of events){let p=document.createElement('p');p.textContent=e.stamp.slice(0,16).replace('T',' ')+' · '+(data.members.find(m=>m.id===e.id)?.label||'—')+' · '+usd(e.usd);d.append(p)}
+}
+let source,idx,points=[],crop;
+const canvas=$('preview');
+function redraw(){
+const [x,y,w,h]=crop,ctx=canvas.getContext('2d');canvas.width=w;canvas.height=h;
+ctx.fillStyle='#f6f6f6';ctx.fillRect(0,0,w,h);ctx.save();
+if(points.length>=3){ctx.beginPath();points.forEach(([a,b])=>ctx.lineTo(a,b));ctx.closePath();ctx.clip()}
+ctx.filter='brightness('+$('light').value+'%) contrast('+$('contrast').value+'%)';ctx.drawImage(source,x,y,w,h,0,0,w,h);ctx.restore();
+if(points.length<3)for(let [a,b] of points){ctx.fillStyle='cyan';ctx.fillRect(a-7,b-7,14,14)}
+}
+async function retouch(i){
+idx=i;source=new Image();source.src=photos[i];await source.decode();$('before').src=source.src;
+points=[];let w=source.naturalWidth,h=source.naturalHeight;crop=[0,0,w,h];$('light').value=$('contrast').value=100;redraw();
+let pixels=canvas.getContext('2d').getImageData(0,0,w,h).data,sum=0,n=0;
+for(let j=0;j<pixels.length;j+=64){sum+=pixels[j]*.3+pixels[j+1]*.59+pixels[j+2]*.11;n++}
+$('light').value=Math.min(122,Math.max(92,100+(130-sum/n)*.28));$('contrast').value=105;
+let margin=0;
+function edge(x,y,dx,dy,len){
+for(let k=0;k<len;k+=3){let j=((y+dy*k)*w+x+dx*k)*4;
+if(Math.abs(pixels[j]-pixels[0])+Math.abs(pixels[j+1]-pixels[1])+Math.abs(pixels[j+2]-pixels[2])>54)return false}
+return true}
+while(margin<Math.min(w,h)*.15&&edge(0,margin,1,0,w)&&edge(0,h-margin-1,1,0,w)&&edge(margin,0,0,1,h)&&edge(w-margin-1,0,0,1,h))margin++;
+margin=Math.max(0,margin-6);crop=[margin,margin,w-margin*2,h-margin*2];redraw();$('studio').showModal()
+}
+canvas.onclick=e=>{let r=canvas.getBoundingClientRect();points.push([(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]);redraw()};
+$('light').oninput=$('contrast').oninput=redraw;
+$('undo').onclick=()=>{points.pop();redraw()};
+$('full').onclick=()=>{points=[];crop=[0,0,source.naturalWidth,source.naturalHeight];redraw()};
+$('cancelPhoto').onclick=()=>$('studio').close();
+$('acceptPhoto').onclick=()=>{
+if(points.length&&points.length<3)return alert('Dodaj trzeci punkt lub cofnij zaznaczenie.');
+let url;for(let q=.9;q>.25;q-=.08){url=canvas.toDataURL('image/jpeg',q);if(url.length<=550000)break}
+if(url.length>550000)return alert('Zdjęcie za duże. Zachowaj oryginał.');
+photos[idx]=url;dirty=true;gallery();$('studio').close()
 };
 function gallery(){
 $('gallery').replaceChildren();
-photos.forEach((url,i)=>{let b=document.createElement('button'),img=new Image();if(typeof url==='string'&&url.startsWith('data:image/jpeg;base64,'))img.src=url;b.type='button';b.append(img,'Usuń '+(i+1));b.onclick=()=>{photos.splice(i,1);dirty=true;gallery()};$('gallery').append(b)})
+photos.forEach((url,i)=>{
+let card=document.createElement('div'),img=new Image();if(typeof url==='string'&&url.startsWith('data:image/jpeg;base64,'))img.src=url;
+card.append(img);
+function action(label,fn){let b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;card.append(b)}
+action('Popraw',()=>retouch(i));action(i?'Na główne':'★ Główne',()=>{if(i){photos.unshift(photos.splice(i,1)[0]);dirty=true;gallery()}});
+action('Usuń',()=>{if(confirm('Usunąć zdjęcie?')){photos.splice(i,1);dirty=true;gallery()}});$('gallery').append(card)})
 }
+$('answers').addEventListener('input',()=>{$('analyze').textContent='Aktualizuj propozycję'});
 for(let input of document.querySelectorAll('[type=file]'))input.onchange=async()=>{
 fields.disabled=true;err('Przetwarzanie zdjęć…');
 try{
@@ -117,15 +192,17 @@ onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('title').value+'\n\n'+$('description').value);err('Skopiowano.')}catch{err('Zaznacz tekst i skopiuj ręcznie.')}};
 $('editor').onsubmit=e=>{e.preventDefault();save(false)};
 $('removeBtn').onclick=()=>{if(confirm('Usunąć wpis i jego zdjęcia z magazynu? Zewnętrzne oferty pozostaną bez zmian.'))save(true)};
-async function save(remove){
+async function save(remove,stay=false){
 if(fields.disabled)return;
 fields.disabled=true;err('Zapisywanie…');
 try{
 let row={owner:uid,photos,price:$('price').value===''?null:Number($('price').value),changed:new Date().toISOString(),revision:(current?.revision||0)+1};
-for(let k of ['title','state','description','place'])row[k]=$(k).value.trim();
+for(let k of ['title','state','description','answers','place'])row[k]=$(k).value.trim();
 let query=current?(remove?table().delete():table().update(row)).eq('id',current.id).eq('revision',current.revision):table().insert({...row,id: draftId});
 let {error}=await query.select('id').single();if(error)throw error;
-dirty=false;modal.close();
+dirty=false;
+if(stay){current={...row,id:current?.id||draftId};$('removeBtn').hidden=false;err('');try{await refresh()}catch{msg('Odśwież listę po analizie.')}return true}
+modal.close();
 try{await refresh()}catch{msg('Zapisano. Odśwież stronę, aby pobrać aktualną listę.')}
 }catch{err('Nie potwierdzono zapisu. Sprawdź połączenie lub zmianę wpisu na innym urządzeniu. Skopiuj treść przed odświeżeniem.')}finally{fields.disabled=false}
 }
