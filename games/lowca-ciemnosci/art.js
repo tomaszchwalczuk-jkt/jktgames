@@ -15,7 +15,8 @@ function limb(c,x1,y1,x2,y2,r,color,outline="#142019"){
 }
 function contactShadow(c,x,y,rx,ry){c.save();let g=c.createRadialGradient(x,y,0,x,y,rx);g.addColorStop(0,"#00000085");g.addColorStop(.58,"#00000055");g.addColorStop(1,"#00000000");c.translate(x,y);c.scale(1,ry/rx);c.translate(-x,-y);ellipse(c,x,y,rx,rx,g);c.restore()}
 function paintArenaThreeQuarter(b){
- if(courtyard.naturalWidth>0)return paintCourtyard(b);
+ const id=realmFor(run?.stage??selectedStage),image=realmImage(id);
+ if(image.complete&&image.naturalWidth>0)return paintCourtyard(b,image,id);
  let g=ctx.createRadialGradient(W*.5,H*.55,30,W*.48,H*.55,Math.max(W,H)*.77);
  g.addColorStop(0,tinted(b.ground,1.18));g.addColorStop(.68,b.ground);g.addColorStop(1,b.dark);
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -279,27 +280,50 @@ function drawMonsterThreeQuarter(e){
 }
 
 
-// Keep world coordinates independent of display density.
-const courtyard=document.createElement("img");
-courtyard.onload=()=>{terrainDirty=true};
-courtyard.src="floor.webp";
-function paintCourtyard(b){
- const s=run?.stage??selectedStage,chapter=Math.floor(s/CHAPTER_SIZE);
- const tint=["#19634a","#3268a3","#b0431c","#7843bb","#118477","#982148","#856039","#bb3216","#452296","#952950"][chapter]||b.fog;
+// The introductory six maps predate the chapter system.
+function realmFor(stage){
+ return stage<legacyStages.length?stageBiome(stage):stages[stage]?.chapter??0;
+}
+const realmImages=new Map();
+function realmImage(id){
+ let image=realmImages.get(id);
+ if(image){
+  realmImages.delete(id);realmImages.set(id,image);
+  return image;
+ }
+ image=new Image();
+ realmImages.set(id,image);
+ if(realmImages.size>2)realmImages.delete(realmImages.keys().next().value);
+ image.onload=()=>{
+  if(realmImages.get(id)===image&&realmFor(run?.stage??selectedStage)===id)terrainDirty=true;
+ };
+ image.onerror=()=>{if(realmImages.get(id)===image)realmImages.delete(id)};
+ image.src="realms/realm-"+id+".webp?v=17";
+ return image;
+}
+function paintCourtyard(b,courtyard,id){
+ const s=run?.stage??selectedStage;
+ const tint=chapters[id].color;
  ctx.save();
- const k=Math.max(W/courtyard.naturalWidth,H/courtyard.naturalHeight);
- const w=courtyard.naturalWidth*k,h=courtyard.naturalHeight*k;
- ctx.drawImage(courtyard,(W-w)/2,(H-h)/2,w,h);
- ctx.globalCompositeOperation="soft-light";
- ctx.fillStyle=tint;ctx.globalAlpha=.85;ctx.fillRect(0,0,W,H);
- ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+ // Keep the decorative rim visible even on tall screens. Only the open
+ // middle of the arena absorbs the full change in aspect ratio.
+ const sw=courtyard.naturalWidth,sh=courtyard.naturalHeight;
+ const k=Math.min(W/sw,H/sh);
+ const sx=Math.round(sw*.16),sy=Math.round(sh*.17);
+ const dx=Math.round(sx*k),dy=Math.round(sy*k);
+ const srcX=[0,sx,sw-sx,sw],srcY=[0,sy,sh-sy,sh];
+ const dstX=[0,dx,W-dx,W],dstY=[0,dy,H-dy,H];
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+  ctx.drawImage(courtyard,srcX[col],srcY[row],srcX[col+1]-srcX[col],srcY[row+1]-srcY[row],
+   dstX[col],dstY[row],dstX[col+1]-dstX[col],dstY[row+1]-dstY[row]);
+ }
  const shade=ctx.createRadialGradient(W*.5,H*.48,0,W*.5,H*.48,Math.hypot(W,H)*.51);
- shade.addColorStop(0,"#03112022");shade.addColorStop(.68,"#03081944");shade.addColorStop(1,"#010410dc");
+ shade.addColorStop(0,"#03112054");shade.addColorStop(.68,"#03081945");shade.addColorStop(1,"#01041070");
  ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
  const rng=randSeed(981+s*17);
  for(let i=0;i<8;i++){
   const x=rng()*W,y=rng()*H;
-  light(ctx,x,y,100+rng()*130,tint,.19);
+  light(ctx,x,y,100+rng()*130,tint,.065);
  }
  for(const o of obstacles){
   contactShadow(ctx,o.x+o.r*.48,o.y+o.r*.43,o.r*2.15,o.r*1.1);
