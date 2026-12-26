@@ -27,9 +27,9 @@
 .parcel button{width:100%;margin-top:5px}
 .parcel .done{background:#ffbb86;color:#241609}
 #list .toShip{border:2px solid #ff795c;background:#301e25}
-#tracking[open] #saleForm{padding-top:10px}#olxPanel{padding:0 14px 12px;border:1px solid #296356;background:#142737;border-radius:14px;margin:12px 0}#olxPanel summary{color:#52e8c1;font-weight:650}#olxPanel button{margin:4px}#olxPanel textarea{overflow-wrap:anywhere}</style>
+#tracking[open] #saleForm{padding-top:10px}#olxPanel{padding:0 14px 12px;border:1px solid #296356;background:#142737;border-radius:14px;margin:12px 0}#olxPanel summary{color:#52e8c1;font-weight:650}#olxPanel button{margin:4px}#olxPanel textarea{overflow-wrap:anywhere}#writer{padding:14px;background:#12343b;border-radius:14px;margin-bottom:16px}#writer p{white-space:pre-wrap;overflow-wrap:anywhere}#revised{background:#0d2028;color:#f4fffe;padding:14px;border-radius:10px}#writer button{margin:4px 0}</style>
 <header><strong>JKT <b>Sell</b></strong><a href="/">← JKT Games</a></header>
-<small>RODZINNA BETA · 0.9</small><p id=msg role=status>Sprawdzam dostęp…</p>
+<small>RODZINNA BETA · 0.9.1</small><p id=msg role=status>Sprawdzam dostęp…</p>
 <main hidden id=home><div class=row><h1>Mój magazyn</h1><button class=primary id=add>＋ Dodaj przedmiot</button></div>
 <section id=shipping aria-labelledby=shipTitle><h2 id=shipTitle aria-live=polite></h2><p id=shipHint></p><div id=shipList></div><div id=shipError role=alert></div></section><details id=olxPanel><summary>OLX Polska · <span id=olxState>Sprawdź połączenie</span></summary><p id=olxNote role=status></p><button hidden id=connectOlx>Połącz z OLX</button> <button hidden id=forgetOlx>Odłącz od JKT Sell</button> <button id=checkOlx>Sprawdź status</button>
 <details hidden id=olxSetup><summary>Rejestracja aplikacji · administrator</summary><p>Skopiuj dane do formularza OLX. Wysyłka zgłoszenia i akceptacja regulaminu należą do właściciela konta.</p>
@@ -71,7 +71,7 @@
 <p>Do 6 zdjęć. Zapisujemy pomniejszone kopie. Pierwsze będzie główne.</p>
 <div class=row><label class=pick>Aparat<input hidden type=file accept="image/*" capture=environment></label><label class=pick>Galeria<input hidden type=file accept="image/*" multiple></label></div>
 <div id=gallery></div>
-<section style="padding:14px;background:#12343b;border-radius:16px;margin-bottom:16px"><b>✦ Asystent ogłoszeń</b><div id=idea></div><div id=qa></div><div id=extras hidden>
+<section style="padding:14px;background:#12343b;border-radius:16px;margin-bottom:16px"><b>✦ Asystent ogłoszeń</b><label style="display:block;margin-top:12px">Styl opisu<select id=photoStyle><option value=pro>Profesjonalny</option><option value=short>Krótki</option><option value=promo>Marketingowy</option></select></label><div id=idea></div><div id=qa></div><div id=extras hidden>
 <label>Co dodajesz do zestawu?<textarea id=accessories maxlength=500 rows=2 placeholder="Np. torba i mysz bezprzewodowa"></textarea></label>
 <p>Dodaj do 6 zdjęć akcesoriów. Możesz zaznaczyć kilka naraz lub użyć przycisku +.</p>
 <label class=pick>Zrób zdjęcie<input hidden data-extra type=file accept="image/*" capture=environment></label>
@@ -88,7 +88,13 @@
 <p>Dolicz tylko dodatki, których brakuje w porównywanych zestawach. Nowe wyszukiwanie zeruje dopłatę. </p>
 </details><label>Nazwa<input id=title required maxlength=150 pattern=".*\S.*"></label>
 <div class=row><label>Cena (zł)<input type=number inputmode=decimal min=0 step=.01 max=99999999 id=price></label><label>Stan ogłoszenia<select id=state><option>Szkic</option><option>Gotowe</option><option>Wystawione</option><option>Sprzedane</option></select></label></div>
-<label>Opis<textarea rows=4 id=description maxlength=5000></textarea></label>
+<label>Opis<textarea rows=7 id=description maxlength=5000></textarea></label>
+<section id=writer><label>Styl opisu<select id=textStyle><option value=pro>Profesjonalny</option><option value=short>Krótki</option><option value=promo>Marketingowy</option></select></label>
+<button type=button class=primary id=improve>Ulepsz opis</button>
+<p id=writing role=status>1 próba AI · tylko tekst, bez zdjęć</p>
+<div id=compare hidden><details><summary>Obecny opis</summary><p id=original></p></details><b>Proponowany opis</b><p id=revised></p>
+<div class=row><button type=button class=primary id=acceptText>Wstaw nowy opis</button><button type=button id=discardText>Zostaw obecny</button></div></div>
+<button type=button hidden id=undoText>Cofnij zmianę opisu</button></section>
 <label>Prywatne miejsce przechowywania<input id=place maxlength=100 placeholder="np. Garaż, półka 3"></label>
 <details id="publish">
 <summary>Przygotuj ogłoszenia</summary>
@@ -426,8 +432,38 @@ if(!sold&&current?.state==='Sprzedane'&&!confirm('Cofnięcie sprzedaży usunie j
 if(sold&&current?.state!=='Sprzedane'&&!confirm('Zapisać sprzedaż za '+money(s.amount)+'? Oferty na portalach trzeba zamknąć samodzielnie.'))return false;
 return true
 }
+let previousText='',draftSource='';
+function rewriteData(){
+return JSON.stringify({title:$('title').value,description:$('description').value,answers:$('answers').value,details:checks.filter(c=>c.a||c.text).map(c=>({question:c.q,answer:c.a,detail:c.text}))})
+}
+function clearText(){ $('compare').hidden=true;$('original').textContent=$('revised').textContent='';draftSource=''}
+$('photoStyle').onchange=()=>{$('textStyle').value=$('photoStyle').value};
+$('textStyle').onchange=()=>{$('photoStyle').value=$('textStyle').value};
+$('improve').onclick=async()=>{
+let status=$('writing'),raw=rewriteData(),rewrite=JSON.parse(raw);
+if(!rewrite.description.trim()){status.textContent='Wpisz opis albo wstaw propozycję z analizy zdjęć.';return}
+if(!confirm('Przesłać do OpenAI nazwę, obecny opis i odpowiedzi? Usuń wcześniej dane prywatne. Ta płatna operacja zużyje jedną próbę.'))return;
+fields.disabled=true;clearText();status.textContent='Przygotowuję wersję do porównania…';
+try{
+const {data,error}=await db.functions.invoke('jkt-sell-analyze',{body:{rewrite,style:$('textStyle').value||'pro'}});
+if(error||!data)throw Error();
+if(data.issue){status.textContent=data.issue;return}
+if(!data.description)throw Error()
+draftSource=raw;$('original').textContent=rewrite.description;$('revised').textContent=data.description;$('compare').hidden=false;
+status.textContent='Sprawdź parametry, stan i wady.'+(data.cost!=null?' Koszt ≈ '+usd(data.cost):'');
+$('writer').scrollIntoView({block:'start'})
+}catch{status.textContent='Nie udało się przygotować tekstu. Obecny opis pozostał bez zmian.'}finally{fields.disabled=false}
+};
+$('acceptText').onclick=()=>{
+if(draftSource!==rewriteData()&&!confirm('Dane zmieniły się po przygotowaniu tej propozycji. Wstawić ją mimo to?'))return;
+previousText=$('description').value;$('description').value=$('revised').textContent;dirty=true;clearText();$('undoText').hidden=false;
+$('writing').textContent='Wstawiono do szkicu. Zapisz w magazynie. Wersje portalowe możesz odświeżyć osobno.'
+};
+$('discardText').onclick=()=>{clearText();$('writing').textContent='Pozostawiono obecny opis.'};
+$('undoText').onclick=()=>{if(confirm('Przywrócić tekst sprzed ostatniego ulepszenia?')){$('description').value=previousText;dirty=true;clearText();$('undoText').hidden=true;$('writing').textContent='Przywrócono poprzedni opis.'}};
 async function openItem(x,expand=false){
 if(modal.open)return;
+previousText='';clearText();$('undoText').hidden=true;$('writing').textContent='1 próba AI · tylko tekst, bez zdjęć';
 checks=[];extra=[];showIdea(null);modal.showModal();fields.disabled=true;err('');$('editor').reset();$('gallery').replaceChildren();dirty=false;
 try{
 current=null;draftId=crypto.randomUUID();
@@ -588,7 +624,7 @@ if(!$('title').value.trim())$('title').value='Szkic '+new Date().toLocaleDateStr
 if(!await save(false,true)){status.textContent='Nie potwierdzono zapisu. Analiza wstrzymana.';return}
 showIdea(null)}
 fields.disabled=true;status.textContent='Trwa analiza zdjęć…';
-try{const {data,error}=await db.functions.invoke('jkt-sell-analyze',{body:{id:current.id,revision:current.revision}});
+try{const {data,error}=await db.functions.invoke('jkt-sell-analyze',{body:{id:current.id,revision:current.revision,style:$('photoStyle').value||'pro'}});
 if(error)throw error;
 if(data.issue)status.textContent=data.issue;else {showIdea(data.suggestion);$('idea').scrollIntoView({block:'start'})}
 }catch{status.textContent='Brak połączenia z asystentem. Sprawdź logowanie i połączenie.'}finally{fields.disabled=false}
