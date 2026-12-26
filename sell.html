@@ -13,11 +13,25 @@
 #listingPreview{overflow-wrap:anywhere}
 #listingSpec,#listingDesc{white-space:pre-wrap}
 #listingPrice{color:#52e8c1}
-#portalHome{display:block;padding:12px 0}#centre,#tracking{background:#101f30;border:1px solid #264359;border-radius:16px;padding:14px;margin:12px 0 20px}#centre h2{margin:0 0 10px;font-size:20px}#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}#metrics div{background:#172d40;border-radius:12px;padding:12px;overflow-wrap:anywhere}#metrics b{display:block;font-size:20px}.saleRow{width:100%;text-align:left;margin:5px 0;overflow-wrap:anywhere;font-weight:400}.saleRow b{display:block}#tasks .saleRow,#saleAlert{color:#ffd18b;border-color:#967346}#saleAlert:not(:empty){padding:12px 0}#tracking summary{color:#52e8c1;font-weight:700;padding:4px 0}#tracks>div{border-top:1px solid #294058;padding:12px 0}#tracks a{display:block;padding:8px 0}#tracks a[hidden]{display:none}#tracking label{display:block}#saleForm{margin-top:12px}#tracking button{width:100%}#saleError{color:#ffafa2}</style>
+#portalHome{display:block;padding:12px 0}#centre,#tracking{background:#101f30;border:1px solid #264359;border-radius:16px;padding:14px;margin:12px 0 20px}#centre h2{margin:0 0 10px;font-size:20px}#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}#metrics div{background:#172d40;border-radius:12px;padding:12px;overflow-wrap:anywhere}#metrics b{display:block;font-size:20px}.saleRow{width:100%;text-align:left;margin:5px 0;overflow-wrap:anywhere;font-weight:400}.saleRow b{display:block}#tasks .saleRow,#saleAlert{color:#ffd18b;border-color:#967346}#saleAlert:not(:empty){padding:12px 0}#tracking summary{color:#52e8c1;font-weight:700;padding:4px 0}#tracks>div{border-top:1px solid #294058;padding:12px 0}#tracks a{display:block;padding:8px 0}#tracks a[hidden]{display:none}#tracking label{display:block}#saleForm{margin-top:12px}#tracking button{width:100%}#saleError{color:#ffafa2}#shipping{padding:16px;border:1px solid #337463;background:#102d2c;border-radius:18px;margin-top:12px}
+#shipping.busy{background:#321b21;border:2px solid #ff795c;box-shadow:0 0 20px #ff60442b}
+#shipping h2{margin:0;color:#6ce3be;font-size:22px}
+#shipping.busy h2,#dispatchHint,#shipError{color:#ffb395}
+#shipHint{margin:6px 0;color:#e3dee1;font-size:14px}
+#shipList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.parcel{background:#171f2d;border-left:5px solid #ff795c;padding:14px;border-radius:12px;overflow-wrap:anywhere}
+.parcel.pickup{border-color:#ffce6a}
+.parcel h3{margin:4px 0;font-size:18px}
+.parcel b,#list .toShip span:first-of-type{color:#ffb395}
+.parcel p{margin:6px 0 12px}
+.parcel button{width:100%;margin-top:5px}
+.parcel .done{background:#ffbb86;color:#241609}
+#list .toShip{border:2px solid #ff795c;background:#301e25}
+#tracking[open] #saleForm{padding-top:10px}</style>
 <header><strong>JKT <b>Sell</b></strong><a href="/">← JKT Games</a></header>
-<small>RODZINNA BETA · 0.7.1</small><p id=msg role=status>Sprawdzam dostęp…</p>
+<small>RODZINNA BETA · 0.8</small><p id=msg role=status>Sprawdzam dostęp…</p>
 <main hidden id=home><div class=row><h1>Mój magazyn</h1><button class=primary id=add>＋ Dodaj przedmiot</button></div>
-<div id=summary></div><section id=centre><h2>Centrum sprzedaży</h2><div id=metrics></div><div id=tasks></div><details><summary>Oferty na portalach</summary><div id=liveRows></div></details><details><summary id=historyLabel>Historia sprzedaży</summary><div id=historyRows></div></details><details><summary>Sugestie cenowe</summary><p>Po 14 dniach proponujemy obniżkę o 5%, po 30 dniach o 10%. To propozycje względem ceny w magazynie. Ceny na portalach pozostają bez zmian.</p><div id=reductions></div></details></section><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
+<section id=shipping aria-labelledby=shipTitle><h2 id=shipTitle aria-live=polite></h2><p id=shipHint></p><div id=shipList></div><div id=shipError role=alert></div></section><div id=summary></div><section id=centre><h2>Centrum sprzedaży</h2><div id=metrics></div><div id=tasks></div><details><summary>Oferty na portalach</summary><div id=liveRows></div></details><details><summary id=historyLabel>Historia sprzedaży</summary><div id=historyRows></div></details><details><summary>Sugestie cenowe</summary><p>Po 14 dniach proponujemy obniżkę o 5%, po 30 dniach o 10%. To propozycje względem ceny w magazynie. Ceny na portalach pozostają bez zmian.</p><div id=reductions></div></details></section><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
 <div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Otwórz przedmiot i rozwiń „Przygotuj ogłoszenia”. W podglądzie skopiujesz treść dla każdego portalu.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div><details><summary>OLX · przygotowanie integracji</summary><p>Do rejestracji aplikacji potrzebne są konto OLX Polska i publiczny adres HTTPS do powrotu po logowaniu. Integracja wymaga akceptacji OLX. Adres powrotu nie jest jeszcze uruchomiony.</p><p>Proponowany opis do zgłoszenia</p><p>JKT Sell to prywatna aplikacja rodzinna do przygotowywania i zarządzania własnymi ogłoszeniami. Użytkownik autoryzuje dostęp do swojego konta OLX, zatwierdza publikację i monitoruje status ofert, aby po sprzedaży zakończyć nieaktualne ogłoszenia.</p><a href="https://developer.olx.pl/docs/getting-access-to-api" target="_blank" rel="noopener noreferrer">Rejestracja aplikacji w OLX ↗</a></details></details></main>
 <dialog id=studio><strong>Korekta zdjęcia</strong><p>Oryginał w magazynie zastąpisz po zapisaniu wpisu. Sprawdź, czy widać wszystkie wady.</p>
 <details><summary>Przed korektą</summary><img id=before></details>
@@ -34,7 +48,7 @@
 <div class=row><button type=button id=copyName>Kopiuj tytuł</button><button type=button id=copyBody>Kopiuj opis</button><button type=button id=copySpec>Kopiuj parametry</button></div>
 <p id=copyStatus role=status></p><a id=portalHome target=_blank rel="noopener noreferrer"></a>
 </dialog><dialog id=modal><form id=editor><fieldset id=fields>
-<div class=row><strong id=heading></strong><button type=button id=closeBtn aria-label="Zamknij">✕</button></div><details id=tracking><summary>Sprzedaż i statusy ofert</summary>
+<div class=row><strong id=heading></strong><button type=button id=closeBtn aria-label="Zamknij">✕</button></div><details id=tracking><summary>Sprzedaż, wysyłka i statusy ofert</summary>
 <p>Wpisz datę pierwszego wystawienia na każdym portalu. Rezerwacja dotyczy wszystkich aktywnych ofert. Wybierz „Aktywna”, aby zwolnić rezerwację. Zamknięcie dotyczy tylko wybranego portalu. Zmiany na samych portalach wykonaj ręcznie.</p>
 <div id=tracks></div><div id=saleAlert role=status></div>
 <button type=button id=sellNow class=primary>Sprzedano</button>
@@ -42,7 +56,7 @@
 <label>Gdzie sprzedano?<select id=via><option value="">Wybierz</option><option value=allegro>Allegro</option><option value=olx>OLX</option><option value=vinted>Vinted</option><option value=other>Poza portalami</option></select></label>
 <label>Otrzymana cena (zł)<input inputmode=decimal id=received maxlength=12 placeholder="Wpisz rzeczywistą kwotę"></label>
 <label>Data sprzedaży<input type=date id=soldDate></label>
-<button type=button id=undoSale>Cofnij oznaczenie sprzedaży</button>
+<label>Przekazanie przedmiotu<select id=dispatch><option value=todo>📦 Do wysłania</option><option value=pickup>Oczekuje na odbiór osobisty</option><option value=sent>✓ Wysłano</option><option value=collected>✓ Odebrano osobiście</option></select></label><p id=dispatchHint></p><button type=button id=undoSale>Cofnij oznaczenie sprzedaży</button>
 </section>
 <p id=saleError role=alert></p>
 <button type=button class=primary id=commitSales>Zapisz zmiany w magazynie</button>
@@ -122,7 +136,8 @@ let list=$('list');list.replaceChildren();
 for(let x of items){
 if(($('filter').value&&x.state!==$('filter').value)||!(x.title+' '+x.place).toLowerCase().includes($('search').value.toLowerCase()))continue;
 let btn=document.createElement('button');btn.textContent=x.title;
-for(let t of [(x.state!=='Sprzedane'&&reserved(x.sales)?'Zarezerwowano':x.state)+' · '+(x.place||'Brak miejsca'),money(x.state==='Sprzedane'?x.sales?.amount:x.price)]){let el=document.createElement('span');el.textContent=t;btn.append(el)}
+if(x.state==='Sprzedane'&&!complete(delivery(x.sales)))btn.className='toShip';
+for(let t of [x.state==='Sprzedane'?deliveryNames[delivery(x.sales)]:(x.state!=='Sprzedane'&&reserved(x.sales)?'Zarezerwowano':x.state)+' · '+(x.place||'Brak miejsca'),money(x.state==='Sprzedane'?x.sales?.amount:x.price)]){let el=document.createElement('span');el.textContent=t;btn.append(el)}
 btn.onclick=()=>openItem(x);list.append(btn)}
 if(!list.children.length)list.textContent=items.length?'Brak wyników':'Dodaj pierwszy przedmiot, aby zapisać zdjęcia i opis.';
 list.style.marginBottom='28px'
@@ -225,8 +240,46 @@ function viaName(k){return portals[k]?.[0]||(k==='other'?'Poza portalami':'Brak 
 function pending(s,links){
 return sites.filter(k=>k!==s.via&&(['Aktywna','Zarezerwowana','Do sprawdzenia','Do zamknięcia'].includes(s[k]?.status)||(!s[k]?.status&&links[k]))).map(viaName)
 }
+const deliveryNames={todo:'📦 Do wysłania',pickup:'Oczekuje na odbiór osobisty',sent:'✓ Wysłano',collected:'✓ Odebrano osobiście'};
+function delivery(s){return Object.hasOwn(deliveryNames,s?.dispatch)?s.dispatch:'todo'}
+function complete(code){return code==='sent'||code==='collected'}
+function dispatchInfo(){
+const code=$('dispatch').value;
+$('dispatchHint').textContent=complete(code)?'Po zapisaniu przedmiot zniknie z listy zadań i pozostanie w historii.':'Po zapisaniu przedmiot będzie wyróżniony w Centrum sprzedaży.'
+}
+$('dispatch').onchange=()=>{dirty=true;dispatchInfo()};
+async function finishParcel(x,button){
+const method=delivery(x.sales)==='pickup'?'collected':'sent';
+if(!confirm((method==='sent'?'Potwierdzasz wysłanie':'Potwierdzasz osobisty odbiór')+' przedmiotu „'+x.title+'”?'))return;
+button.disabled=true;$('shipError').textContent='';
+try{
+const {error}=await table().update({sales:{...x.sales,dispatch:method,finished:dayPL()},revision:x.revision+1,changed:new Date().toISOString()}).eq('id',x.id).eq('revision',x.revision).eq('state','Sprzedane').select('id').single();
+if(error)throw error;
+await refresh()
+}catch{$('shipError').textContent='Nie potwierdzono aktualizacji. Odśwież magazyn i sprawdź status.';button.disabled=false}
+}
+function shippingBoard(sold){
+const box=$('shipList');box.replaceChildren();$('shipError').textContent='';
+const queue=sold.filter(x=>!complete(delivery(x.sales))).sort((a,b)=>Number(delivery(a.sales)==='pickup')-Number(delivery(b.sales)==='pickup')||(a.sales?.date||'').localeCompare(b.sales?.date||''));
+const pickup=queue.filter(x=>delivery(x.sales)==='pickup').length;
+$('shipping').className=queue.length?'busy':'';
+$('shipTitle').textContent='📦 Do wysłania: '+(queue.length-pickup)+(pickup?' · Do odbioru: '+pickup:'');
+$('shipHint').textContent=queue.length?'Najstarsze sprzedaże są pierwsze w każdej grupie. Przed wysyłką sprawdź płatność i dane dostawy na portalu.':'Brak zaległych wysyłek i odbiorów.';
+for(let x of queue){
+const s=x.sales||{},code=delivery(s),age=days(s.date,dayPL());
+const row=document.createElement('article'),tag=document.createElement('b'),title=document.createElement('h3'),info=document.createElement('p'),done=document.createElement('button'),edit=document.createElement('button');
+row.className='parcel '+code;
+tag.textContent=deliveryNames[code]+' · '+(age==null?'brak daty':age===0?'dzisiaj':age===1?'od wczoraj':'od '+age+' dni');
+title.textContent=x.title;
+info.textContent=[viaName(s.via),s.date,money(s.amount),x.place?'Miejsce: '+x.place:'',!s.dispatch?'Sprawdź, czy przesyłka nie została już nadana.':''].filter(Boolean).join(' · ');
+done.type=edit.type='button';done.className='done';done.textContent=code==='pickup'?'Potwierdź odbiór':'✓ Potwierdź wysyłkę';
+done.onclick=()=>finishParcel(x,done);edit.textContent='Szczegóły i sposób przekazania';edit.onclick=()=>openItem(x,true);
+row.append(tag,title,info,done,edit);box.append(row)
+}
+}
 function salesBoard(){
 let sold=items.filter(x=>x.state==='Sprzedane').sort((a,b)=>(b.sales?.date||'').localeCompare(a.sales?.date||''));
+shippingBoard(sold);
 let priced=sold.filter(x=>typeof x.sales?.amount==='number'),times=sold.map(x=>days(firstDay(x.sales),x.sales?.date)).filter(Number.isFinite);
 let amount=priced.reduce((n,x)=>n+Math.round(x.sales.amount*100),0)/100;
 for(let id of ['metrics','tasks','historyRows','reductions','liveRows'])$(id).replaceChildren();
@@ -238,7 +291,7 @@ function entry(id,x,info){
 let b=document.createElement('button'),t=document.createElement('b');b.className='saleRow';b.type='button';t.textContent=x.title;b.append(t,info);b.onclick=()=>openItem(x,true);$(id).append(b)}
 for(let x of sold){
 let s=x.sales||{},todo=pending(s,x),wait=days(firstDay(s),s.date);
-entry('historyRows',x,[s.date||'Bez daty',viaName(s.via),money(s.amount),wait==null?'':wait+' dni'].filter(Boolean).join(' · '));
+entry('historyRows',x,[deliveryNames[delivery(s)],s.finished||'',s.date?'Sprzedaż '+s.date:'Bez daty sprzedaży',viaName(s.via),money(s.amount),wait==null?'':wait+' dni'].filter(Boolean).join(' · '));
 if(todo.length)entry('tasks',x,'Sprawdź i zamknij: '+todo.join(', '));
 if(!s.date||s.amount==null)entry('tasks',x,'Uzupełnij dane sprzedaży')}
 for(let x of items){
@@ -248,7 +301,7 @@ if(labels.length||x.state==='Wystawione')entry('liveRows',x,labels.join(' / ')||
 if(!(x.price>0))continue;
 let s=x.sales||{},age=days(sites.filter(k=>s[k]?.status==='Aktywna').map(k=>s[k].date).filter(Boolean).sort()[0],dayPL());
 if(age>=14)entry('reductions',x,age+' dni · '+money(x.price)+' → '+money(Math.round(x.price*(age>=30?90:95))/100))}
-if(!$('liveRows').children.length)$('liveRows').textContent='Otwórz przedmiot i rozwiń „Sprzedaż i statusy ofert”.';
+if(!$('liveRows').children.length)$('liveRows').textContent='Otwórz przedmiot i rozwiń „Sprzedaż, wysyłka i statusy ofert”.';
 if(!$('reductions').children.length)$('reductions').textContent='Brak aktywnych ofert z datą wystawienia starszą niż 13 dni.';
 if(!sold.length)$('historyRows').textContent='Tutaj pojawią się sprzedane przedmioty.'
 }
@@ -265,7 +318,7 @@ let status=$(k+'Status').value;
 s[k]={status,date:$(k+'Date').value};
 if(status==='Sprzedana'||status==='Do zamknięcia')s[k].previous=availability[k]
 }
-if(sold){s.via=$('via').value;s.date=$('soldDate').value;s.amount=$('received').value.trim()?Number($('received').value.replace(',','.')):null}
+if(sold){s.dispatch=$('dispatch').value||'todo';if(complete(s.dispatch))s.finished=current?.sales?.dispatch===s.dispatch&&current.sales.finished||dayPL();s.via=$('via').value;s.date=$('soldDate').value;s.amount=$('received').value.trim()?Number($('received').value.replace(',','.')):null}
 return s
 }
 function syncSales(){
@@ -285,7 +338,7 @@ const s=snapshot(),todo=pending(s,links);
 $('saleAlert').textContent=sold?(todo.length?'Po sprzedaży zamknij pozostałe oferty i ustaw „Zamknięta”: '+todo.join(', '):''):reserved(s)?'Przedmiot zarezerwowany. Wstrzymaj sprzedaż również na portalach.':'';
 }
 function resetTracking(data,expand){
-availability={};$('tracks').replaceChildren();$('tracking').open=expand;$('saleError').textContent='';
+$('dispatch').value=delivery(data);dispatchInfo();availability={};$('tracks').replaceChildren();$('tracking').open=expand;$('saleError').textContent='';
 for(let k of sites){
 let row=document.createElement('div');
 row.innerHTML='<b>'+viaName(k)+'</b><span id="'+k+'Badge"></span><a id="'+k+'Link" hidden target="_blank" rel="noopener noreferrer">Otwórz ofertę ↗</a><div class="row"><label>Status<select id="'+k+'Status"><option>Brak</option><option>Do sprawdzenia</option><option>Aktywna</option><option>Zarezerwowana</option><option>Zamknięta</option><option>Sprzedana</option><option disabled>Do zamknięcia</option></select></label><label>Wystawiono<input type=date id="'+k+'Date"></label></div>';
@@ -325,6 +378,7 @@ if(sold&&(!s.via||!s.date||s.date>dayPL()||!/^\d{1,8}([.,]\d{1,2})?$/.test($('re
 else if(sites.some(k=>s[k].date&&(s[k].date>dayPL()||sold&&s[k].date>s.date)))error='Data wystawienia nie może być późniejsza niż dziś lub data sprzedaży.';
 $('saleError').textContent=error;
 if(error){$('tracking').open=true;$('saleError').scrollIntoView({block:'center'});return false}
+if(sold&&complete(s.dispatch)&&s.dispatch!==current?.sales?.dispatch&&!confirm('Potwierdzasz przekazanie przedmiotu? Zniknie z listy zadań.'))return false;
 if(!sold&&current?.state==='Sprzedane'&&!confirm('Cofnięcie sprzedaży usunie ją ze statystyk. Kontynuować?'))return false;
 if(sold&&current?.state!=='Sprzedane'&&!confirm('Zapisać sprzedaż za '+money(s.amount)+'? Oferty na portalach trzeba zamknąć samodzielnie.'))return false;
 return true
