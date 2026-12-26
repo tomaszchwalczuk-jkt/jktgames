@@ -1,19 +1,39 @@
 <!doctype html><html lang="pl"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>JKT Sell · Magazyn</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:980px;padding:20px;background:#0a1220;color:#eef6ff;font:16px/1.5 system-ui;color-scheme:dark}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:24px;letter-spacing:-1px}b,a,small{color:#52e8c1}a{text-decoration:none}small{letter-spacing:2px}header{border-bottom:1px solid #293745;padding-bottom:16px;margin-bottom:32px}h1{font-size:clamp(26px,5vw,40px);margin:4px 0 16px;letter-spacing:-1px}p,label{color:#b6c6d9}button,input,textarea,select,.pick{font:inherit;border:1px solid #35445c;background:#152237;color:inherit;padding:12px;border-radius:12px;min-width:0}button,.pick{cursor:pointer;font-weight:600}button:hover,.pick:hover{border-color:#52e8c1}.primary{color:#062821;background:#52e8c1;border:0;padding:14px 20px}input,textarea,select{width:100%;margin:5px 0 14px}label,.row input{flex:1;min-width:130px}#summary{padding:20px;background:linear-gradient(110deg,#124642,#192945);border-radius:18px;margin:18px 0}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}#list button{text-align:left;overflow-wrap:anywhere;padding:18px}#list span{display:block;color:#a6bad3;font-weight:400;margin:6px 0}dialog{background:#0d1828;color:inherit;border:1px solid #344565;border-radius:20px;width:min(560px,96vw);padding:20px}dialog::backdrop{background:#020914cf}img{width:86px;height:86px;object-fit:cover;border-radius:8px;display:block}#gallery{display:flex;gap:6px;overflow:auto;margin:12px 0}#gallery button{padding:4px;font-size:13px}.danger,[role=alert]{color:#ffb2a1}fieldset{border:0;padding:0;margin:0;min-width:0}button:disabled{opacity:.55}
-#preview,#before{width:100%;height:auto}#gallery>div{min-width:88px}#gallery button{display:block;width:100%;margin-top:4px}#gallery{padding-bottom:10px}#idea p{white-space:pre-line;overflow-wrap:anywhere;color:#e1f3f5}#idea button{margin:0 4px 6px 0}summary{cursor:pointer;padding:14px 0}#adminPanel{margin-top:18px;border-top:1px solid #35445c}#studio{max-height:90dvh}#preview{cursor:crosshair}#answers{margin-top:8px}.qa{border-top:1px solid #47726f;padding:14px 0}.qa button{padding:10px;margin:6px 4px 4px 0;font-size:15px}.qa button[aria-pressed=true]{background:#52e8c1;color:#062821}.qa textarea{margin-bottom:0}#extras .pick{display:block;margin:6px 0}#extraImg{width:100%;height:auto;max-height:200px;object-fit:contain}#qa{overflow-wrap:anywhere}#extraBox{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(76px,45%),1fr));gap:8px;margin-top:12px}#extraBox button{position:relative;padding:0;aspect-ratio:1;width:100%;border:2px dashed #52e8c1;color:#52e8c1;font-size:34px}#extraBox img{width:100%;height:100%;position:absolute;inset:0}#extraBox span{position:absolute;right:0;top:0;background:#091320de;border-radius:8px;color:white;font-size:18px;width:30px;height:30px}#market{background:#15233a;border-radius:14px;padding:0 14px;margin:12px 0;overflow-wrap:anywhere}#market summary{font-weight:bold;color:#52e8c1}#market button{margin:4px 0;width:100%}.offer{padding:14px 0;border-top:1px solid #49566b}.offer p{margin:5px 0}#marketMsg{color:#f9cd84}</style>
+#preview,#before{width:100%;height:auto}#gallery>div{min-width:88px}#gallery button{display:block;width:100%;margin-top:4px}#gallery{padding-bottom:10px}#idea p{white-space:pre-line;overflow-wrap:anywhere;color:#e1f3f5}#idea button{margin:0 4px 6px 0}summary{cursor:pointer;padding:14px 0}#adminPanel{margin-top:18px;border-top:1px solid #35445c}#studio{max-height:90dvh}#preview{cursor:crosshair}#answers{margin-top:8px}.qa{border-top:1px solid #47726f;padding:14px 0}.qa button{padding:10px;margin:6px 4px 4px 0;font-size:15px}.qa button[aria-pressed=true]{background:#52e8c1;color:#062821}.qa textarea{margin-bottom:0}#extras .pick{display:block;margin:6px 0}#extraImg{width:100%;height:auto;max-height:200px;object-fit:contain}#qa{overflow-wrap:anywhere}#extraBox{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(76px,45%),1fr));gap:8px;margin-top:12px}#extraBox button{position:relative;padding:0;aspect-ratio:1;width:100%;border:2px dashed #52e8c1;color:#52e8c1;font-size:34px}#extraBox img{width:100%;height:100%;position:absolute;inset:0}#extraBox span{position:absolute;right:0;top:0;background:#091320de;border-radius:8px;color:white;font-size:18px;width:30px;height:30px}#market{background:#15233a;border-radius:14px;padding:0 14px;margin:12px 0;overflow-wrap:anywhere}#market summary{font-weight:bold;color:#52e8c1}#market button{margin:4px 0;width:100%}.offer{padding:14px 0;border-top:1px solid #49566b}.offer p{margin:5px 0}#marketMsg{color:#f9cd84}#publish{background:#132837;border:1px solid #296356;border-radius:16px;padding:0 12px;margin:18px 0}
+#publish summary{color:#52e8c1;font-weight:700}
+#channels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:14px}
+#channels button{padding:10px 0;font-size:15px}
+#channels button[aria-pressed=true]{background:#52e8c1;color:#062821}
+#channelBody label{display:block;margin-top:12px}
+#channelMsg,#copyStatus{color:#f9cd84}
+#listingPhotos{display:flex;gap:8px;overflow:auto}
+#listingPhotos img{width:75%;height:230px;object-fit:contain;background:#08121c;flex-shrink:0}
+#listingPreview{overflow-wrap:anywhere}
+#listingSpec,#listingDesc{white-space:pre-wrap}
+#listingPrice{color:#52e8c1}
+#portalHome{display:block;padding:12px 0}</style>
 <header><strong>JKT <b>Sell</b></strong><a href="/">← JKT Games</a></header>
-<small>RODZINNA BETA · 0.5.2</small><p id=msg role=status>Sprawdzam dostęp…</p>
+<small>RODZINNA BETA · 0.6</small><p id=msg role=status>Sprawdzam dostęp…</p>
 <main hidden id=home><div class=row><h1>Mój magazyn</h1><button class=primary id=add>＋ Dodaj przedmiot</button></div>
 <div id=summary></div><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
-<div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Treść skopiujesz w edytorze.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div></details></main>
+<div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Otwórz przedmiot i rozwiń „Przygotuj ogłoszenia”. W podglądzie skopiujesz treść dla każdego portalu.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div></details></main>
 <dialog id=studio><strong>Korekta zdjęcia</strong><p>Oryginał w magazynie zastąpisz po zapisaniu wpisu. Sprawdź, czy widać wszystkie wady.</p>
 <details><summary>Przed korektą</summary><img id=before></details>
 <canvas id=preview></canvas>
 <label>Jasność<input type=range id=light min=65 max=145></label><label>Kontrast<input type=range id=contrast min=70 max=145></label>
 <p>Automatycznie przycinamy jednolite brzegi. Aby uzyskać jasne tło, zaznacz obrys przedmiotu kolejnymi dotknięciami.</p>
 <button id=undo>Cofnij punkt</button> <button id=full>Pełny kadr</button><hr><button id=cancelPhoto>Anuluj</button> <button class=primary id=acceptPhoto>Zastosuj</button></dialog>
-<dialog id=modal><form id=editor><fieldset id=fields>
+<dialog id=listingPreview>
+<div class=row><b id=previewName></b><button type=button id=backListing>Wróć</button></div>
+<p>Podgląd treści · sprawdź kategorię i wymagane pola na portalu.</p>
+<div id=listingPhotos></div>
+<h2 id=listingTitle></h2><strong id=listingPrice></strong>
+<p id=listingCategory></p><p id=listingSpec></p><p id=listingDesc></p>
+<div class=row><button type=button id=copyName>Kopiuj tytuł</button><button type=button id=copyBody>Kopiuj opis</button><button type=button id=copySpec>Kopiuj parametry</button></div>
+<p id=copyStatus role=status></p><a id=portalHome target=_blank rel="noopener noreferrer"></a>
+</dialog><dialog id=modal><form id=editor><fieldset id=fields>
 <div class=row><strong id=heading></strong><button type=button id=closeBtn aria-label="Zamknij">✕</button></div>
 <p>Do 6 zdjęć. Zapisujemy pomniejszone kopie. Pierwsze będzie główne.</p>
 <div class=row><label class=pick>Aparat<input hidden type=file accept="image/*" capture=environment></label><label class=pick>Galeria<input hidden type=file accept="image/*" multiple></label></div>
@@ -37,7 +57,24 @@
 <div class=row><label>Cena (zł)<input type=number inputmode=decimal min=0 step=.01 max=99999999 id=price></label><label>Stan ogłoszenia<select id=state><option>Szkic</option><option>Gotowe</option><option>Wystawione</option><option>Sprzedane</option></select></label></div>
 <label>Opis<textarea rows=4 id=description maxlength=5000></textarea></label>
 <label>Prywatne miejsce przechowywania<input id=place maxlength=100 placeholder="np. Garaż, półka 3"></label>
-<button type=button id=copy>Skopiuj tytuł i opis</button>
+<details id="publish">
+<summary>Przygotuj ogłoszenia</summary>
+<p>Wybierz portal. Pierwszą wersję przygotujemy z nazwy, opisu i ceny w magazynie. Możesz ją zmienić osobno dla każdego portalu.</p>
+<div id="channels"><button type=button id=allegro>Allegro</button><button type=button id=olx>OLX</button><button type=button id=vinted>Vinted</button></div>
+<div id=channelBody hidden>
+<p id=channelHint></p>
+<button type=button id=regen>Odśwież ze szkicu</button>
+<label>Tytuł<input id=ctitle maxlength=150></label>
+<div class=row><label>Cena (zł)<input inputmode=decimal id=cprice maxlength=12></label><label>Sugerowana kategoria<input id=ccategory maxlength=160></label></div>
+<label>Parametry do sprawdzenia<textarea id=cspec rows=5 maxlength=1500></textarea></label>
+<label>Opis<textarea id=cdesc rows=6 maxlength=5500></textarea></label>
+<button type=button id=previewListing class=primary>Podgląd ogłoszenia</button>
+<label>Link po publikacji<input id=curl type=text inputmode=url maxlength=1200 placeholder="https://…"></label>
+<a id=visit hidden rel="noopener noreferrer" target=_blank>Otwórz zapisaną ofertę ↗</a>
+<p id=channelMsg role=status></p>
+<button type=button id=saveListings>Zapisz wersje i linki w magazynie</button>
+<p>Publikujesz samodzielnie na portalu. Zapis linku nie zmienia stanu magazynu ani nie kończy innych ofert.</p>
+</div></details><button type=button id=copy>Skopiuj tytuł i opis</button>
 <p id=error role=alert></p><div class=row><button id=removeBtn type=button class=danger>Usuń</button><button class=primary>Zapisz w magazynie</button></div>
 </fieldset></form></dialog>
 <script src="/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script><script>
@@ -80,6 +117,94 @@ list.style.marginBottom='28px'
 }
 $('search').oninput=$('filter').onchange=render;
 $('add').onclick=()=>openItem();
+let listings={},channel='';
+const portals={allegro:['Allegro','https://allegro.pl/'],olx:['OLX','https://www.olx.pl/'],vinted:['Vinted','https://www.vinted.pl/']};
+const names=['title','price','category','spec','desc','url'];
+function prepare(k,title,desc,price){
+const types=[
+[/laptop|notebook|macbook|tuf dash/i,'Laptopy','Procesor|RAM|Dysk|Grafika|Bateria'],
+[/smartfon|iphone|galaxy|telefon/i,'Smartfony','Pamięć|Kolor|Bateria'],
+[/figurk|mikołaj|mikolaj|ozdob|dekorac/i,'Dekoracje','Materiał|Wymiary|Kolor'],
+[/buty|sneakers|trampki/i,'Obuwie','Rozmiar|Długość wkładki|Kolor'],
+[/kurtka|bluza|spodnie|sukienka|koszulka/i,'Odzież','Rozmiar|Materiał|Kolor'],
+[/konsol|playstation|xbox|nintendo/i,'Konsole','Pamięć|Kontrolery'],
+[/książk|ksiazk|podręcznik/i,'Książki','Autor|Wydawnictwo|ISBN'],
+[/zabawka|klocki|lego/i,'Zabawki','Wiek|Kompletność']];
+const i=Object.keys(portals).indexOf(k);
+const type=types.find(x=>x[0].test(title))||types.find(x=>x[0].test(desc.slice(0,100)));
+const cat=type?.[1]||'';
+const group=['Laptopy','Smartfony','Konsole'].includes(cat)?['Elektronika','Elektronika','Elektronika']:cat==='Dekoracje'?['Dom i ogród','Dom i ogród','Dom']:cat==='Zabawki'?['Dziecko','Dla dzieci','Dzieci']:cat==='Książki'?['Kultura i rozrywka','Muzyka i edukacja','Rozrywka']:['Moda','Moda','Moda'];
+let fields=['Stan','Marka','Model',...(type?.[2]||'Wymiary|Kolor').split('|'),'Zestaw'];
+if(k==='olx')fields.push('Możliwość odbioru');
+if(k==='allegro')fields.push('Kod producenta');
+if(k==='vinted')fields.push('Rozmiar przesyłki');
+const text=title+' '+desc;
+const hints={RAM:text.match(/\b\d+\s*GB\s*(?:DDR\d\s*)?RAM\b/i)?.[0],Dysk:text.match(/\b\d+\s*(?:GB|TB)\s*SSD\b/i)?.[0],Grafika:text.match(/\b(?:RTX|GTX|RX)\s?\d{4}(?:\s?Ti)?\b/i)?.[0],Procesor:text.match(/\bi[3579]-\d{4,5}[A-Z]{0,3}\b/i)?.[0],Marka:title.match(/\b(?:ASUS|Apple|Samsung|HP|Dell|Lenovo|Sony|Nike|Adidas|Nintendo|LEGO)\b/i)?.[0]};
+let spec=fields.map(field=>{
+let found=desc.split('\n').map(l=>l.trim().replace(/^[-•*]\s*/, '')).find(l=>l.toLowerCase().startsWith(field.toLowerCase()+':'));
+return found||field+': '+(hints[field]||'')
+}).join('\n');
+let core=title.replace(/^(sprzedam|na sprzedaż)\s+/i,'').trim();
+let body=desc.trim();
+let t=[core,core+(cat&&!core.toLowerCase().includes(cat.toLowerCase())?' · '+cat:''),core.split(/\s+[|·]\s+/)[0]][i];
+let max=[75,70,100][i];
+if(t.length>max)t=t.slice(0,max+1).replace(/\s+\S*$/,'').slice(0,max);
+return {title:t,price,category:cat?group[i]+' → '+cat:'',spec,desc:body?[body,/^sprzedam\b/i.test(body)?body:'Na sprzedaż: '+core+'\n\n'+body,body.replace(/^sprzedam\s+/i,'').replace(/^./,c=>c.toUpperCase())][i]:'',url:''}
+}
+function validLink(k,url){
+const key=offerKey(url);
+return !!key&&(key.startsWith(k+'.pl/')||(k==='allegro'&&key.startsWith('allegrolokalnie.pl/')))
+}
+function resetChannels(saved){
+listings=saved||{};channel='';$('publish').open=false;$('channelBody').hidden=true;
+for(const k of Object.keys(portals))$(k).setAttribute('aria-pressed','false')
+}
+function checkChannel(){
+let o=listings[channel],url=o.url.trim(),bad=url&&!validLink(channel,url);
+$('visit').hidden=!url||!!bad;$('visit').removeAttribute('href');
+if(url&&!bad)$('visit').href=url;
+let issue=bad?'Wklej bezpośredni adres oferty z '+portals[channel][0]+'.':o.price&&!/^\d{1,8}([.,]\d{1,2})?$/.test(o.price)?'Sprawdź cenę w złotych.':'';
+$('channelMsg').textContent=issue;return !issue
+}
+function editChannel(k,regen=false){
+if(regen&&!confirm('Zastąpić treść i cenę tej wersji danymi z magazynu? Link pozostanie bez zmian.'))return;
+channel=k;
+if(!listings[k]||regen){
+let old=listings[k]?.url||'';
+listings[k]=prepare(k,$('title').value.trim(),$('description').value,$('price').value);
+listings[k].url=old;dirty=true
+}
+for(const key of Object.keys(portals))$(key).setAttribute('aria-pressed',String(key===k));
+$('channelBody').hidden=false;
+$('channelHint').textContent=portals[k][0]+' · Sprawdź kategorię i uzupełnij parametry. Po zmianie szkicu użyj „Odśwież ze szkicu”.';
+for(const n of names)$('c'+n).value=listings[k][n]||'';
+checkChannel()
+}
+for(const k of Object.keys(portals))$(k).onclick=()=>editChannel(k);
+for(const n of names)$('c'+n).oninput=()=>{listings[channel][n]=$('c'+n).value;dirty=true;checkChannel()};
+$('regen').onclick=()=>editChannel(channel,true);
+$('saveListings').onclick=()=>{if(!$('title').value.trim()){$('channelMsg').textContent='Uzupełnij nazwę w magazynie.';return}
+if($('editor').reportValidity())save(false)};
+$('previewListing').onclick=()=>{
+if(!checkChannel())return;
+const o=listings[channel];
+if(!o.title.trim()||!o.desc.trim()||!(Number(o.price.replace(',','.'))>0)){$('channelMsg').textContent='Do podglądu uzupełnij tytuł, opis i cenę.';return}
+$('previewName').textContent=portals[channel][0]+' · Podgląd';
+$('listingTitle').textContent=o.title;$('listingDesc').textContent=o.desc;
+$('listingPrice').textContent=money(Number(o.price.replace(',','.')));
+$('listingCategory').textContent=o.category||'Wybierz kategorię na portalu';
+$('listingSpec').textContent=o.spec.split('\n').filter(l=>l.trim()&&!l.trim().endsWith(':')).join('\n');
+$('listingPhotos').replaceChildren();
+for(let src of [...photos,...extra])if(typeof src==='string'&&src.startsWith('data:image/jpeg;base64,')){let img=new Image();img.src=src;img.alt='Zdjęcie zestawu';$('listingPhotos').append(img)}
+$('portalHome').href=portals[channel][1];$('portalHome').textContent='Przejdź do '+portals[channel][0]+' ↗';
+$('copyStatus').textContent='';$('listingPreview').showModal();$('listingPreview').scrollTop=0
+};
+$('backListing').onclick=()=>$('listingPreview').close();
+for(let [id,part] of [['copyBody','listingDesc'],['copyName','listingTitle'],['copySpec','listingSpec']])$(id).onclick=async()=>{
+let text=$(part).textContent;if(!text){$('copyStatus').textContent='Uzupełnij parametry.';return}
+try{await navigator.clipboard.writeText(text);$('copyStatus').textContent='Skopiowano.'}catch{$('copyStatus').textContent='Zaznacz tekst i skopiuj ręcznie.'}
+};
+
 async function openItem(x){
 if(modal.open)return;
 checks=[];extra=[];showIdea(null);modal.showModal();fields.disabled=true;err('');$('editor').reset();$('gallery').replaceChildren();dirty=false;
@@ -89,7 +214,7 @@ if(x){const {data,error}=await table().select('*').eq('id',x.id).single();if(err
 const cached=await db.from('jkt_sell_ideas').select('suggestion').eq('item',x.id).eq('revision',current.revision).maybeSingle();
 showIdea(cached.data?.suggestion);if(!cached.data)$("aiStatus").textContent="Analiza obejmuje do 6 zapisanych zdjęć.";if(cached.error)$('aiStatus').textContent='Nie udało się odczytać podpowiedzi.'}
 for(let k of ['title','description','answers','place','price','state'])$(k).value=current?.[k]??(k==='state'?'Szkic':'');
-$('market').open=false;resetMarket(current?.market);photos=current?.photos||[];gallery();$('heading').textContent=x?'Edytuj przedmiot':'Nowy szkic';$('removeBtn').hidden=!x;modal.scrollTop=0
+$('market').open=false;resetChannels(current?.listings);resetMarket(current?.market);photos=current?.photos||[];gallery();$('heading').textContent=x?'Edytuj przedmiot':'Nowy szkic';$('removeBtn').hidden=!x;modal.scrollTop=0
 }catch{modal.close();msg('Nie udało się otworzyć wpisu. Odśwież stronę.')}finally{fields.disabled=false}
 }
 let checks=[],extra=[];
@@ -328,10 +453,14 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('title').v
 $('editor').onsubmit=e=>{e.preventDefault();save(false)};
 $('removeBtn').onclick=()=>{if(confirm('Usunąć wpis i jego zdjęcia z magazynu? Zewnętrzne oferty pozostaną bez zmian.'))save(true)};
 async function save(remove,stay=false){
+if(!remove)for(const k of Object.keys(portals)){
+let o=listings[k];if(o&&((o.url.trim()&&!validLink(k,o.url.trim()))||(o.price&&!/^\d{1,8}([.,]\d{1,2})?$/.test(o.price)))){
+$('publish').open=true;editChannel(k);$('channelMsg').scrollIntoView({block:'center'});return false}}
+
 if(fields.disabled)return;
 fields.disabled=true;err('Zapisywanie…');
 try{
-let row={owner:uid,photos,market,checklist:checks,accessory_photo:extra[0]||null,accessory_more:extra.slice(1),price:$('price').value===''?null:Number($('price').value),changed:new Date().toISOString(),revision:(current?.revision||0)+1};
+let row={owner:uid,photos,market,listings,checklist:checks,accessory_photo:extra[0]||null,accessory_more:extra.slice(1),price:$('price').value===''?null:Number($('price').value),changed:new Date().toISOString(),revision:(current?.revision||0)+1};
 for(let k of ['title','state','description','answers','place'])row[k]=$(k).value.trim();
 let query=current?(remove?table().delete():table().update(row)).eq('id',current.id).eq('revision',current.revision):table().insert({...row,id: draftId});
 let {error}=await query.select('id').single();if(error)throw error;
