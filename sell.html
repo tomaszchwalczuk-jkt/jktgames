@@ -13,12 +13,12 @@
 #listingPreview{overflow-wrap:anywhere}
 #listingSpec,#listingDesc{white-space:pre-wrap}
 #listingPrice{color:#52e8c1}
-#portalHome{display:block;padding:12px 0}</style>
+#portalHome{display:block;padding:12px 0}#centre,#tracking{background:#101f30;border:1px solid #264359;border-radius:16px;padding:14px;margin:12px 0 20px}#centre h2{margin:0 0 10px;font-size:20px}#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}#metrics div{background:#172d40;border-radius:12px;padding:12px;overflow-wrap:anywhere}#metrics b{display:block;font-size:20px}.saleRow{width:100%;text-align:left;margin:5px 0;overflow-wrap:anywhere;font-weight:400}.saleRow b{display:block}#tasks .saleRow,#saleAlert{color:#ffd18b;border-color:#967346}#saleAlert:not(:empty){padding:12px 0}#tracking summary{color:#52e8c1;font-weight:700;padding:4px 0}#tracks>div{border-top:1px solid #294058;padding:12px 0}#tracks a{display:block;padding:8px 0}#tracks a[hidden]{display:none}#tracking label{display:block}#saleForm{margin-top:12px}#tracking button{width:100%}#saleError{color:#ffafa2}</style>
 <header><strong>JKT <b>Sell</b></strong><a href="/">← JKT Games</a></header>
-<small>RODZINNA BETA · 0.6</small><p id=msg role=status>Sprawdzam dostęp…</p>
+<small>RODZINNA BETA · 0.7</small><p id=msg role=status>Sprawdzam dostęp…</p>
 <main hidden id=home><div class=row><h1>Mój magazyn</h1><button class=primary id=add>＋ Dodaj przedmiot</button></div>
-<div id=summary></div><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
-<div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Otwórz przedmiot i rozwiń „Przygotuj ogłoszenia”. W podglądzie skopiujesz treść dla każdego portalu.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div></details></main>
+<div id=summary></div><section id=centre><h2>Centrum sprzedaży</h2><div id=metrics></div><div id=tasks></div><details><summary>Oferty na portalach</summary><div id=liveRows></div></details><details><summary id=historyLabel>Historia sprzedaży</summary><div id=historyRows></div></details><details><summary>Sugestie cenowe</summary><p>Po 14 dniach proponujemy obniżkę o 5%, po 30 dniach o 10%. To propozycje względem ceny w magazynie. Ceny na portalach pozostają bez zmian.</p><div id=reductions></div></details></section><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
+<div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Otwórz przedmiot i rozwiń „Przygotuj ogłoszenia”. W podglądzie skopiujesz treść dla każdego portalu.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div><details><summary>OLX · przygotowanie integracji</summary><p>Do rejestracji aplikacji potrzebne są konto OLX Polska i publiczny adres HTTPS do powrotu po logowaniu. Integracja wymaga akceptacji OLX. Adres powrotu nie jest jeszcze uruchomiony.</p><p>Proponowany opis do zgłoszenia</p><p>JKT Sell to prywatna aplikacja rodzinna do przygotowywania i zarządzania własnymi ogłoszeniami. Użytkownik autoryzuje dostęp do swojego konta OLX, zatwierdza publikację i monitoruje status ofert, aby po sprzedaży zakończyć nieaktualne ogłoszenia.</p><a href="https://developer.olx.pl/docs/getting-access-to-api" target="_blank" rel="noopener noreferrer">Rejestracja aplikacji w OLX ↗</a></details></details></main>
 <dialog id=studio><strong>Korekta zdjęcia</strong><p>Oryginał w magazynie zastąpisz po zapisaniu wpisu. Sprawdź, czy widać wszystkie wady.</p>
 <details><summary>Przed korektą</summary><img id=before></details>
 <canvas id=preview></canvas>
@@ -34,7 +34,19 @@
 <div class=row><button type=button id=copyName>Kopiuj tytuł</button><button type=button id=copyBody>Kopiuj opis</button><button type=button id=copySpec>Kopiuj parametry</button></div>
 <p id=copyStatus role=status></p><a id=portalHome target=_blank rel="noopener noreferrer"></a>
 </dialog><dialog id=modal><form id=editor><fieldset id=fields>
-<div class=row><strong id=heading></strong><button type=button id=closeBtn aria-label="Zamknij">✕</button></div>
+<div class=row><strong id=heading></strong><button type=button id=closeBtn aria-label="Zamknij">✕</button></div><details id=tracking><summary>Sprzedaż i statusy ofert</summary>
+<p>Wpisz datę pierwszego wystawienia na każdym portalu. Statusy aktualizujesz ręcznie.</p>
+<div id=tracks></div><div id=saleAlert role=status></div>
+<button type=button id=sellNow class=primary>Sprzedano</button>
+<section id=saleForm hidden>
+<label>Gdzie sprzedano?<select id=via><option value="">Wybierz</option><option value=allegro>Allegro</option><option value=olx>OLX</option><option value=vinted>Vinted</option><option value=other>Poza portalami</option></select></label>
+<label>Otrzymana cena (zł)<input inputmode=decimal id=received maxlength=12 placeholder="Wpisz rzeczywistą kwotę"></label>
+<label>Data sprzedaży<input type=date id=soldDate></label>
+<button type=button id=undoSale>Cofnij oznaczenie sprzedaży</button>
+</section>
+<p id=saleError role=alert></p>
+<button type=button class=primary id=commitSales>Zapisz zmiany w magazynie</button>
+</details>
 <p>Do 6 zdjęć. Zapisujemy pomniejszone kopie. Pierwsze będzie główne.</p>
 <div class=row><label class=pick>Aparat<input hidden type=file accept="image/*" capture=environment></label><label class=pick>Galeria<input hidden type=file accept="image/*" multiple></label></div>
 <div id=gallery></div>
@@ -99,9 +111,9 @@ await refresh()
 async function refresh(){
 let rows=[];
 for(let i=0;;i+=100){
-const {data,error}=await table().select('id,title,price,place,state,revision').order('changed',{ascending:false}).order('id').range(i,i+99);
+const {data,error}=await table().select('id,title,price,place,state,revision,sales,allegro:listings->allegro->>url,olx:listings->olx->>url,vinted:listings->vinted->>url').order('changed',{ascending:false}).order('id').range(i,i+99);
 if(error)throw error; rows.push(...data);if(data.length<100)break}
-items=rows;render();$('home').hidden=false;msg('Prywatny magazyn · Tylko Ty widzisz swoje wpisy.')
+items=rows;render();salesBoard();$('home').hidden=false;msg('Prywatny magazyn · Tylko Ty widzisz swoje wpisy.')
 }
 function render(){
 let active=items.filter(x=>x.state!=='Sprzedane');
@@ -110,7 +122,7 @@ let list=$('list');list.replaceChildren();
 for(let x of items){
 if(($('filter').value&&x.state!==$('filter').value)||!(x.title+' '+x.place).toLowerCase().includes($('search').value.toLowerCase()))continue;
 let btn=document.createElement('button');btn.textContent=x.title;
-for(let t of [x.state+' · '+(x.place||'Brak miejsca'),money(x.price)]){let el=document.createElement('span');el.textContent=t;btn.append(el)}
+for(let t of [x.state+' · '+(x.place||'Brak miejsca'),money(x.state==='Sprzedane'?x.sales?.amount:x.price)]){let el=document.createElement('span');el.textContent=t;btn.append(el)}
 btn.onclick=()=>openItem(x);list.append(btn)}
 if(!list.children.length)list.textContent=items.length?'Brak wyników':'Dodaj pierwszy przedmiot, aby zapisać zdjęcia i opis.';
 list.style.marginBottom='28px'
@@ -181,7 +193,7 @@ for(const n of names)$('c'+n).value=listings[k][n]||'';
 checkChannel()
 }
 for(const k of Object.keys(portals))$(k).onclick=()=>editChannel(k);
-for(const n of names)$('c'+n).oninput=()=>{listings[channel][n]=$('c'+n).value;dirty=true;checkChannel()};
+for(const n of names)$('c'+n).oninput=()=>{listings[channel][n]=$('c'+n).value;dirty=true;checkChannel();if(n==="url")syncSales()};
 $('regen').onclick=()=>editChannel(channel,true);
 $('saveListings').onclick=()=>{if(!$('title').value.trim()){$('channelMsg').textContent='Uzupełnij nazwę w magazynie.';return}
 if($('editor').reportValidity())save(false)};
@@ -205,7 +217,95 @@ let text=$(part).textContent;if(!text){$('copyStatus').textContent='Uzupełnij p
 try{await navigator.clipboard.writeText(text);$('copyStatus').textContent='Skopiowano.'}catch{$('copyStatus').textContent='Zaznacz tekst i skopiuj ręcznie.'}
 };
 
-async function openItem(x){
+const sites=Object.keys(portals);
+const dayPL=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'});
+function days(a,b){return a&&b&&b>=a?Math.round((Date.parse(b)-Date.parse(a))/86400000):null}
+function firstDay(s){return sites.map(k=>s?.[k]?.date).filter(Boolean).sort()[0]}
+function viaName(k){return portals[k]?.[0]||(k==='other'?'Poza portalami':'Brak danych')}
+function pending(s,links){
+return sites.filter(k=>k!==s.via&&(['Aktywna','Zarezerwowana','Do sprawdzenia'].includes(s[k]?.status)||(!s[k]?.status&&links[k]))).map(viaName)
+}
+function salesBoard(){
+let sold=items.filter(x=>x.state==='Sprzedane').sort((a,b)=>(b.sales?.date||'').localeCompare(a.sales?.date||''));
+let priced=sold.filter(x=>typeof x.sales?.amount==='number'),times=sold.map(x=>days(firstDay(x.sales),x.sales?.date)).filter(Number.isFinite);
+let amount=priced.reduce((n,x)=>n+Math.round(x.sales.amount*100),0)/100;
+for(let id of ['metrics','tasks','historyRows','reductions','liveRows'])$(id).replaceChildren();
+function metric(name,val){let d=document.createElement('div'),b=document.createElement('b');b.textContent=val;d.append(name,b);$('metrics').append(d)}
+metric('Przychód · '+priced.length+' z '+sold.length+' sprzedaży',money(amount));
+metric('Średni czas · '+times.length+' z datami',times.length?(times.reduce((a,b)=>a+b,0)/times.length).toFixed(1)+' dni':'—');
+$('historyLabel').textContent='Historia sprzedaży · '+sold.length;
+function entry(id,x,info){
+let b=document.createElement('button'),t=document.createElement('b');b.className='saleRow';b.type='button';t.textContent=x.title;b.append(t,info);b.onclick=()=>openItem(x,true);$(id).append(b)}
+for(let x of sold){
+let s=x.sales||{},todo=pending(s,x),wait=days(firstDay(s),s.date);
+entry('historyRows',x,[s.date||'Bez daty',viaName(s.via),money(s.amount),wait==null?'':wait+' dni'].filter(Boolean).join(' · '));
+if(todo.length)entry('tasks',x,'Sprawdź i zamknij: '+todo.join(', '));
+if(!s.date||s.amount==null)entry('tasks',x,'Uzupełnij dane sprzedaży')}
+for(let x of items){
+if(x.state==='Sprzedane')continue;
+let labels=sites.filter(k=>x[k]||x.sales?.[k]?.status&&x.sales[k].status!=='Brak').map(k=>viaName(k)+' · '+(x.sales?.[k]?.status||'Do sprawdzenia'));
+if(labels.length||x.state==='Wystawione')entry('liveRows',x,labels.join(' / ')||'Uzupełnij statusy');
+if(!(x.price>0))continue;
+let s=x.sales||{},age=days(sites.filter(k=>s[k]?.status==='Aktywna').map(k=>s[k].date).filter(Boolean).sort()[0],dayPL());
+if(age>=14)entry('reductions',x,age+' dni · '+money(x.price)+' → '+money(Math.round(x.price*(age>=30?90:95))/100))}
+if(!$('liveRows').children.length)$('liveRows').textContent='Otwórz przedmiot i rozwiń „Sprzedaż i statusy ofert”.';
+if(!$('reductions').children.length)$('reductions').textContent='Brak aktywnych ofert z datą wystawienia starszą niż 13 dni.';
+if(!sold.length)$('historyRows').textContent='Tutaj pojawią się sprzedane przedmioty.'
+}
+function linksNow(){return Object.fromEntries(sites.map(k=>[k,listings[k]?.url?.trim()||'']))}
+function snapshot(){
+const sold=$('state').value==='Sprzedane',s={};
+for(let k of sites)s[k]={status:$(k+'Status').value,date:$(k+'Date').value};
+if(sold){s.via=$('via').value;s.date=$('soldDate').value;s.amount=$('received').value.trim()?Number($('received').value.replace(',','.')):null}
+return s
+}
+function syncSales(){
+let sold=$('state').value==='Sprzedane',s=snapshot(),links=linksNow();
+$('saleForm').hidden=!sold;$('sellNow').hidden=sold;
+for(let k of sites){
+let a=$(k+'Link'),status=$(k+'Status');
+a.hidden=!validLink(k,links[k]);a.removeAttribute('href');if(!a.hidden)a.href=links[k];
+if(!a.hidden&&status.value==='Brak')status.value='Do sprawdzenia';
+status.disabled=sold&&s.via===k;
+$(k+'Badge').textContent=status.disabled?' · Sprzedano':'';
+}
+let todo=pending(snapshot(),links);
+$('saleAlert').textContent=sold&&todo.length?'Po sprzedaży zamknij pozostałe oferty i ustaw „Zamknięta”: '+todo.join(', '):'';
+}
+function resetTracking(data,expand){
+$('tracks').replaceChildren();$('tracking').open=expand;$('saleError').textContent='';
+for(let k of sites){
+let row=document.createElement('div');
+row.innerHTML='<b>'+viaName(k)+'</b><span id="'+k+'Badge"></span><a id="'+k+'Link" hidden target="_blank" rel="noopener noreferrer">Otwórz ofertę ↗</a><div class="row"><label>Status<select id="'+k+'Status"><option>Brak</option><option>Do sprawdzenia</option><option>Aktywna</option><option>Zarezerwowana</option><option>Zamknięta</option></select></label><label>Wystawiono<input type=date id="'+k+'Date"></label></div>';
+$('tracks').append(row);
+let st=$(k+'Status'),date=$(k+'Date');
+st.value=data[k]?.status||'Brak';date.value=data[k]?.date||'';date.max=dayPL();
+st.onchange=()=>{if(['Aktywna','Zarezerwowana'].includes(st.value)){
+if(!date.value)date.value=dayPL();
+if($('state').value!=='Sprzedane')$('state').value='Wystawione'}
+syncSales();dirty=true}
+}
+$('via').value=data.via||'';$('received').value=String(data.amount??'');$('soldDate').value=data.date||'';$('soldDate').max=dayPL();syncSales()
+}
+$('via').onchange=syncSales;
+$('state').onchange=()=>{if($('state').value==='Sprzedane'){
+$('tracking').open=true;if(!$('soldDate').value)$('soldDate').value=dayPL();$('tracking').scrollIntoView({block:'start'})}
+syncSales();dirty=true};
+$('sellNow').onclick=()=>{$('state').value='Sprzedane';$('state').onchange();$('via').focus()};
+$('undoSale').onclick=()=>{if(confirm('Usunąć kwotę i datę sprzedaży z historii po zapisaniu?')){$('state').value=sites.some(k=>['Aktywna','Zarezerwowana'].includes($(k+'Status').value))?'Wystawione':'Gotowe';$('state').onchange()}};
+$('commitSales').onclick=()=>{$('editor').requestSubmit()};
+function salesCheck(){
+const s=snapshot(),sold=$('state').value==='Sprzedane';
+let error='';
+if(sold&&(!s.via||!s.date||s.date>dayPL()||!/^\d{1,8}([.,]\d{1,2})?$/.test($('received').value.trim())||!(s.amount>0)))error='Podaj miejsce sprzedaży, dodatnią cenę i datę do dzisiaj.';
+else if(sites.some(k=>s[k].date&&(s[k].date>dayPL()||sold&&s[k].date>s.date)))error='Data wystawienia nie może być późniejsza niż dziś lub data sprzedaży.';
+$('saleError').textContent=error;
+if(error){$('tracking').open=true;$('saleError').scrollIntoView({block:'center'});return false}
+if(!sold&&current?.state==='Sprzedane'&&!confirm('Cofnięcie sprzedaży usunie ją ze statystyk. Kontynuować?'))return false;
+if(sold&&current?.state!=='Sprzedane'&&!confirm('Zapisać sprzedaż za '+money(s.amount)+'? Oferty na portalach trzeba zamknąć samodzielnie.'))return false;
+return true
+}
+async function openItem(x,expand=false){
 if(modal.open)return;
 checks=[];extra=[];showIdea(null);modal.showModal();fields.disabled=true;err('');$('editor').reset();$('gallery').replaceChildren();dirty=false;
 try{
@@ -214,7 +314,7 @@ if(x){const {data,error}=await table().select('*').eq('id',x.id).single();if(err
 const cached=await db.from('jkt_sell_ideas').select('suggestion').eq('item',x.id).eq('revision',current.revision).maybeSingle();
 showIdea(cached.data?.suggestion);if(!cached.data)$("aiStatus").textContent="Analiza obejmuje do 6 zapisanych zdjęć.";if(cached.error)$('aiStatus').textContent='Nie udało się odczytać podpowiedzi.'}
 for(let k of ['title','description','answers','place','price','state'])$(k).value=current?.[k]??(k==='state'?'Szkic':'');
-$('market').open=false;resetChannels(current?.listings);resetMarket(current?.market);photos=current?.photos||[];gallery();$('heading').textContent=x?'Edytuj przedmiot':'Nowy szkic';$('removeBtn').hidden=!x;modal.scrollTop=0
+$('market').open=false;resetChannels(current?.listings);resetTracking(current?.sales||{},expand);resetMarket(current?.market);photos=current?.photos||[];gallery();$('heading').textContent=x?'Edytuj przedmiot':'Nowy szkic';$('removeBtn').hidden=!x;modal.scrollTop=0
 }catch{modal.close();msg('Nie udało się otworzyć wpisu. Odśwież stronę.')}finally{fields.disabled=false}
 }
 let checks=[],extra=[];
@@ -451,8 +551,9 @@ $('closeBtn').onclick=()=>{if(!dirty||confirm('Porzucić niezapisane zmiany?')){
 onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('title').value+'\n\n'+$('description').value);err('Skopiowano.')}catch{err('Zaznacz tekst i skopiuj ręcznie.')}};
 $('editor').onsubmit=e=>{e.preventDefault();save(false)};
-$('removeBtn').onclick=()=>{if(confirm('Usunąć wpis i jego zdjęcia z magazynu? Zewnętrzne oferty pozostaną bez zmian.'))save(true)};
+$('removeBtn').onclick=()=>{if(confirm('Usunąć wpis, jego zdjęcia i ewentualną historię sprzedaży z magazynu? Zewnętrzne oferty pozostaną bez zmian.'))save(true)};
 async function save(remove,stay=false){
+if(!remove&&!salesCheck())return false;
 if(!remove)for(const k of Object.keys(portals)){
 let o=listings[k];if(o&&((o.url.trim()&&!validLink(k,o.url.trim()))||(o.price&&!/^\d{1,8}([.,]\d{1,2})?$/.test(o.price)))){
 $('publish').open=true;editChannel(k);$('channelMsg').scrollIntoView({block:'center'});return false}}
@@ -460,7 +561,7 @@ $('publish').open=true;editChannel(k);$('channelMsg').scrollIntoView({block:'cen
 if(fields.disabled)return;
 fields.disabled=true;err('Zapisywanie…');
 try{
-let row={owner:uid,photos,market,listings,checklist:checks,accessory_photo:extra[0]||null,accessory_more:extra.slice(1),price:$('price').value===''?null:Number($('price').value),changed:new Date().toISOString(),revision:(current?.revision||0)+1};
+let row={owner:uid,photos,market,listings,sales:snapshot(),checklist:checks,accessory_photo:extra[0]||null,accessory_more:extra.slice(1),price:$('price').value===''?null:Number($('price').value),changed:new Date().toISOString(),revision:(current?.revision||0)+1};
 for(let k of ['title','state','description','answers','place'])row[k]=$(k).value.trim();
 let query=current?(remove?table().delete():table().update(row)).eq('id',current.id).eq('revision',current.revision):table().insert({...row,id: draftId});
 let {error}=await query.select('id').single();if(error)throw error;
