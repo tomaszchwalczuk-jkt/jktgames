@@ -1,9 +1,9 @@
 <!doctype html><html lang="pl"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>JKT Sell · Magazyn</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:980px;padding:20px;background:#0a1220;color:#eef6ff;font:16px/1.5 system-ui;color-scheme:dark}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:24px;letter-spacing:-1px}b,a,small{color:#52e8c1}a{text-decoration:none}small{letter-spacing:2px}header{border-bottom:1px solid #293745;padding-bottom:16px;margin-bottom:32px}h1{font-size:clamp(26px,5vw,40px);margin:4px 0 16px;letter-spacing:-1px}p,label{color:#b6c6d9}button,input,textarea,select,.pick{font:inherit;border:1px solid #35445c;background:#152237;color:inherit;padding:12px;border-radius:12px;min-width:0}button,.pick{cursor:pointer;font-weight:600}button:hover,.pick:hover{border-color:#52e8c1}.primary{color:#062821;background:#52e8c1;border:0;padding:14px 20px}input,textarea,select{width:100%;margin:5px 0 14px}label,.row input{flex:1;min-width:130px}#summary{padding:20px;background:linear-gradient(110deg,#124642,#192945);border-radius:18px;margin:18px 0}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}#list button{text-align:left;overflow-wrap:anywhere;padding:18px}#list span{display:block;color:#a6bad3;font-weight:400;margin:6px 0}dialog{background:#0d1828;color:inherit;border:1px solid #344565;border-radius:20px;width:min(560px,96vw);padding:20px}dialog::backdrop{background:#020914cf}img{width:86px;height:86px;object-fit:cover;border-radius:8px;display:block}#gallery{display:flex;gap:6px;overflow:auto;margin:12px 0}#gallery button{padding:4px;font-size:13px}.danger,[role=alert]{color:#ffb2a1}fieldset{border:0;padding:0;margin:0;min-width:0}button:disabled{opacity:.55}
-#preview,#before{width:100%;height:auto}#gallery>div{min-width:88px}#gallery button{display:block;width:100%;margin-top:4px}#gallery{padding-bottom:10px}#idea p{white-space:pre-line;overflow-wrap:anywhere;color:#e1f3f5}#idea button{margin:0 4px 6px 0}summary{cursor:pointer;padding:14px 0}#adminPanel{margin-top:18px;border-top:1px solid #35445c}#studio{max-height:90dvh}#preview{cursor:crosshair}#answers{margin-top:8px}.qa{border-top:1px solid #47726f;padding:14px 0}.qa button{padding:10px;margin:6px 4px 4px 0;font-size:15px}.qa button[aria-pressed=true]{background:#52e8c1;color:#062821}.qa textarea{margin-bottom:0}#extras .pick{display:block;margin:6px 0}#extraImg{width:100%;height:auto;max-height:200px;object-fit:contain}#qa{overflow-wrap:anywhere}#extraBox{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(76px,45%),1fr));gap:8px;margin-top:12px}#extraBox button{position:relative;padding:0;aspect-ratio:1;width:100%;border:2px dashed #52e8c1;color:#52e8c1;font-size:34px}#extraBox img{width:100%;height:100%;position:absolute;inset:0}#extraBox span{position:absolute;right:0;top:0;background:#091320de;border-radius:8px;color:white;font-size:18px;width:30px;height:30px}</style>
+#preview,#before{width:100%;height:auto}#gallery>div{min-width:88px}#gallery button{display:block;width:100%;margin-top:4px}#gallery{padding-bottom:10px}#idea p{white-space:pre-line;overflow-wrap:anywhere;color:#e1f3f5}#idea button{margin:0 4px 6px 0}summary{cursor:pointer;padding:14px 0}#adminPanel{margin-top:18px;border-top:1px solid #35445c}#studio{max-height:90dvh}#preview{cursor:crosshair}#answers{margin-top:8px}.qa{border-top:1px solid #47726f;padding:14px 0}.qa button{padding:10px;margin:6px 4px 4px 0;font-size:15px}.qa button[aria-pressed=true]{background:#52e8c1;color:#062821}.qa textarea{margin-bottom:0}#extras .pick{display:block;margin:6px 0}#extraImg{width:100%;height:auto;max-height:200px;object-fit:contain}#qa{overflow-wrap:anywhere}#extraBox{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(76px,45%),1fr));gap:8px;margin-top:12px}#extraBox button{position:relative;padding:0;aspect-ratio:1;width:100%;border:2px dashed #52e8c1;color:#52e8c1;font-size:34px}#extraBox img{width:100%;height:100%;position:absolute;inset:0}#extraBox span{position:absolute;right:0;top:0;background:#091320de;border-radius:8px;color:white;font-size:18px;width:30px;height:30px}#market{background:#15233a;border-radius:14px;padding:0 14px;margin:12px 0;overflow-wrap:anywhere}#market summary{font-weight:bold;color:#52e8c1}#market button{margin:4px 0;width:100%}.offer{padding:14px 0;border-top:1px solid #49566b}.offer p{margin:5px 0}#marketMsg{color:#f9cd84}</style>
 <header><strong>JKT <b>Sell</b></strong><a href="/">← JKT Games</a></header>
-<small>RODZINNA BETA · 0.4.1</small><p id=msg role=status>Sprawdzam dostęp…</p>
+<small>RODZINNA BETA · 0.5</small><p id=msg role=status>Sprawdzam dostęp…</p>
 <main hidden id=home><div class=row><h1>Mój magazyn</h1><button class=primary id=add>＋ Dodaj przedmiot</button></div>
 <div id=summary></div><div class=row><input type=search id=search placeholder="Szukaj nazwy lub miejsca" aria-label="Szukaj"><label><select aria-label="Filtr stanu" id=filter><option value="">Wszystkie stany</option></select></label></div>
 <div id=list></div><details><summary>Portale sprzedażowe</summary><p>Allegro, OLX i Vinted są niepołączone. Zmiana stanu w magazynie nie publikuje ani nie zamyka ogłoszenia. Treść skopiujesz w edytorze.</p></details><details hidden id=adminPanel><summary>Administracja · Koszty i limity AI</summary><button onclick="report()">Odśwież</button><div id=report></div></details></main>
@@ -23,7 +23,17 @@
 <p>Dodaj do 6 zdjęć akcesoriów. Możesz zaznaczyć kilka naraz lub użyć przycisku +.</p>
 <label class=pick>Zrób zdjęcie<input hidden data-extra type=file accept="image/*" capture=environment></label>
 <label class=pick>Wybierz z galerii<input id=extraFiles multiple hidden data-extra type=file accept="image/*"></label>
-<div id=extraBox></div><p id=extraMsg role=status></p></div><label>Inne informacje<textarea id=answers maxlength=2000 rows=3 placeholder="Np. Oryginalny zasilacz, bateria działa ok. 3 godzin"></textarea></label><p id=aiStatus role=status></p><button type=button id=analyze>Analizuj zdjęcia</button></section><label>Nazwa<input id=title required maxlength=150 pattern=".*\S.*"></label>
+<div id=extraBox></div><p id=extraMsg role=status></p></div><label>Inne informacje<textarea id=answers maxlength=2000 rows=3 placeholder="Np. Oryginalny zasilacz, bateria działa ok. 3 godzin"></textarea></label><p id=aiStatus role=status></p><button type=button id=analyze>Analizuj zdjęcia</button></section><details id=market><summary>Porównaj ceny na rynku</summary>
+<p>OLX, Allegro, Allegro Lokalnie i Vinted · ceny ofertowe w złotych. Dostępność i ceny sprawdź w linkach.</p>
+<button type=button id=fillQuery>Uzupełnij z opisu</button>
+<label>Tekst do wyszukania<textarea id=queryText maxlength=600 rows=4 placeholder="Model, wariant, stan, wyposażenie. Bez danych osobowych."></textarea></label>
+<button type=button class=primary id=marketBtn>Szukaj ofert · 1 próba</button>
+<details id=manual><summary>Dodaj własną ofertę porównawczą</summary>
+<input id=manualLink placeholder="Pełny adres https:// oferty" aria-label="Adres oferty"><input id=manualName maxlength=120 placeholder="Model i różnice" aria-label="Nazwa oferty"><input id=manualPrice inputmode=decimal placeholder="Cena w zł" aria-label="Cena porównawcza"><button type=button id=manualAdd>Dodaj do porównania</button></details>
+<p id=marketMsg role=status></p>
+<label>Wartość dodatkowych akcesoriów (zł)<input type=number min=0 max=999999 step=.01 id=bonus placeholder="0"></label>
+<p>Dolicz tylko dodatki, których brakuje w porównywanych zestawach. Nowe wyszukiwanie zeruje dopłatę. Warianty bazują na kwartylach cen po odrzuceniu skrajności.</p>
+<div id=results></div></details><label>Nazwa<input id=title required maxlength=150 pattern=".*\S.*"></label>
 <div class=row><label>Cena (zł)<input type=number inputmode=decimal min=0 step=.01 max=99999999 id=price></label><label>Stan ogłoszenia<select id=state><option>Szkic</option><option>Gotowe</option><option>Wystawione</option><option>Sprzedane</option></select></label></div>
 <label>Opis<textarea rows=4 id=description maxlength=5000></textarea></label>
 <label>Prywatne miejsce przechowywania<input id=place maxlength=100 placeholder="np. Garaż, półka 3"></label>
@@ -79,7 +89,7 @@ if(x){const {data,error}=await table().select('*').eq('id',x.id).single();if(err
 const cached=await db.from('jkt_sell_ideas').select('suggestion').eq('item',x.id).eq('revision',current.revision).maybeSingle();
 showIdea(cached.data?.suggestion);if(!cached.data)$("aiStatus").textContent="Analiza obejmuje do 6 zapisanych zdjęć.";if(cached.error)$('aiStatus').textContent='Nie udało się odczytać podpowiedzi.'}
 for(let k of ['title','description','answers','place','price','state'])$(k).value=current?.[k]??(k==='state'?'Szkic':'');
-photos=current?.photos||[];gallery();$('heading').textContent=x?'Edytuj przedmiot':'Nowy szkic';$('removeBtn').hidden=!x;modal.scrollTop=0
+$('market').open=false;resetMarket(current?.market);photos=current?.photos||[];gallery();$('heading').textContent=x?'Edytuj przedmiot':'Nowy szkic';$('removeBtn').hidden=!x;modal.scrollTop=0
 }catch{modal.close();msg('Nie udało się otworzyć wpisu. Odśwież stronę.')}finally{fields.disabled=false}
 }
 let checks=[],extra=[];
@@ -127,7 +137,84 @@ buttons.push(b);box.append(b)}
 if(!item.extra){detail.rows=1;detail.maxLength=350;detail.value=item.text;detail.placeholder='Wpisz odpowiedź lub szczegóły';detail.setAttribute('aria-label',item.q);detail.oninput=()=>{item.text=detail.value;changedQA()};box.append(detail)}
 $('qa').append(box)}
 }
+function offerKey(url){
+try{
+const u=new URL(url),host=u.hostname.replace(/^www\./,'');
+if(u.protocol!=='https:'||u.username||u.password||u.port||url.length>1200)return '';
+const match=host==='olx.pl'?u.pathname.match(/\/oferta\/.*-(ID[a-z0-9]+)\.html/i):host==='vinted.pl'?u.pathname.match(/^\/items\/(\d+)/):host==='allegro.pl'?u.pathname.match(/\/oferta\/.*-(\d{7,})\/?$/):host==='allegrolokalnie.pl'?u.pathname.match(/^\/oferta\/([^/]+)/):null;
+return match?host+'/'+match[1]:''
+}catch{return ''}
+}
+let market=null,proposal=null;
+function quantile(a,p){let x=(a.length-1)*p,i=Math.floor(x);return a[i]+(a[Math.ceil(x)]-a[i])*(x-i)}
+function estimate(rows){
+let values=rows.filter(o=>!o.skip).map(o=>o.price).sort((a,b)=>a-b);
+if(values.length<3)return {values};
+const mid=quantile(values,.5),mad=quantile(values.map(v=>Math.abs(v-mid)).sort((a,b)=>a-b),.5);
+const bound=Math.max(mid*.2,3*mad);
+let clean=values.filter(x=>Math.abs(x-mid)<=bound);
+return {values:clean,mid,bound}
+}
+function resetMarket(saved){
+market=saved||{rows:[],query:'',bonus:0};
+$('queryText').value=market.query;$('bonus').value=market.bonus||'';
+$('marketMsg').textContent='';$('manual').open=false;
+renderMarket()
+}
+function renderMarket(){
+let box=$('results');box.replaceChildren();
+const {values,mid,bound}=estimate(market.rows);
+function line(t){let p=document.createElement('p');p.textContent=t;box.append(p)}
+if(market.stamp)line(new Date(market.stamp).toLocaleString('pl-PL')+' · '+market.query+(market.cost!=null?' · ≈ '+usd(market.cost):''));
+if(values.length>=3){
+let median=quantile(values,.5),spread=(quantile(values,.75)-quantile(values,.25))/median;
+let level=values.length>=6&&spread<=.2?'wyższa':values.length>=4&&spread<=.35?'średnia':'niska';
+line('Mediana '+money(median)+' · '+values.length+' ofert · wiarygodność próby: '+level);
+line('Ocena zależy od liczby ofert i rozrzutu cen. Sprawdź zgodność modelu i wyposażenia.');
+for(let [label,q] of [['Szybka sprzedaż',.25],['Cena środkowa',.5],['Wyższa cena',.75]]){
+let b=document.createElement('button'),v=Math.min(99999999,Math.round((quantile(values,q)+market.bonus)*100)/100);
+b.type='button';b.textContent=label+' · '+money(v);b.onclick=()=>{if(confirm('Wstawić '+money(v)+' w pole ceny?')){$('price').value=v;dirty=true;$('marketMsg').textContent='Cena wstawiona. Zapisz zmiany w magazynie.'}};box.append(b)}
+}else line('Potrzeba co najmniej 3 porównywalnych ofert. W próbie: '+values.length+'.');
+for(let o of market.rows){
+let div=document.createElement('div'),a=document.createElement('a'),b=document.createElement('button'),p=document.createElement('p');
+if(!offerKey(o.url))continue;
+div.className='offer';a.href=o.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=o.label+' ↗';
+p.textContent=money(o.price)+' · '+new URL(o.url).hostname+' · '+o.info;
+b.type='button';b.textContent=o.skip?'Przywróć':'Wyklucz';
+b.onclick=()=>{o.skip=!o.skip;dirty=true;renderMarket()};
+div.append(a,p,b);
+if(o.skip||Math.abs(o.price-mid)>bound)div.prepend(o.skip?'Pominięta · ':'Cena odstająca · pominięta · ');
+box.append(div)}
+}
+$('bonus').oninput=()=>{if($('bonus').validity.valid){market.bonus=Number($('bonus').value);dirty=true;renderMarket()}};
+$('fillQuery').onclick=()=>{
+let acc=checks.find(q=>q.extra&&q.a==='Tak')?.text||'';
+$('queryText').value=[proposal?.title||$('title').value,proposal?.description||$('description').value,acc].filter(Boolean).join(' ').slice(0,600);
+$('marketMsg').textContent='Sprawdź dane, usuń identyfikatory i dopisz stan przed wyszukaniem.'};
+$('manualAdd').onclick=()=>{
+let url=$('manualLink').value.trim(),price=Number($('manualPrice').value.replace(',','.')),key=offerKey(url);
+if(!key||!(price>0&&price<=99999999)||market.rows.some(o=>offerKey(o.url)===key)||market.rows.length>=15){$('marketMsg').textContent='Podaj cenę i unikalny bezpośredni link do oferty. Limit 15 pozycji.';return}
+market.rows.push({url,price:Math.round(price*100)/100,label:$('manualName').value.trim()||'Oferta dodana ręcznie',info:'Dodano ręcznie '+new Date().toLocaleDateString('pl-PL')});
+for(let k of ['manualLink','manualPrice','manualName'])$(k).value='';
+dirty=true;renderMarket();$('marketMsg').textContent='Dodano ofertę. Zapisz porównanie w magazynie.'};
+$('marketBtn').onclick=async()=>{
+let query=$('queryText').value.trim(),status=$('marketMsg');
+if(query.length<5){status.textContent='Wpisz model, parametry i stan.';return}
+if(!current){status.textContent='Najpierw zapisz szkic lub przeanalizuj zdjęcia.';return}
+if(!confirm('Wysłać tylko tekst zapytania do OpenAI i wyszukiwarki? To płatna próba z dziennego limitu. Nowe wyniki zastąpią listę porównań.'))return;
+fields.disabled=true;status.textContent='Szukam ofert…';
+try{
+let {data,error}=await db.functions.invoke('jkt-sell-analyze',{body:{id:current.id,revision:current.revision,market:query}});
+if(error)throw error;
+if(data.issue){status.textContent=data.issue;return}
+if(!data.rows?.length){status.textContent='Brak ofert z potwierdzonym adresem źródłowym. Zachowano poprzednią listę. Spróbuj prostszego zapytania lub dodaj linki ręcznie.';return}
+market={query,rows:data.rows,bonus:0,stamp:data.stamp,cost:data.cost};$('bonus').value='';dirty=true;renderMarket();
+status.textContent='Sprawdź ceny na stronach ofert. Zapisz porównanie w magazynie.'
+}catch{status.textContent='Nie udało się pobrać wyników. Zachowano dotychczasowe dane.'}finally{fields.disabled=false}
+};
+
 function showIdea(v){
+proposal=v;
 questions(v?.questions);
 const box=$('idea');box.replaceChildren();
 $('aiStatus').textContent=v?'Sprawdź dane przed zapisaniem. Wycena jest orientacyjna, bez porównania ofert.':'Dodaj zdjęcia. Przed analizą zapiszemy szkic automatycznie.';
@@ -139,12 +226,8 @@ line(value);let b=document.createElement('button');b.type='button';b.textContent
 b.onclick=()=>{if($(k).value&&$(k).value!==String(val)&&!confirm('Zastąpić bieżącą wartość pola?'))return;
 $(k).value=val;dirty=true;b.textContent='Wstawiono ✓';$('aiStatus').textContent='Zmiany czekają na zapis w magazynie.'};box.append(b)}
 apply('title','Wstaw tytuł',v.title);apply('description','Wstaw opis',v.description);
-if(v.price!=null){
-for(let [label,f] of [['Szybka sprzedaż',.9],['Cena optymalna',1],['Wyższa cena',1.1]]){
-let val=Math.min(99999999,Math.max(.01,Math.round(v.price*f*100)/100));
-apply('price','Wybierz '+money(val),label,val)}
-line('Warianty to szacunek AI oraz ±10%.')}
-else line('Za mało danych do wyceny.');
+if(v.price!=null)apply('price','Użyj szacunku AI','Bez porównania ofert · '+money(v.price));
+line('Aby sprawdzić ceny, otwórz „Porównaj ceny na rynku” pod asystentem.');
 if(v.cover>0&&v.cover<=6)line('Proponowane zdjęcie główne · nr '+v.cover+' w chwili analizy. Wybierz „Na główne” przy zdjęciu.');
 if(v.cost!=null)line('Koszt odpowiedzi ≈ '+usd(v.cost)+(v.logged?'':' · poza raportem'));
 line('Uzupełnij odpowiedzi poniżej, a następnie zaktualizuj propozycję.')
@@ -249,7 +332,7 @@ async function save(remove,stay=false){
 if(fields.disabled)return;
 fields.disabled=true;err('Zapisywanie…');
 try{
-let row={owner:uid,photos,checklist:checks,accessory_photo:extra[0]||null,accessory_more:extra.slice(1),price:$('price').value===''?null:Number($('price').value),changed:new Date().toISOString(),revision:(current?.revision||0)+1};
+let row={owner:uid,photos,market,checklist:checks,accessory_photo:extra[0]||null,accessory_more:extra.slice(1),price:$('price').value===''?null:Number($('price').value),changed:new Date().toISOString(),revision:(current?.revision||0)+1};
 for(let k of ['title','state','description','answers','place'])row[k]=$(k).value.trim();
 let query=current?(remove?table().delete():table().update(row)).eq('id',current.id).eq('revision',current.revision):table().insert({...row,id: draftId});
 let {error}=await query.select('id').single();if(error)throw error;
