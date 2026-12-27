@@ -1,0 +1,13 @@
+#fxLevel{position:absolute;z-index:30;right:10px;top:112px;width:34px;height:34px;border-radius:7px;border:1px solid #607f6c;background:#12231ecc;color:#f6d99a;cursor:pointer}
+#gameframe:has(#overlay:not(.inactive)) #fxLevel{display:none}
+.hero3d-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.hero3d-wrap .equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;align-content:stretch}
+.hero3d{position:relative;border:1px solid #4d665d;border-radius:9px;background:radial-gradient(ellipse at 50% 35%,#263f35,#0b1512 75%);min-width:0}
+.hero3d{min-height:390px}
+.hero3d canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.hero3d canvas:active{cursor:grabbing}
+.hero3d-note{position:absolute;left:10px;right:10px;top:8px;margin:0;font-size:12px;color:#e9dfc2;text-align:center;pointer-events:none}
+.hero3d .hero3d-try{position:absolute;right:8px;bottom:8px;font-size:12px}
+.hero3d .hero3d-try[hidden]{display:none}
+@media(max-width:620px){.hero3d-wrap{grid-template-columns:1fr}.hero3d{min-height:300px}.hero3d-wrap .equipment-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.hero3d .hero3d-face{position:absolute;left:8px;bottom:8px;font-size:12px}
