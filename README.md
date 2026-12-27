@@ -78,3 +78,11 @@ values ('TU-WSTAW-PRAWDZIWY-UUID-UZYTKOWNIKA', 'admin');
 - Spacja lub przycisk Zryw: prędkość ×1,8 przez 1,5 s, ponowna aktywacja po 3 s od rozpoczęcia. Na dotyku dostępny jest przycisk.
 - Zalogowany gracz ma jeden prywatny zapis. Automatyczny checkpoint co 20 sekund gry, przy pauzie i ręcznie; wynik zapisywany także po zakończeniu. W menu jest Kontynuuj, a ranking pokazuje 50 najlepszych kont i 10 ostatnich rund zalogowanego gracza.
 - Zapis i ranking działają przez dotychczasową izolowaną ramkę z nową, odrębną obsługą dla zatwierdzonego skrótu SHA-256 i identyfikatora istniejącej pozycji. Gra nie otrzymuje JWT ani klucza. Plik samodzielny obsługuje lokalny zapis, bez rankingu w chmurze. Ranking rodzinny jest kliencki i nie zapewnia zabezpieczeń anty-cheat.
+
+
+## Eksport aktualnej wersji gry (administrator)
+
+- Po zalogowaniu na konto administratora otwórz **Edytuj → Eksportuj aktualną wersję**. Przycisk nie jest dostępny na publicznej karcie ani podczas dodawania nowej pozycji.
+- Gry w Supabase i wbudowane pliki eksportują aktualny plik (HTML/APK itp.). Dla zatwierdzonych wersji Stalowej Twierdzy i Imperium glutków eksport uwzględnia aktualny wariant używany przez portal, bez wstrzykiwania zapisów gracza.
+- Bistro, GUM SPLAT! i Łowca Ciemności eksportują ZIP ze swoim katalogiem `games/...`, publiczną konfiguracją `config.js` i instrukcją uruchomienia. Ich aktualizacje wieloplikowe nadal odbywają się w repozytorium. Eksport nie zawiera kont, zapisów ani rankingu.
+- Po dodaniu lub usunięciu pliku w katalogu jednej z gier wieloplikowych uruchom `node scripts/update-game-export-manifest.cjs` i zapisz zmieniony manifest razem z grą. Zmiany w zawartości istniejącego pliku są pobierane bezpośrednio ze strony. Przed publikacją: `node scripts/update-game-export-manifest.cjs --check` oraz `node tests/game-export.cjs`.
