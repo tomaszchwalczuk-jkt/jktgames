@@ -36,7 +36,7 @@ const gem=(out,c,r,col)=>ball(out,c,r*.7,r,r*.7,col,{glow:.75},0,1,4,2);
 
 /* ---------- wygląd łowcy (wzorowany na grafikach z cast.webp) ---------- */
 const TRIM=["#8a6a3c","#a9823f","#c39a45","#dcae4c","#f2c65a","#ffd978"];
-const GREEN="#3f6b35",HOOD="#2f6040",CAPE="#1f5b4c",LEATHER="#7a4a27",DARK="#4a2d1a",PANTS="#5d5236",BOOT="#70431f",SKIN="#d29a72",HAIR="#5a3418";
+const GREEN="#544f32",HOOD="#383c45",CAPE="#353322",LEATHER="#885032",DARK="#442b21",PANTS="#514b2d",BOOT="#613927",SKIN="#d29a72",HAIR="#5a3418";
 const S=[-1,1];
 function look(item){
  if(!item)return {r:-1,lv:1,trim:"#7d6238",jewel:"#9addb7",o:{},set:false};
@@ -54,150 +54,85 @@ function leaf(out,a,b,tip,col,trim,lift=.06){
  tube(out,a,tip,.012,.01,trim,{metal:.6,lift:lift+.06},4);tube(out,b,tip,.012,.006,trim,{metal:.6,lift:lift+.06},4);
 }
 const ARM=s=>s<0?[V(-.43,2.5,0),V(-.6,2.04,-.02),V(-.66,1.6,.14)]:[V(.43,2.5,0),V(.62,2.05,0),V(.7,1.66,.2)];
-const FOOT={[-1]:V(-.25,.14,-.02),[1]:V(.32,.14,.1)},KNEE={[-1]:V(-.22,.86,.02),[1]:V(.27,.86,.1)};
+const FOOT={[-1]:V(-.39,.14,-.02),[1]:V(.38,.14,.1)},KNEE={[-1]:V(-.32,.86,.02),[1]:V(.32,.86,.1)};
 
-/* ---------- twarz: gęsta siatka + nakładki na oczy, brwi i usta ---------- */
-const HS=.278,HY=3.025,HZ=.02;
-// wysokość (broda -1, czubek 1), połowa szerokości, głębokość z przodu i z tyłu
-const HEAD_SHAPE=[[-1.02,.08,.46,-.12],[-.95,.31,.66,.02],[-.82,.46,.71,.16],[-.62,.6,.69,.36],[-.4,.66,.7,.52],[-.15,.71,.71,.72],[.1,.74,.71,.86],[.35,.75,.75,.92],[.55,.73,.74,.91],[.75,.63,.63,.8],[.9,.45,.44,.57],[1,.02,.04,.04]];
-const g=(d,s)=>Math.exp(-d*d/(s*s));
-const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
-function headSection(y){
- let i=1;while(i<HEAD_SHAPE.length-1&&HEAD_SHAPE[i][0]<y)i++;
- const a=HEAD_SHAPE[i-1],b=HEAD_SHAPE[i],t=Math.max(0,Math.min(1,(y-a[0])/(b[0]-a[0])));
- return [1,2,3].map(k=>a[k]+(b[k]-a[k])*t);
-}
-function relief(x,y){
- const X=Math.abs(x),ridge=smooth(.16,.02,y)*smooth(-.46,-.36,y),down=Math.max(0,Math.min(1,(.12-y)/.48));
- return -.1*g(X-.29,.15)*g(y-.03,.11)+.065*g(y-.19,.075)*g(X-.27,.27)
-  +ridge*(.045+.15*down)*g(x,.08+.035*down)+.045*g(y+.33,.08)*g(x,.095)+.06*g(y+.37,.055)*g(X-.11,.06)
-  +.035*g(y+.17,.15)*g(X-.47,.17)+.055*g(y+.55,.04)*g(x,.19)+.05*g(y+.665,.042)*g(x,.17)
-  -.035*g(y+.77,.04)*g(x,.2)+.065*g(y+.89,.09)*g(x,.22);
-}
-const isHair=(x,y,z)=>{const X=Math.abs(x);return y>.6+.1*g(X-.45,.18)-.05*g(x+.3,.2)||(X>.63&&y>-.12&&z<.42)||(z<.05&&y>-.45)};
-function skinPoint(y,t){
- const [w,f,b]=headSection(y),c=Math.cos(t),s=Math.sin(t);
- let x=w*Math.sign(s)*Math.pow(Math.abs(s),.9),z=c>0?f*Math.pow(c,.72):b*c;
- if(c>0)z+=relief(x,y)*smooth(0,.45,c);
- if(isHair(x,y,z)){
-  const vol=.07+.09*g(y-.82,.22)*g(x-.12,.5)*smooth(-.2,.5,c);
-  x*=1+vol;z*=1+vol*.8;y+=vol*.55*smooth(.5,.9,y);
- }
- return [x,y,z];
-}
-const world=p=>[p[0]*HS,HY+p[1]*HS,HZ+p[2]*HS];
-const mix=(a,b,k)=>"#"+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,"0")).join("");
-const noise=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
-function skinColour(x,y,z){
- const X=Math.abs(x);
- if(isHair(x,y,z)){
-  const strand=.5+.3*Math.sin((y-x*.45)*34)+.2*noise(Math.round((y-x*.45)*14),3),part=g(x+.38-(y-.7)*.2,.022)*smooth(.65,.75,y)*(z>0?1:0);
-  return mix(mix("#4b3b2c","#8b7458",strand*.8),"#c49a79",part*.7);
- }
- let col="#c9946f";
- col=mix(col,"#d9a985",.6*g(y-.42,.25)*g(x,.4)+.5*g(x,.05)*g(y+.1,.25));
- col=mix(col,"#b97560",.35*g(X-.44,.18)*g(y+.22,.14)+.4*g(X-.1,.08)*g(y+.36,.06));
- col=mix(col,"#94654c",.55*g(X-.29,.15)*g(y-.11,.06));
- // zarost: szczęka, broda i wąsy
- const jaw=smooth(-.36,-.62,y+X*X*.45)+.85*g(y+.46,.045)*g(x,.27)+.45*smooth(.5,.68,X)*smooth(.05,-.3,y);
- const lips=g(y+.61,.09)*g(x,.22);
- return mix(col,"#4e3a2e",Math.max(0,Math.min(1,jaw)-lips*.9)*(.5+.18*noise(Math.round(x*90),Math.round(y*90))));
-}
-function head(out){
- const cols=64,rows=54,T=i=>{const u=i/cols*2-1;return Math.PI*Math.sign(u)*Math.pow(Math.abs(u),1.5)};
- const grid=Array.from({length:rows+1},(_,j)=>Array.from({length:cols+1},(_,i)=>skinPoint(-1.02+2.02*j/rows,T(i))));
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-  const q=[grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]],m=[0,1,2].map(k=>(q[0][k]+q[1][k]+q[2][k]+q[3][k])/4);
-  const u=[0,1,2].map(k=>q[2][k]-q[0][k]),v=[0,1,2].map(k=>q[3][k]-q[1][k]);
-  let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
-  const l=Math.hypot(...n);if(l<1e-9)continue;n=n.map(a=>a/l);
-  if(n[0]*m[0]+n[1]*m[1]*.3+n[2]*m[2]<0)n=n.map(a=>-a);
-  out.push({pts:q.map(world),n,col:skinColour(...m),two:false,glow:0,metal:0,lift:0,wave:0});
- }
- // nakładki leżące na powierzchni twarzy
- const zAt=(x,y)=>{const [w,f]=headSection(y),s=Math.min(.98,Math.pow(Math.abs(x)/w,1/.9));return f*Math.pow(Math.sqrt(1-s*s),.72)+relief(x,y)};
- const decal=(pts,col,lift,glow=0)=>{
-  const P=pts.map(([x,y])=>world([x,y,zAt(x,y)+.012+lift*.05])),mx=pts.reduce((a,p)=>a+p[0],0)/pts.length;
-  const l=Math.hypot(mx*.7,1);
-  out.push({pts:P,n:[mx*.7/l,0,1/l],col,two:false,glow,metal:0,lift,wave:0});
- };
- const oval=(cx,cy,rx,ry,col,lift,glow)=>decal(Array.from({length:14},(_,i)=>[cx+Math.cos(i/14*TAU)*rx,cy+Math.sin(i/14*TAU)*ry]),col,lift,glow);
- const band=(pts,col,lift)=>{for(let i=1;i<pts.length;i++){const [x,y,w]=pts[i-1],[X,Y,W]=pts[i];decal([[x,y+w],[X,Y+W],[X,Y-W],[x,y-w]],col,lift)}};
- for(const s of S){
-  const E=(dx,dy,w=0)=>[s*(.29+dx),.025+dy,w],top=[E(-.135,-.005),E(-.07,.042),E(0,.058),E(.075,.046),E(.135,.008)],low=[E(.135,.008),E(.065,-.034),E(-.005,-.044),E(-.075,-.033),E(-.135,-.005)];
-  decal([...top,...low.slice(1,-1)],"#d6cdc3",.045);
-  oval(s*.288,.03,.052,.047,"#4b5d50",.055);oval(s*.288,.03,.037,.035,"#748a76",.06);oval(s*.288,.03,.019,.019,"#14100d",.065);
-  oval(s*.288+.018,.048,.009,.009,"#ffffff",.07,.9);
-  band(top.map(([x,y],i)=>[x,y+.004,[.008,.016,.018,.016,.009][i]]),"#3a261c",.072);
-  band(low.map(([x,y])=>[x,y,.006]),"#8d5b47",.05);
-  band([[s*.09,.155,.028],[s*.2,.19,.037],[s*.34,.2,.033],[s*.45,.185,.022],[s*.52,.155,.008]],"#3b2b1e",.06);
-  oval(s*.072,-.425,.034,.014,"#5e3428",.05);
- }
- decal([[-.2,-.595],[-.1,-.55],[-.035,-.54],[0,-.552],[.035,-.54],[.1,-.55],[.2,-.595],[.08,-.605],[0,-.6],[-.08,-.605]],"#9f5f52",.045);
- decal([[-.185,-.605],[-.08,-.615],[0,-.61],[.08,-.615],[.185,-.605],[.1,-.67],[0,-.69],[-.1,-.67]],"#b47262",.045);
- band([[-.215,-.592,.004],[-.08,-.606,.009],[0,-.601,.008],[.08,-.606,.009],[.215,-.592,.004]],"#54302a",.06);
- // uszy
- for(const s of S){ball(out,world([s*.75,-.08,-.06]),.028,.062,.045,"#c48a68",{},0,1,10,8);ball(out,world([s*.79,-.08,-.04]),.012,.032,.022,"#9b6450",{lift:.03},0,1,8,6)}
-}
+// Przekroje tkaniny od przodu do tyłu kaptura.
 function body(out){
- head(out);
- tube(out,V(0,2.58,-.02),V(0,2.86,.0),.135,.115,"#b8825f",{},18);
+ const hood=[
+ [[0,3.18,.43],[.19,3.11,.38],[.35,2.88,.27],[.22,2.72,.17],[0,2.69,.13]],
+ [[0,3.45,.14],[.24,3.34,.12],[.36,2.93,0],[.26,2.72,-.03],[0,2.68,-.06]],
+ [[0,3.47,-.15],[.21,3.36,-.21],[.29,2.99,-.27],[.21,2.74,-.24],[0,2.7,-.23]],
+ [[0,3.28,-.38],[.09,3.2,-.4],[.12,3,-.41],[.09,2.84,-.36],[0,2.8,-.34]]
+ ];
+ for(const s of S){
+  const p=(j,i)=>{const [x,y,z]=hood[j][i];return V(s*x,y,z)};
+  for(let i=0;i<4;i++){
+   for(let j=0;j<3;j++){
+    const a=p(j,i),b=p(j,i+1),c=p(j+1,i+1),d=p(j+1,i);
+    face(out,[a,b,c],HOOD,{},[0,3,0]);face(out,[a,c,d],"#424650",{},[0,3,0]);
+   }
+   face(out,[p(3,i),p(3,i+1),[0,3,-.45]],HOOD);
+   const inner=k=>{const [x,y,z]=p(0,k);return [x*.84,3+(y-3)*.84,z-.048]};
+   face(out,[p(0,i),p(0,i+1),inner(i+1),inner(i)],"#30333b",{glow:.35});
+   face(out,[inner(i),inner(i+1),[0,2.96,.21]],"#100e10");
+  }
+  const a=[0,3.025,.346],b=[s*.135,2.99,.29],c=[s*.095,2.87,.29],d=[0,2.82,.32],e=[0,2.92,.384];
+  face(out,[a,b,e],"#985839",{glow:.45});face(out,[b,c,e],"#cd8657",{glow:.52});face(out,[e,c,d],"#ecaa70",{glow:.48});
+ }
 }
 const build={
- helmet(out,L){
-  const {r,trim,jewel}=L;
-  // kaptur: jedna powierzchnia biegnąca od brzegu wokół twarzy do tyłu głowy
-  const ctrl=[[-.17,2.7],[-.29,2.88],[-.315,3.1],[-.27,3.29],[-.15,3.41],[0,3.45],[.15,3.41],[.27,3.29],[.315,3.1],[.29,2.88],[.17,2.7]];
-  const spline=t=>{const i=Math.min(ctrl.length-2,Math.floor(t)),u=t-i,p=k=>ctrl[Math.max(0,Math.min(ctrl.length-1,i+k))];
-   return [0,1].map(a=>.5*(2*p(0)[a]+(p(1)[a]-p(-1)[a])*u+(2*p(-1)[a]-5*p(0)[a]+4*p(1)[a]-p(2)[a])*u*u+(3*p(0)[a]-p(-1)[a]-3*p(1)[a]+p(2)[a])*u*u*u))};
-  const N=30,K=10,rim=Array.from({length:N+1},(_,i)=>spline(i/N*(ctrl.length-1)));
-  const P=(i,k)=>{const t=k/K,[x,y]=rim[i],w=Math.sqrt(1-t*t*.97)*(1+.22*Math.sin(Math.PI*t));
-   return V(x*w,3.06+(y-3.06)*w-.04*t,.2+.05*g(y-3.45,.2)-t*.68)};
-  for(let k=0;k<K;k++)for(let i=0;i<N;i++){face(out,[P(i,k),P(i+1,k),P(i+1,k+1),P(i,k+1)],HOOD,{},V(0,3.05,-.08));out[out.length-1].two=true}
-  for(let i=0;i<N;i++){tube(out,P(i,0),P(i+1,0),.03,.03,HOOD,{lift:.05},6);const a=P(i,0),b=P(i+1,0);tube(out,V(a[0],a[1],a[2]+.025),V(b[0],b[1],b[2]+.025),.013,.013,trim,{metal:.7,lift:.09},5)}
-  if(r>=1)gem(out,V(0,3.47,.3),.035+r*.007,jewel);
-  if(r>=3)for(const s of S)leaf(out,V(s*.3,3.28,.14),V(s*.31,3.04,.12),V(s*.5,3.36,-.08),trim,TRIM[5]);
-  if(r>=4)for(const s of S){tube(out,V(s*.28,3.3,.06),V(s*.44,3.52,-.02),.05,.028,trim,{metal:.8});tube(out,V(s*.44,3.52,-.02),V(s*.42,3.76,.06),.028,.002,trim,{metal:.8})}
-  if(r>=5)for(let i=0;i<10;i++){const t=i/10*TAU;gem(out,V(Math.cos(t)*.48,3.8,Math.sin(t)*.48),.045,jewel)}
- },
- armor(out,L){
-  const {r,trim,jewel,o}=L;
-  // tunika
-  flat(out,.72,()=>{tube(out,V(0,1.66,0),V(0,2.0,0),.34,.31,GREEN,{},18);tube(out,V(0,2.0,0),V(0,2.42,0),.31,.42,GREEN,{},18);tube(out,V(0,2.42,0),V(0,2.68,0),.42,.19,GREEN,{},18)});
-  for(const s of S){const A=ARM(s);limb(out,[[A[0],.15],[A[1],.11]],GREEN)}
-  // skrzyżowane pasy
-  for(const s of S)limb(out,[[V(s*.3,2.54,.19),.035],[V(s*.12,2.3,.3),.035],[V(-s*.1,2.02,.25),.035],[V(-s*.27,1.82,.2),.035]],LEATHER,{lift:.12});
-  gem(out,V(0,2.21,.33),r>=3?.085:.05,r>=2?jewel:trim);
-  // dolne płaty tuniki
-  for(let i=0;i<10;i++){const a=(i+.5)/10*TAU,b=(i-.1)/10*TAU,d=(i+1.1)/10*TAU,P=(t,rad,y)=>V(Math.sin(t)*rad,y,Math.cos(t)*rad*.75);
-   leaf(out,P(b,.34,1.7),P(d,.34,1.7),P(a,.46,i%2?1.14:1.25),i%2?GREEN:"#4c7a3a",trim)}
-  // naramienniki z liści
-  for(const s of S){const layers=r<0?1:Math.min(3,1+(r>>1));
-   for(let k=0;k<layers;k++){ball(out,V(s*(.43+k*.035),2.57-k*.11,0),.2-k*.018,.11,.21-k*.02,k%2?GREEN:HOOD,{lift:.05},0,.55,14,5);
-    leaf(out,V(s*(.5+k*.03),2.56-k*.11,.17),V(s*(.5+k*.03),2.56-k*.11,-.17),V(s*(.74+k*.02),2.4-k*.13,.02),HOOD,trim)}
-   if(r>=4)tube(out,V(s*.5,2.66,0),V(s*.72,2.94,-.06),.055,.003,trim,{metal:.8},6);
+ helmet(out,{r,jewel,trim}){
+  if(r>=0)for(const s of S){
+   tube(out,[s*.19,3.11,.38],[s*.35,2.88,.27],.009,.013,trim,{},5);
+   if(r>=2)gem(out,[s*.29,2.86,.31],.034,jewel);
   }
-  // peleryna z poszarpanym złotym brzegiem
-  const nu=18,nv=12,lining=r>=5?"#6d1f45":r>=4?"#2b6a52":CAPE;
-  const P=(i,j)=>{const u=i/nu-.5,v=j/nv,w=.78+v*(.85+(r>=3?.15:0)),hem=j===nv?(i%3===0?-.17:i%3===1?.03:-.04):0;
-   return V(u*w+u*v*.15,2.66-v*(2.12+(r>=3?.15:0))+hem,-.3-v*.28-Math.cos(u*Math.PI)*.1+Math.abs(u)**2*(.85-v*.3)+Math.sin(u*26)*.05*v)};
-  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++)face(out,[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],lining,{wave:1});
-  for(let i=0;i<nu;i++)tube(out,P(i,nv),P(i+1,nv),.026,.026,trim,{metal:.6,lift:.05,wave:1},5);
-  for(let j=0;j<nv;j++)for(const i of [0,nu])tube(out,P(i,j),P(i,j+1),.022,.022,trim,{metal:.6,lift:.05,wave:1},5);
-  // kołnierz płaszcza i klamra
-  for(const s of S){limb(out,[[V(s*.19,2.74,.1),.075],[V(s*.3,2.62,.17),.075],[V(s*.09,2.56,.3),.05]],HOOD,{lift:.1});gem(out,V(s*.09,2.57,.36),.045,trim)}
-  // kołczan ze strzałami
-  tube(out,V(.12,1.9,-.66),V(-.34,2.74,-.6),.11,.13,LEATHER,{},10);
-  for(let i=0;i<6;i++){const x=-.42-(i%3)*.075,y=2.98+(i%2)*.09,z=-.56-(i>2?.08:0);tube(out,V(-.32,2.72,z),V(x,y,z),.012,.012,"#c9a66b",{},4);
-   face(out,[V(x-.07,y+.13,z),V(x+.03,y+.01,z),V(x-.08,y-.02,z)],"#6f9a3e",{})}
+ },
+ armor(out,{r,jewel,trim}){
+  const olive="#797040",rust="#c05a2e";
+  flat(out,.76,()=>limb(out,[[[0,1.66,0],.36],[[0,1.96,0],.33],[[0,2.43,0],.46],[[0,2.66,0],.25]],GREEN));
+  for(const s of S){
+   const A=ARM(s);
+   tube(out,A[0],A[1],.17,.125,"#d1ae82",{},8);
+   tube(out,A[0],[s*.59,2.22,0],.16,.205,HOOD,{},8);
+   const edge=[[s*.37,2.43,.13],[s*.48,2.32,.19],[s*.59,2.38,.2],[s*.68,2.28,.17],[s*.74,2.31,.1]];
+   limb(out,edge.map(p=>[p,.022]),r>=3?trim:rust,{lift:.025});
+   const strap=[[s*.37,2.55,.18],[s*.17,2.37,.324],[-s*.12,2.1,.307],[-s*.29,1.83,.17]];
+   for(let i=1;i<4;i++){
+    const a=strap[i-1],b=strap[i],shift=([x,y,z])=>[x-s*.083,y+.069,z];
+    face(out,[a,b,shift(b),shift(a)],s<0?rust:DARK,{lift:s<0?.08:.036,glow:.42});
+   }
+   for(let j=0;j<5;j++){
+    const P=(i,v)=>{const t=[0,.24,.89,1.58,2.38,3.14][i];return [s*Math.sin(t)*(.36+.46*v),1.69-v*(.52+.13*(i%2)+.36*Math.sin(t)),Math.cos(t)*(.26+.15*v)+.04]};
+    const a=P(j,0),b=P(j+1,0),c=P(j+1,1),d=P(j,1);
+    face(out,[a,b,c],j?HOOD:"#c29b6e",{wave:1,glow:.22});
+    face(out,[a,c,d],j?"#34343b":"#967151",{wave:1,glow:.24});
+   }
+   for(let i=0;i<5;i++){
+    const P=(k,v)=>[s*k*(.084+v*.108),2.65-v*(2.08-.09*k+.18*(k%2)),-.34-v*(.32+.09*(k%2))];
+    face(out,[P(i,0),P(i+1,0),P(i+1,1),P(i,1)],i%2?CAPE:GREEN,{wave:1});
+   }
+  }
+  flat(out,.88,()=>limb(out,[[[0,2.53,0],.29],[[0,2.7,0],.42],[[0,2.81,0],.355]],olive));
+  const fold=(a,b,c,col)=>face(out,[a,b,c],col,{glow:.4,wave:1});
+  fold([-.42,2.76,.18],[.33,2.67,.42],[.06,2.41,.46],olive);
+  fold([-.32,2.81,.26],[.08,2.56,.49],[.37,2.76,.36],"#938758");
+  fold([.25,2.72,.15],[1.08,2.42,-.22],[.55,2.4,-.23],olive);
+  fold([.42,2.64,-.08],[1.19,2.18,-.34],[.79,2.25,-.28],GREEN);
+  gem(out,[.23,2.61,.39],.051,r>=2?jewel:trim);
+  tube(out,[.08,1.92,-.54],[-.46,2.76,-.55],.115,.15,DARK);
+  for(let i=0;i<3;i++){
+   const x=-.53-i*.11,y=3.19-i*.035;
+   tube(out,[-.39,2.65,-.55],[x,y,-.55],.014,.012,LEATHER,{},5);
+   for(const s of S)fold([x,y,-.55],[x+s*.065,y-.045,-.55],[x+.046,y-.166,-.55],"#d4c4a4");
+  }
  },
  gloves(out,L){
   const {r,trim,jewel,o}=L;
   for(const s of S){const A=ARM(s),m=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),E=A[1],H=A[2];
    limb(out,[[E,.11],[H,.08]],LEATHER);
-   tube(out,m(E,H,.12),m(E,H,.82),.135,.108,r>=4?trim:"#8b5a2c",o,14);
+   tube(out,m(E,H,.12),m(E,H,.82),.135,.108,r>=4?trim:"#51352a",o,14);
    for(const k of [.12,.46,.82])tube(out,m(E,H,k-.035),m(E,H,k+.035),.145-k*.035,.142-k*.035,trim,{metal:.7,lift:.04},14);
-   ball(out,m(E,H,1.17),.088,.11,.09,r>=2?DARK:SKIN,{lift:.04},0,1,12,8);
+   ball(out,m(E,H,1.17),.088,.11,.09,DARK,{lift:.04},0,1,12,8);
    if(r>=2)gem(out,[...m(E,H,.5).slice(0,2),m(E,H,.5)[2]+.14],.04,jewel);
    if(r>=4)leaf(out,m(E,H,.05),m(E,H,.4),[E[0]+s*.24,E[1]+.12,E[2]],HOOD,trim);
   }
@@ -205,8 +140,10 @@ const build={
  pants(out,L){
   const {r,trim,jewel}=L;
   flat(out,.75,()=>tube(out,V(0,1.4,0),V(0,1.68,0),.27,.32,PANTS,{},16));
-  for(const s of S){limb(out,[[V(s*.17,1.55,0),.17],[KNEE[s],.125],[V(FOOT[s][0]*.98,.48,FOOT[s][2]),.095]],PANTS);
-   if(r>=1)ball(out,[KNEE[s][0],.88,KNEE[s][2]+.11],.08,.11,.045,r>=3?trim:LEATHER,{metal:r>=3?.7:0,lift:.06},0,1,10,6);
+  for(const s of S){limb(out,[[V(s*.17,1.55,0),.19],[KNEE[s],.157],[V(FOOT[s][0]*.98,.48,FOOT[s][2]),.095]],PANTS);
+   const [x,y,z]=KNEE[s];
+   tube(out,[x,y-.14,z],[x,y+.08,z],.138,.175,LEATHER,{},7);
+   for(const d of S)face(out,[[x,y+.12,z+.19],[x+d*.161,y+.02,z+.12],[x,y-.14,z+.2]],d<0?"#ae7146":"#78432e",{glow:.4});
    if(r>=4)gem(out,[KNEE[s][0],.9,KNEE[s][2]+.17],.035,jewel);
   }
   // pas z klamrą i sakwami
@@ -218,7 +155,7 @@ const build={
   const {r,trim,jewel,o}=L;
   for(const s of S){const f=FOOT[s],x=f[0],z=f[2];
    tube(out,V(x*.97,.64,z),V(x,.15,z),.125,.105,BOOT,o,14);
-   ball(out,V(x+s*.02,.11,z+.1),.13,.11,.24,BOOT,o,0,1,14,8);
+   ball(out,V(x+s*.02,.11,z+.1),.155,.125,.26,BOOT,o,0,1,14,8);
    tube(out,V(x+s*.02,.015,z+.1),V(x+s*.02,.05,z+.1),.14,.145,DARK,{},12);
    tube(out,V(x*.97,.6,z),V(x*.97,.72,z),.14,.155,LEATHER,{lift:.04},14);
    for(const y of [.3,.47])tube(out,V(x,y,z),V(x,y+.045,z),.13,.132,r>=2?trim:DARK,{metal:r>=2?.7:0,lift:.04},14);
@@ -248,7 +185,7 @@ const build={
   }else{
    // łuk refleksyjny trzymany luźno przy boku
    const H=ARM(1)[2],gold=r>=1?trim:"#8a5a2a",k=1+r*.02;
-   const pt=(y,x,z=0)=>V(H[0]+.02+x*k,H[1]-.06+y*k,H[2]+.04+z);
+   const pt=(y,x,z=0)=>V(H[0]+.02+x*k-y*.129,H[1]-.06+y*k,H[2]+.04+z);
    for(const s of S){
     const path=[[0,0],[.3,.1],[.62,.14],[.92,.04],[1.1,-.12],[1.27,-.05]].map(([y,x])=>pt(y*s,x));
     limb(out,path.map((p,i)=>[p,[.052,.062,.052,.04,.028,.008][i]]),gold,{metal:.75,glow:o.glow,lift:.03});
@@ -285,10 +222,10 @@ function burstAt(slot,col){
 }
 
 /* ---------- rysowanie ---------- */
-let zoom=false,near=0;
+
 const host=document.createElement("div");host.className="hero3d";
-host.innerHTML='<canvas tabindex="0" aria-label="Model 3D łowcy. Przeciągnij lub użyj strzałek, aby obrócić."></canvas><p class="hero3d-note" role="status"></p><button type="button" class="btn sub hero3d-face" aria-pressed="false">Zbliż twarz</button><button type="button" class="btn sub hero3d-try"></button>';
-const cv=host.querySelector("canvas"),note=host.querySelector(".hero3d-note"),btn=host.querySelector(".hero3d-try"),zb=host.querySelector(".hero3d-face"),c=cv.getContext("2d");
+host.innerHTML='<canvas tabindex="0" aria-label="Model 3D łowcy. Przeciągnij lub użyj strzałek, aby obrócić."></canvas><p class="hero3d-note" role="status"></p><button type="button" class="btn sub hero3d-try"></button>';
+const cv=host.querySelector("canvas"),note=host.querySelector(".hero3d-note"),btn=host.querySelector(".hero3d-try"),c=cv.getContext("2d");
 const rgb={};
 const hex=h=>rgb[h]||(rgb[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
 function draw(now){
@@ -299,10 +236,9 @@ function draw(now){
  const W=cv.clientWidth||300,H=cv.clientHeight||380,d=Math.min(2,devicePixelRatio||1);
  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
  c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
- if(!turned&&!still)yaw=(.3+Math.sin(now/3200)*.35)*(zoom?.6:1);
- const t=now/1000,cos=Math.cos(yaw),sin=Math.sin(yaw),F=8,far=Math.min(H/4.4,W/2.5);
- near=still?+zoom:near+(+zoom-near)*Math.min(1,dt*7);
- const unit=far+(Math.min(H/1.1,W/.95)-far)*near,focus=1.95+(3.08-1.95)*near;
+ if(!turned&&!still)yaw=(.16+Math.sin(now/3200)*.21);
+ const t=now/1000,cos=Math.cos(yaw),sin=Math.sin(yaw),F=8,far=Math.min(H/4.28,W/2.74);
+ const unit=far,focus=1.79;
  const project=p=>{const x=p[0]*cos+p[2]*sin,z=p[2]*cos-p[0]*sin,y=p[1]-focus,k=F/(F-z);return [W/2+x*unit*k,H*.51-(y-z*.13)*unit*k,z]};
  // cokół z runami
  const base=project(V(0,0,0)),jewel=parts.armor?.look?.jewel||"#9addb7";
@@ -346,7 +282,6 @@ function caption(){
  note.textContent=other&&tryOn?"Przymierzasz: "+sel.name:"Tak wyglądasz teraz";
  btn.hidden=!other;btn.textContent=tryOn?"Pokaż założone":"Przymierz wybrany";
 }
-zb.onclick=()=>{zoom=!zoom;yaw=zoom?0:.3;turned=false;zb.textContent=zoom?"Cała postać":"Zbliż twarz";zb.setAttribute("aria-pressed",String(zoom))};
 btn.onclick=()=>{tryOn=!tryOn;sync(true);caption()};
 
 const body0=[];body(body0);parts.body=body0;
