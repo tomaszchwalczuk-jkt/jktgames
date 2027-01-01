@@ -72,7 +72,10 @@ function model(kind,dir,phase,kick,gun){
   part(q,0,upper+4,6,1.7,.7,steel)
   part(q+10,0,upper+2,6,gun?2:1,1.2,steel)
   part(q+15,0,upper+2,2,gun?2.6:1.6,1.6,black)
-  part(q+4,0,upper+4,1,2,1,0xff9a22)
+  part(q+4,0,upper+4,gun>1?5:1,2,1,parseInt(guns[gun][5].slice(1),16))
+  if(gun===3)part(q,0,upper+6,5,1.5,1.5,black)
+  if(gun===6)part(q+10,0,upper+2,6,3,3,0xae5031)
+  if(gun===7)part(q+10,0,upper+4,6,1,1,0xffe268)
   part(q-3,0,upper+5,2,1,1,black)
  }
  let h=upper+10
@@ -116,7 +119,7 @@ function fire(){
  flash=t;aim=Math.round(angle*16/pi)*pi/16
  let x=player.x+Math.cos(aim)*35,y=player.y+Math.sin(aim)*26
  particle(player.x,player.y,17,aim+1.6,80,85,'case',.85,2)
- for(let i=0;i<(wp?14:7);i++)particle(x,y,16,aim+rand()*1.7-.85,45+rand()*150,rand()*65,'spark',.09+rand()*.16,1)
+ for(let i=0;i<(wp===1?14:7);i++)particle(x,y,16,aim+rand()*1.7-.85,45+rand()*150,rand()*65,'spark',.09+rand()*.16,1)
  for(let i=0;i<3;i++)particle(x,y,17,aim+rand()-.5,15+rand()*26,25+rand()*25,'smoke',.4+rand()*.25,4)
 }
 function spray(e,dead){
@@ -153,9 +156,10 @@ function effects(){
  c.globalAlpha=1
  if(t-flash<.085){
   c.save();c.translate(player.x+Math.cos(aim)*35,player.y+Math.sin(aim)*26-5);c.rotate(Math.atan2(.75*Math.sin(aim),Math.cos(aim)))
-  let r=(wp?1.4:1)*(1-(t-flash)*7);c.scale(r,r);c.globalCompositeOperation='lighter'
+  let r=(wp===1||wp===6?1.4:1)*(1-(t-flash)*7);c.scale(r,r);c.globalCompositeOperation='lighter'
   let halo=c.createRadialGradient(0,0,1,0,0,42);halo.addColorStop(0,'#ffb535cc');halo.addColorStop(1,'#ff801000');dot(0,0,42,halo)
   for(let i=-1;i<=1;i++)line(0,0,i?9:21,i*10,'#ff9827',4)
   dot(6,0,10,'#ffefa9',4);c.restore()
  }
 }
+

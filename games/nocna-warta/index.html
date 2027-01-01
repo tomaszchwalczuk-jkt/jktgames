@@ -24,9 +24,40 @@ nav button{width:36%;font-size:3.6cqw;padding:1.35cqh 0}
 em{display:block;font:normal 3.6cqw Arial;margin-top:5px;color:#c7e9ef}
 i{position:absolute;width:3px;height:4px;background:#ffca56;box-shadow:0 0 6px orange;animation:fly 5s infinite linear;pointer-events:none}
 @keyframes fly{from{transform:translateY(0);opacity:0}40%{opacity:1}to{transform:translate(45px,-42cqh);opacity:0}}
+main,body,html{touch-action:auto}
+#bottom{background:linear-gradient(transparent,#051524ef 32%);padding-top:5cqh}
+#bottom nav, #hub nav{gap:1.4cqw;padding:0 2cqw}
+nav button{width:23%;padding:1.5cqh 0;font-size:3.55cqw;border-radius:10px}
+#help{position:absolute;right:4%;top:4%;width:10%;padding:0;aspect-ratio:1;border-radius:50%}
+#hub{position:absolute;inset:0;background:radial-gradient(ellipse at top,#234864,#071625 70%);display:flex;flex-direction:column;padding:max(2cqh,env(safe-area-inset-top)) 0 max(2cqh,env(safe-area-inset-bottom));touch-action:pan-y}
+#hub *{touch-action:pan-y}
+#hub header{display:flex;align-items:center;justify-content:space-between;padding:1cqh 4cqw;font-size:4cqw}
+header strong{font:italic 1000 6cqw Arial;text-transform:uppercase}
+header button{width:11%;padding:1cqh 0}
+#hub nav{margin-top:1cqh}
+#hub nav button{width:19%;font-size:3.35cqw}
+#list{overflow:auto;overscroll-behavior:contain;flex:1;padding:2cqh 3cqw 5cqh;scrollbar-width:thin}
+#list article{border:1px solid #45637a;border-left:4px solid var(--tone,#6b9ebd);border-radius:14px;background:linear-gradient(120deg,#233e56,#102336);padding:3.2cqw;margin-bottom:2cqh;box-shadow:0 5px 12px #0003}
+#list .selected{border-color:#ffcf56;background:linear-gradient(120deg,#50432d,#152b40)}
+#list h3{margin:0 0 1.2cqh;font:italic 900 5cqw Arial}
+#list p,#notice{font:normal 3.65cqw/1.45 Arial}
+#notice{background:#071d2c;text-align:center;padding:1cqh;color:#8effed}
+#list b,header span{color:#ffd35f}
+#list button{width:auto;min-width:30%;font-size:3.65cqw;border-radius:9px;padding:1.4cqh 3cqw;flex:1}
+#hub button.hot{color:#142239;background:linear-gradient(#ffe37e,#ffb31e);border-color:#ffe8a6}
+#hub button:disabled{opacity:.6;cursor:default}
+#list footer{display:flex;gap:2cqw;margin:.95cqh 0 .45cqh}
+#list svg{width:34%;float:right;filter:drop-shadow(0 3px 2px #01101c)}
+#list progress{width:100%;accent-color:#58eadb;height:1.4cqh}
+#list aside{display:flex;gap:1cqw;margin:1.3cqh 0}
+#list aside span{text-align:center;background:#081929;padding:1cqh 0;flex:1;font-size:3cqw;border-radius:6px;line-height:1.6}
+#list aside .today{box-shadow:0 0 0 2px #ffc545}
+#record{font-size:3.55cqw}
 </style>
 <main><canvas></canvas><button id=pause hidden aria-label="Pauza">Ⅱ</button>
 <div id=cover><small>✦ JKT Games ✦</small><h1>NOCNA<span>WARTA</span></h1>
-<div id=bottom><small>01 &nbsp; / &nbsp; Stara farma</small><p id=record></p><button class=go id=start>▶ &nbsp; Do boju</button><nav><button id=gear>Arsenał</button><button id=help>Jak grać?</button></nav></div></div>
+<div id=bottom><small id=zone></small><p id=record></p><button class=go id=start>▶ &nbsp; Do boju</button><nav><button id=gear>Arsenał</button><button id=missions>Misje</button><button id=shop>Sklep</button><button id=tasks>Zadania</button></nav><button id=help aria-label="Jak grać?">?</button></div></div>
+<div id=hub hidden><header><strong id=heading></strong><span id=wallet></span><button aria-label="Zamknij" onclick="menu()">✕</button></header><div id=notice role=status></div><div id=list></div><nav><button onclick="openHub(0)">Arsenał</button><button onclick="openHub(1)">Misje</button><button onclick="openHub(2)">Sklep</button><button onclick="openHub(3)">Zadania</button><button onclick="menu()">Baza</button></nav></div>
 <section hidden></section></main>
-<script src="models.js?v=3"></script><script src="game.js?v=2"></script></html>
+<script src="models.js?v=4"></script><script src="game.js?v=4"></script></html>
+
