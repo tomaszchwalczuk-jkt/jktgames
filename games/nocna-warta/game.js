@@ -433,6 +433,22 @@ function shoot(target){
   }
  }
 }
+// Keep the outer boundary fixed at the damage radius. A second rim means live damage.
+function dangerZone(x,y,r,age,active){
+ const pulse=.5-.5*Math.cos(age*3*pi)
+ c.save()
+ c.globalAlpha=(active ? .43 : .19)+.2*pulse
+ dot(x,y,r,'#ff001c')
+ c.globalAlpha=1
+ c.strokeStyle=active?'#ff2238':'#ff5159'
+ c.lineWidth=(active?3:2)+pulse
+ c.stroke()
+ if(active){
+  c.beginPath();c.arc(x,y,r-5,0,2*pi)
+  c.strokeStyle='#ff8383';c.lineWidth=1.5;c.stroke()
+ }
+ c.restore()
+}
 function terrain(p){
  if(stage<3)return
  if(t>=poolTime){
@@ -441,7 +457,7 @@ function terrain(p){
  }
  pools=pools.filter(o=>t-o.time<7)
  if(p.inv<=0&&pools.some(o=>t-o.time>1.5&&dist(o,p)<43)){
-  p.inv=1;p.hp-=12;burst(p,'#9bff54')
+  p.inv=1;p.hp-=12;burst(p,'#ff3344')
   if(p.hp<=0){finish(false);return true}
  }
 }
@@ -542,7 +558,7 @@ let p=player,X=200-p.x,Y=H*.49-p.y
 c.save();c.translate(X,Y)
 for(let x=Math.floor(-X/720)*720;x<W-X;x+=720)for(let y=Math.floor(-Y/720)*720;y<H-Y;y+=720)c.drawImage(tile,x,y)
 if(stage)box(-X,-Y,W,H,maps[stage][3])
-for(let o of pools){let hot=t-o.time>1.5;dot(o.x,o.y,43,hot?'#99fa3377':'#ff343444');c.strokeStyle=hot?'#b9ff53':'#ff5955';c.lineWidth=2;c.stroke()}
+for(let o of pools)dangerZone(o.x,o.y,43,t-o.time,t-o.time>1.5)
 rings=rings.filter(o=>t-o.time<.32)
 for(let o of rings){dot(o.x,o.y,65*Math.min(1,.1+(t-o.time)*4),'#ffb51566');c.strokeStyle='#ffea85';c.lineWidth=3;c.stroke()}
 let glow=c.createRadialGradient(p.x,p.y,25,p.x,p.y,420);glow.addColorStop(0,'#beee6d27');glow.addColorStop(1,'#00173299');box(-X,-Y,W,H,glow)
@@ -551,7 +567,7 @@ for(let b of stains){c.globalAlpha=Math.min(.83,(b.end-t)*.65);dot(b.x,b.y,b.r,'
 for(let b of loot){dot(b.x,b.y,10,b.heal?'#ff45454a':'#1efbff30');if(b.heal){box(b.x-7,b.y-6,14,12,'#dc4242');box(b.x-5,b.y-1,10,3,'white');box(b.x-1,b.y-4,3,9,'white')}else{c.save();c.translate(b.x,b.y);c.rotate(.785);box(-4,-4,8,8,mint);box(-3,-3,4,4,'white');c.restore()}}
 for(let b of z){
  if(b.aim){let a=b.aim,s=clearance(b,a.dx,a.dy,a.len);line(b.x,b.y,b.x+a.dx*s,b.y+a.dy*s,'#ff334d70',b.r*2+16)}
- if(b.fuse){dot(b.x,b.y,66,'#ff292955');c.strokeStyle='#ff5944';c.lineWidth=2;c.stroke()}
+ if(b.fuse)dangerZone(b.x,b.y,66,t-b.fuse+.95,false)
  if(b.pulse>t){
  let col=b.k===12?'#59ff9d':b.k===13?'#ff8b40':b.k===15?'#ffe66e':'#cc66ff'
  dot(b.x,b.y,b.k===7?42:116*Math.min(1,Math.max(0,(t-b.auraStart)/.65)),col+'24');c.strokeStyle=col;c.lineWidth=2;c.stroke()
