@@ -92,7 +92,7 @@ function guide(){
  dialog('MUTANTY',strains.map(([name,desc])=>'<b style="color:#ffdc79">'+name+'</b> · '+desc).join('<br>'),['Wróć',()=>$('#help').onclick(),true])
 }
 function aura(e){
- e.pulse=t+.65;e.cd=e.k===12?5:7
+ e.auraStart=t;e.pulse=t+.65;e.cd=e.k===12?5:7
  for(let q of z){
   if(e===q||q.hp<=0||q===boss||dist(e,q)>116)continue
   if(e.k===12){q.hp=Math.min(q.max,q.hp+q.max*.22);q.healed=t+.6}
@@ -513,7 +513,7 @@ if(xp>=need)upgrade()
 }
 const ink='#0b1c29',gold='#ffd245',mint='#40f6ea'
 function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
-function dot(x,y,r,col,h=r){c.beginPath();c.ellipse(x,y,r,h,0,0,2*pi);c.fillStyle=col;c.fill()}
+function dot(x,y,r,col,h=r){c.beginPath();c.ellipse(x,y,Math.max(0,r),Math.max(0,h),0,0,2*pi);c.fillStyle=col;c.fill()}
 function line(x,y,X,Y,col,w){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
 function label(s,x,y,size=16,col='white'){c.textAlign='center';c.font='900 '+size+'px Arial';c.fillStyle=col;c.fillText(s,x,y)}
 let tile=document.createElement('canvas');tile.width=tile.height=720
@@ -540,7 +540,7 @@ for(let b of z){
  if(b.fuse){dot(b.x,b.y,66,'#ff292955');c.strokeStyle='#ff5944';c.lineWidth=2;c.stroke()}
  if(b.pulse>t){
  let col=b.k===12?'#59ff9d':b.k===13?'#ff8b40':b.k===15?'#ffe66e':'#cc66ff'
- dot(b.x,b.y,b.k===7?42:116*(1-(b.pulse-t)/.65),col+'24');c.strokeStyle=col;c.lineWidth=2;c.stroke()
+ dot(b.x,b.y,b.k===7?42:116*Math.min(1,Math.max(0,(t-b.auraStart)/.65)),col+'24');c.strokeStyle=col;c.lineWidth=2;c.stroke()
 }
 }
 for(let o of walls)if(Math.abs(o.x-p.x)<240+o.w&&Math.abs(o.y-p.y)<H*.55+o.h+40)drawGroup(o)
