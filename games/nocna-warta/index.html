@@ -60,13 +60,17 @@ header button{width:11%;padding:1cqh 0}
 #powers #storm{border-color:#ffdf75;background:radial-gradient(#8651db,#35225d)}
 #powers #storm:before{content:"⚡"}
 #powers button:disabled{filter:grayscale(.85);opacity:.73}
+#friends{font-size:3.65cqw;padding:1.3cqh 0;width:76%;margin-top:1.9cqh;border-color:#56decb;color:#aeffed;background:linear-gradient(#175563,#103140)}
+#list .portrait{position:static;float:right;width:26%;height:auto;filter:drop-shadow(0 4px 3px #05152480)}
+#list footer{clear:both}
+#record{font-size:3.2cqw}
 </style>
 <main><canvas></canvas><button id=pause hidden aria-label="Pauza">Ⅱ</button>
 <div id=cover><small>✦ JKT Games ✦</small><h1>NOCNA<span>WARTA</span></h1>
-<div id=bottom><small id=zone></small><p id=record></p><button class=go id=start>▶ &nbsp; Do boju</button><nav><button id=gear>Arsenał</button><button id=missions>Misje</button><button id=shop>Sklep</button><button id=tasks>Zadania</button></nav><button id=help aria-label="Jak grać?">?</button></div></div>
+<div id=bottom><small id=zone></small><p id=record></p><button class=go id=start>▶ &nbsp; Do boju</button><button id=friends>Towarzysze</button><nav><button id=gear>Arsenał</button><button id=missions>Misje</button><button id=shop>Sklep</button><button id=tasks>Zadania</button></nav><button id=help aria-label="Jak grać?">?</button></div></div>
 <div id=hub hidden><header><strong id=heading></strong><span id=wallet></span><button aria-label="Zamknij" onclick="menu()">✕</button></header><div id=notice role=status></div><div id=list></div><nav><button onclick="openHub(0)">Arsenał</button><button onclick="openHub(1)">Misje</button><button onclick="openHub(2)">Sklep</button><button onclick="openHub(3)">Zadania</button><button onclick="menu()">Baza</button></nav></div>
 <div id=powers hidden><button id=freeze aria-label="Fala mrozu (Q)"></button><button id=storm aria-label="Błyskawice (E)"></button></div><section hidden></section></main>
-<script src="models.js?v=6.2"></script><script src="game.js?v=6.3"></script></html>
+<script src="models.js?v=6.2"></script><script src="game.js?v=6.4"></script></html>
 
 
 
