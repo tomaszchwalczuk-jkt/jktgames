@@ -40,8 +40,24 @@ function model(kind,dir,phase,kick,gun){
    last=row
   }
  }
- const suit=[0x48839c,0xe34923,0x844485,0xac2535,0xffa610,0x88cc21,0xea4528,0x862ce9,0x263448][kind],skin=[0x97db73,0xd1ca56,0x65b891,0xb883cb,0xe7a164,0xc0ff28,0xff8361,0x9ab3ff,0xd64638][kind],black=0x142130,steel=0x627588
+ const suit=[0x48839c,0xe34923,0x844485,0xac2535,0xffa610,0x88cc21,0xea4528,0x862ce9,0x263448,0x1d4eaa,0xe33773,0xce2438,0xfafbff,0xff8829,0x936850,0xffac20][kind],skin=[0x97db73,0xd1ca56,0x65b891,0xb883cb,0xe7a164,0xc0ff28,0xff8361,0x9ab3ff,0xd64638,0x88af60,0x9aca6c,0x699d55,0x9fd88f,0x87b974,0x995521,0x489ad9][kind],black=0x142130,steel=0x627588
  let gait=[0,1,0,-1,0][phase],bob=phase===4?0:Math.abs(gait),upper=17+bob,head=hero?0:4,wide=big?10:7
+ if(kind===14){
+  for(let s of [-1,1])for(let f of [-1,1]){
+   let x=f*9+s*f*gait*4
+   part(x,s*4,5+Math.max(0,gait*s*f)*2,2.1,2.1,5,0x56352c)
+   part(x+1,s*4,2+Math.max(0,gait*s*f)*2,3,2,1.8,black)
+  }
+  part(-1,0,11+bob,14,6,6,0x754537,true)
+  part(-14,0,14+bob,6,1.7,2,0xa26642,true)
+  part(7,0,14+bob,2.5,6.6,6,0xcb2623,true)
+  part(12,0,16+bob,7,6,6,0x996949,true)
+  part(18,0,14+bob,4,4,3,black,true)
+  for(let s of [-1,1]){
+   part(10,4*s,21+bob,2,2,4,0x352729,true)
+   part(16,3*s,18+bob,1.6,1.7,1.2,0xff3511)
+  }
+ }else{
  for(let side of [-1,1]){
   let stride=gait*side,foot=stride*5
   part(foot+1,side*4,2+Math.max(0,stride)*2,4,2.7,2,black)
@@ -93,14 +109,44 @@ function model(kind,dir,phase,kick,gun){
  }else{
   part(head-2,0,h+5,4,5,2.5,kind===1?0x9a2922:0x46724c,true)
   part(head+1,2,h+6,2,1.6,1,0x942134)
+  if(kind===9||kind===13){
+   part(head,0,h+6,8,8,3,kind===9?0x184492:0x34404b,true)
+   part(head+7,0,h+5,4,6,1,black)
+   part(head+4,0,h+8,2,2,1,0xffd24b)
+   if(kind===9)part(16,8,upper+2,7,1.8,2,black)
+   else for(let j of [-4,4])part(-5,j,upper+2,2,1,6,0xffffa3)
+  }
+  if(kind===10){
+   part(-7,0,upper,5,8,8,0x842544,true)
+   part(-10,0,upper,3,6,4,0xf53d66)
+   part(head,0,h+6,7,7,2,0xf6b845,true)
+  }
+  if(kind===11){
+   part(head,0,h+4,9,9,6,0xe92530,true)
+   part(head,0,h+9,8,1.6,1,0xffffff)
+   part(head+9,0,h,1,8,1,steel)
+   for(let j of [-10,10])part(0,j,upper+4,6,5,4,0xffffff,true)
+  }
+  if(kind===12){
+   for(let j of [-6,6])part(head,j,h+4,5,4,5,0xeeeeee,true)
+   part(head+7,0,h+2,1.2,7,1.5,0x22dbde)
+   part(-6,0,upper,1,4,1,0xff3030);part(-6,0,upper,1,1,4,0xff3030)
+  }
+  if(kind===15){
+   part(head,0,h+6,7,7,3,0xffc129,true)
+   part(head,0,h+9,4,4,3,0xffe379,true)
+   part(head-2,3,h+12,2,2,4,0x30deb4,true)
+   part(13,0,upper+2,1.5,12,1.5,0xffd565)
+  }
   if(kind===5){part(-5,0,h,6,9,7,0x50951e,true);part(-6,0,h+4,4,5,4,0xdaff29,true)}
   if(kind===6){part(-3,0,h,8,9,8,0xb21914,true);part(-3,0,h+7,4,4,3,0xffd842,true)}
   if(kind===7){part(-1,0,h,9,10,9,0x6822ba,true);part(-2,0,h+8,3,3,3,0x6fffff,true)}
   if(kind===8)for(let y of [-7,7])part(9,y,h+4,6,2,2,0xffdc9a,true)
   if(big)part(head,0,h+6,7,7,3,boss?0x522033:steel,true)
  }
+ }
  ctx.putImageData(im,0,0)
- if(poses.size>=180)poses.delete(poses.keys().next().value)
+ if(poses.size>=240)poses.delete(poses.keys().next().value)
  poses.set(id,out);return out
 }
 let debris=[],stains=[],flash=-5,aim=0
@@ -166,5 +212,6 @@ function effects(){
   dot(6,0,10,'#ffefa9',4);c.restore()
  }
 }
+
 
 
