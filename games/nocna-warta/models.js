@@ -8,7 +8,7 @@ function cachedPose(id){
  return sprite
 }
 function model(kind,dir,phase,kick,gun,e){
- const id=[kind,dir,phase,kick,gun].join('/')
+ const id=[kind,dir,phase,kick,gun,e.paint??0].join('/')
  // Keep the existing pose during ice, including while the player circles.
  const old=cachedPose(e.poseId)
  if(old&&e.ice>t)return old
@@ -62,7 +62,7 @@ function model(kind,dir,phase,kick,gun,e){
    last=row
   }
  }
- const suit=[0x48839c,0xe34923,0x844485,0xac2535,0xffa610,0x88cc21,0xea4528,0x862ce9,0x263448,0x1d4eaa,0xe33773,0xce2438,0xfafbff,0xff8829,0x936850,0xffac20][kind],skin=[0x97db73,0xd1ca56,0x65b891,0xb883cb,0xe7a164,0xc0ff28,0xff8361,0x9ab3ff,0xd64638,0x88af60,0x9aca6c,0x699d55,0x9fd88f,0x87b974,0x995521,0x489ad9][kind],black=0x142130,steel=0x627588
+ const suit=kind===3?[0xb53549,0x3689ce,0xc2661a,0x529d40,0x584687,0x8c58af,0x527187,0x00a6b6,0x6f9429,0x31437a,0xeb8332,0xa79467,0x6b6335,0x6b95b6,0x6caa78,0xb13480,0x942722,0xe84e26,0x72bcda,0x17699c,0x676477,0x98452c,0x19416a,0x313c52,0x681577][Math.floor((e.paint||0)/10)]:[0x48839c,0xe34923,0x844485,0xac2535,0xffa610,0x88cc21,0xea4528,0x862ce9,0x263448,0x1d4eaa,0xe33773,0xce2438,0xfafbff,0xff8829,0x936850,0xffac20][kind],skin=[0x97db73,0xd1ca56,0x65b891,0xb883cb,0xe7a164,0xc0ff28,0xff8361,0x9ab3ff,0xd64638,0x88af60,0x9aca6c,0x699d55,0x9fd88f,0x87b974,0x995521,0x489ad9][kind],black=0x142130,steel=0x627588
  let gait=[0,1,0,-1,0][phase],bob=phase===4?0:Math.abs(gait),upper=17+bob,head=hero?0:4,wide=big?10:7
  if(kind===14){
   for(let s of [-1,1])for(let f of [-1,1]){
@@ -164,7 +164,28 @@ function model(kind,dir,phase,kick,gun,e){
   if(kind===6){part(-3,0,h,8,9,8,0xb21914,true);part(-3,0,h+7,4,4,3,0xffd842,true)}
   if(kind===7){part(-1,0,h,9,10,9,0x6822ba,true);part(-2,0,h+8,3,3,3,0x6fffff,true)}
   if(kind===8)for(let y of [-7,7])part(9,y,h+4,6,2,2,0xffdc9a,true)
-  if(big)part(head,0,h+6,7,7,3,boss?0x522033:steel,true)
+  if(big&&!boss)part(head,0,h+6,7,7,3,steel,true)
+  if(boss){
+   const variant=(e.paint||0)%10,trim=0xffd782
+   part(head,0,h+6,8,8,3,suit,true)
+   for(let side of [-1,1]){
+    if(variant===0)part(-1,side*12,upper+3,7,5,6,suit,true)
+    if(variant===1)part(head,side*8,h+8,4,2,6,trim)
+    if(variant===2)part(13,side*9,upper+1,7,2,2,trim)
+    if(variant===3)part(-7,side*6,upper+6,4,4,8,0xaffe36,true)
+    if(variant===4)part(head,side*6,h+9,3,2,4,trim)
+    if(variant===5)part(head+7,side*4,h-4,2,1.5,4,trim)
+    if(variant===6)part(-3,side*12,h+2,5,4,5,suit,true)
+    if(variant===7)part(-5,side*8,h+4,2,2,9,0x4fe9fa,true)
+    if(variant===8)part(8,side*12,upper+3,7,6,6,suit)
+    if(variant===9)part(head,side*7,h+9,2,2,5,trim)
+   }
+   if(variant===0||variant===4)part(head,0,h+9,7,2,3,variant?trim:0xff4433)
+   if(variant===1||variant===7)part(head+7,0,h+1,1,7,1.5,0x87fff8)
+   if(variant===6)part(head,0,h+8,6,6,6,suit,true)
+   if(variant===9)part(head,0,h+9,5,5,6,trim,true)
+  }
+
  }
  }
  ctx.putImageData(im,0,0)
@@ -173,7 +194,7 @@ function model(kind,dir,phase,kick,gun,e){
 }
 let debris=[],stains=[],flash=-5,aim=0
 function actor(e){
- const hero=e===player,k=hero?4:e.k,s=hero?1.26:e.r/12,a=hero?(t-flash<.095?aim:angle):Math.atan2(player.y-e.y,player.x-e.x),n=hero?32:16
+ const hero=e===player,k=hero?4:e.clone?3:e.k,s=hero?1.26:e.r/12,a=hero?(t-flash<.095?aim:angle):Math.atan2(player.y-e.y,player.x-e.x),n=hero?32:16
  let phase=e.ice>t||hero&&!e.moving?4:Math.floor((t+(e.seed||0))*(k===1?13:9))%4
  let sprite=model(k,(Math.round(a*n/(2*pi))+n)%n,phase,hero&&t-flash<.095?1:0,hero?wp:0,e)
  if(!sprite)return simpleActor(e)
