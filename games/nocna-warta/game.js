@@ -231,7 +231,7 @@ function magic(dt){
   let step=dt*(b.round?218:151)
   if(t-b.time>2.7||clearance(b,b.dx,b.dy,step)<step)return false
   b.x+=b.dx*step;b.y+=b.dy*step
-  if(dist(b,player)<15){damage(b.round?8:10);return false}
+  if(dist(b,player)<15){damage(b.round?10:12);return false}
   return true
  })
 }
@@ -271,7 +271,7 @@ function enemyTurn(e,dt,d,dx,dy,clear){
  if(e.k===6&&(e.fuse||d<54&&clear)){
   if(!e.fuse)e.fuse=t+.95
   if(t>=e.fuse){
-   if(clear&&d<66)damage(22)
+   if(clear&&d<66)damage(26)
    rings.push({x:e.x,y:e.y,time:t});hit(e,e.hp)
   }
   return
@@ -294,12 +294,12 @@ function state(m){$('#powers').hidden=m!=='play';mode=m;hub.hidden=m!=="hub";hom
 const guns=[
  ['Karabinek',19,.27,0,'Precyzyjny ogień','#80d7ad'],
  ['Strzelba',29,.78,0,'5 śrutów na strzał','#ffb963'],
- ['Szerszeń',13,.12,100,'Szybkostrzelny pistolet maszynowy','#50d2ef'],
- ['Sokół',96,.86,220,'Przebija do 6 celów','#9cafff'],
- ['Zamieć',35,.32,330,'Spowalnia o 55% na 2 s','#5af2ff'],
- ['Burza',51,.46,480,'Prąd przeskakuje na 3 cele','#cd90ff'],
- ['Kometa',142,1.08,620,'Wybuch w promieniu 65 pól','#ff875b'],
- ['Helios',30,.19,900,'Laser przeszywa całą linię','#ffe268']
+ ['Szerszeń',13,.12,1000,'Szybkostrzelny pistolet maszynowy','#50d2ef'],
+ ['Sokół',96,.86,2400,'Przebija do 6 celów','#9cafff'],
+ ['Zamieć',35,.32,4000,'Spowalnia o 55% na 2 s','#5af2ff'],
+ ['Burza',51,.46,6200,'Prąd przeskakuje na 3 cele','#cd90ff'],
+ ['Kometa',142,1.08,9000,'Wybuch w promieniu 65 pól','#ff875b'],
+ ['Helios',30,.19,14000,'Laser przeszywa całą linię','#ffe268']
 ]
 const maps=[
  ['Stara farma','Olbrzym','Klasyczne starcie','transparent'],
@@ -336,6 +336,7 @@ for(let i=0;i<250;i++){
 }
 const finalStage=maps.length-1
 const prize=i=>100+60*Math.min(i,4)+Math.max(0,i-4)*4
+const bossHP=4500
 const healthScale=i=>1+Math.min(i,4)*.26+Math.max(0,i-4)*.015
 function missions(ch){
  const first=ch*10,nav=$('#notice')
@@ -346,7 +347,7 @@ function missions(ch){
  $('#currentChap').onclick=()=>openHub(1)
  for(let i=first;i<first+10;i++){
   const [name,b,desc]=maps[i],locked=i>save.cleared,done=i<save.cleared
-  card(String(i+1).padStart(2,'0')+' / '+name+(done?' ✓':''),desc+' · <b>+'+prize(i)+' 🪙</b><br><b>'+b+'</b> · '+Math.round(1500*healthScale(i))+' HP<br>'+decks[i].map(k=>skills[k]).join(' • '),
+  card(String(i+1).padStart(2,'0')+' / '+name+(done?' ✓':''),desc+' · <b>+'+prize(i)+' 🪙</b><br><b>'+b+'</b> · '+Math.round(bossHP*healthScale(i))+' HP<br>'+decks[i].map(k=>skills[k]).join(' • '),
    [[locked?'Ukończ misję '+i:done?'Powtórz':'Rozpocznij',locked?null:()=>{save.stage=stage=i;persist();start()},!locked]],i===Math.min(save.cleared,finalStage))
  }
 }
@@ -541,7 +542,7 @@ function openHub(id,msg='',keep=false,ch=Math.floor(Math.min(finalStage,save.cle
  $('#notice').textContent=msg||['Broń w ręku: '+guns[wp][0]+' • Stała premia +'+save.power*10+'%','Przetrwaj 6 fal (3 min) i pokonaj bossa.','Wszystko kupisz za monety z gry.','Postęp zapisuje się po zakończeniu misji.','Jeden towarzysz na misję. Każdy atakuje i zatrzymuje wrogów. Ulepszenia są osobne.'][page]
  hub.querySelectorAll('nav button').forEach((b,i)=>b.className=i===(id===4?2:id)?'hot':'')
  if(page===0)guns.forEach(([name,dmg,delay,cost,desc,tone],i)=>{
- let lv=save.levels[i],price=lv*40
+ let lv=save.levels[i],price=lv*(400+i*50)
  let actions=lv?[[wp===i?'✓ W użyciu':'Załóż',wp===i?null:()=>buy(0,()=>equip(i),'Wybrano: '+name),wp!==i],[lv>=10?'Maks. poziom':'Ulepsz · '+price+' 🪙',lv<10?()=>buy(price,()=>save.levels[i]++,name+' • poziom '+(lv+1)):null]]:[['Kup i załóż · '+cost+' 🪙',()=>buy(cost,()=>{save.levels[i]=1;equip(i)},'Założono: '+name),true]]
  card(gunArt(i)+name,(lv?'Poz. '+lv+'/10':'Do kupienia')+' · <b>ATK '+Math.round(dmg*power(i))+'</b><br>'+desc+' · '+(1/delay).toFixed(1)+' strz./s',actions,wp===i,tone)
  })
@@ -560,9 +561,9 @@ function openHub(id,msg='',keep=false,ch=Math.floor(Math.min(finalStage,save.cle
 }
 // Permanent training belongs to each animal. Timers and charges belong to one run.
 const companions=[
- {name:'Kurczak',cost:80,speed:82,damage:7,delay:1.55,hold:.48,color:'#ffdb54'},
- {name:'Kot',cost:240,speed:148,damage:13,delay:1.18,hold:.62,color:'#ff9954'},
- {name:'Pies',cost:450,speed:176,damage:20,delay:1,hold:.78,color:'#63e8df'}
+ {name:'Kurczak',cost:900,speed:82,damage:7,delay:1.55,hold:.48,color:'#ffdb54'},
+ {name:'Kot',cost:3200,speed:148,damage:13,delay:1.18,hold:.62,color:'#ff9954'},
+ {name:'Pies',cost:6500,speed:176,damage:20,delay:1,hold:.78,color:'#63e8df'}
 ]
 let buddy=null
 function bond(i){return save.pets[i]}
@@ -581,8 +582,8 @@ function companionShop(){
   if(g){g.save();g.translate(86,112);g.scale(3.2,3.2);petArt(g,i,v||{},0);g.restore()}
   if(!active||!v)continue
   for(const [key,name,prices,info] of [
-   ['med','Apteczka',[60,120,200],['Brak','1 × 10 HP','2 × 10 HP','3 × 10 HP']],
-   ['gun','Działko',[100,180,300],['Brak','1 strzał co 10 s','2 strzały co 10 s','Piorun co 8 s • do 3 celów']]
+   ['med','Apteczka',[600,1500,3200],['Brak','1 × 10 HP','2 × 10 HP','3 × 10 HP']],
+   ['gun','Działko',[1100,2500,5000],['Brak','1 strzał co 10 s','2 strzały co 10 s','Piorun co 8 s • do 3 celów']]
   ]){
    const n=v[key],price=prices[n]
    card(name+' · '+n+'/3','<b>'+info[n]+'</b>'+(n<3?'<br>Dalej → '+info[n+1]:' • Maksimum')+'<br>'+(key==='med'?'Przy 30 HP lub mniej zwierzak podbiega i leczy 10 HP. Odstęp min. 3 s. Zapas wraca co misję.':'Pocisk zadaje 36 obrażeń, piorun 50 na cel.'),
@@ -770,12 +771,12 @@ function petBar(b){
 }
 
 function shop(){
- card('Towarzysze',save.pet<0?'Kurczak, kot lub pies • od 80 🪙':'W drużynie · <b>'+companions[save.pet].name+'</b>',[['Wybierz i rozwijaj',()=>openHub(4),true]],false,'#43e6ce')
+ card('Towarzysze',save.pet<0?'Kurczak, kot lub pies • od '+companions[0].cost+' 🪙':'W drużynie · <b>'+companions[save.pet].name+'</b>',[['Wybierz i rozwijaj',()=>openHub(4),true]],false,'#43e6ce')
  let rewards=[100,130,160,200,230,260,400],today=day(),available=save.lastDay!==today,index=(save.days+(available?0:6))%7
  card('Dzienny zrzut','Odbieraj raz dziennie. Przerwa nie zeruje cyklu.<aside>'+rewards.map((v,i)=>'<span class="'+(i===index?'today':'')+'">'+(i<index||i===index&&!available?'✓':'D'+(i+1))+'<br><b>'+v+'</b></span>').join('')+'</aside>',[[available?'Odbierz '+rewards[index]+' 🪙':'✓ Odebrano dzisiaj',available?()=>buy(0,()=>{save.coins+=rewards[index];save.days++;save.lastDay=today},'Zrzut odebrany'):null,true]])
  let rate=30+10*Math.min(5,save.cleared)+Math.max(0,save.cleared-5),total=Math.floor(Math.min(8,Math.max(0,Date.now()-save.camp)/3600000)*rate)
  card('Dostawy z obozu',rate+' monet na godzinę • do 8 h również poza grą',[[total?'Odbierz '+total+' 🪙':'Trwa zbiórka',total?()=>buy(0,()=>{save.coins+=total;save.camp=Date.now()},'Dostawa odebrana'):null]])
- for(let [key,name,detail,max,cost] of [['armor','Kamizelka','+10 zdrowia',6,100],['boots','Buty zwiadowcy','+6 prędkości',5,90],['power','Warsztat','+10% obrażeń wszystkich broni',8,40]]){
+ for(let [key,name,detail,max,cost] of [['armor','Kamizelka','+10 zdrowia',6,1000],['boots','Buty zwiadowcy','+6 prędkości',5,900],['power','Warsztat','+10% obrażeń wszystkich broni',8,650]]){
  let lv=save[key],price=(lv+1)*cost
  card(name+' · '+lv+'/'+max,detail+' za poziom. Na stałe.',[[lv===max?'Maks. poziom':'Ulepsz · '+price+' 🪙',lv<max?()=>buy(price,()=>save[key]++,name+' • poziom '+(lv+1)):null]])
  }
@@ -876,8 +877,52 @@ function start(){try{ac??=new AudioContext();ac.resume()}catch{}
 player={cold:0,volts:0,x:0,y:0,hp:limit(),collected:0,inv:0,speed:122+save.boots*6,power:power(wp),rate:1,multi:0,mag:67,drone:0}
 basicView=false;traps=[];newMap();deployPet();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
 $('#start').onclick=start
+// Contact damage is a shared budget per target, independent of formation size.
+const fleet=[
+ null,
+ {count:1,r:67,speed:3,info:'Jeden robot na orbicie. Rani przy kontakcie.'},
+ {count:2,r:67,speed:3,info:'Drugi robot po przeciwnej stronie orbity.'},
+ {count:2,r:67,speed:4.5,info:'Oba roboty okrążają cię o 50% szybciej.'},
+ {count:2,r:105,speed:4.5,info:'Dwa roboty patrolują szerszy krąg.'},
+ {count:3,r:105,speed:4.5,info:'Trzy roboty na szerokiej orbicie co 120°.'}
+]
+function robots(p,dt){
+ const f=fleet[p.drone]
+ if(!f)return
+ if(dt)p.phase=((p.phase||0)+dt*f.speed)%(2*pi)
+ for(let i=0;i<f.count;i++){
+  const a=(p.phase||0)+2*pi*i/f.count,x=p.x+f.r*Math.cos(a),y=p.y+f.r*Math.sin(a)
+  if(dt===undefined){drawRobot(x,y,a);continue}
+  for(const e of z){
+   if(e.droneTime===t||Math.hypot(e.x-x,e.y-y)>=e.r+10)continue
+   e.droneTime=t
+   hit(e,dt*60)
+  }
+ }
+}
+function drawRobot(x,y,a){
+ c.save();c.translate(x,y)
+ dot(0,13,14,'#00121d60',5)
+ c.rotate(a+pi)
+ const pulse=Math.sin(t*21+a)
+ for(const side of [-1,1]){
+  const u=side*10
+  line(u,4,u,13+2*pulse,'#29eaff66',5)
+  line(u,5,u,10+pulse,'#cfffff',2)
+  line(0,1,u,0,'#061424',7);line(0,0,u,-1,'#879db5',3)
+  dot(u,0,5.6,'#081225');dot(u,0,4.4,'#47e8ff');dot(u,0,3.4,'#183951')
+  c.save();c.translate(u,0);c.rotate(side*t*26)
+  line(-3,0,3,0,'#fff',1.3);line(0,-3,0,3,'#9ccde2',1);c.restore()
+ }
+ c.beginPath();c.moveTo(0,-11);c.lineTo(7,-5);c.lineTo(5,7);c.lineTo(0,10);c.lineTo(-5,7);c.lineTo(-7,-5);c.closePath()
+ c.strokeStyle='#061425';c.lineWidth=2.5;c.stroke();c.fillStyle='#c8e3f2';c.fill()
+ box(-4,1,8,6,'#49647e');box(-3,3,6,2,'#172a46')
+ dot(0,-4,5,ink,4);dot(0,-4,3,'#00bfff');dot(1,-5,1.6,'white')
+ box(-2,7,4,2,gold);c.restore()
+}
 function upgrade(){xp-=need;need+=3;level++;beep(1200,.3)
-let p=player,opts=[['Kaliber','+35% obrażeń',()=>p.power+=.35],['Szybki spust','+25% szybkostrzelności',()=>p.rate+=.25],['Sprint','+20 do prędkości',()=>p.speed+=20],['Magnes','+50 do zasięgu zbierania',()=>p.mag+=50],['Dron','Dodatkowy dron bojowy na orbicie',()=>p.drone++]]
+let p=player,opts=[['Kaliber','+35% obrażeń',()=>p.power+=.35],['Szybki spust','+25% szybkostrzelności',()=>p.rate+=.25],['Sprint','+20 do prędkości',()=>p.speed+=20],['Magnes','+50 do zasięgu zbierania',()=>p.mag+=50]]
+if(p.drone<5)opts.push(['Dron '+(p.drone+1)+'/5',fleet[p.drone+1].info,()=>p.drone++])
 if(p.cold<4)opts.push(['Wieczna zima','Mróz trwa o 0,45 s dłużej i zadaje +10 obrażeń',()=>p.cold++])
 if(p.volts<4)opts.push(['Wysokie napięcie','Piorun trafia 2 dodatkowe cele i zadaje +20 obrażeń',()=>p.volts++])
 if(p.multi<4)opts.push(['Salwa','+1 pocisk na strzał',()=>p.multi++])
@@ -885,7 +930,7 @@ if(p.hp<limit()-10)opts.push(['Opatrunek','Odzyskaj 45 punktów zdrowia',()=>p.h
 let cards=[];while(cards.length<3){let [s,d,f]=opts.splice(Math.floor(rand()*opts.length),1)[0];cards.push([s+'<em>'+d+'</em>',()=>{f();resume()}])}
 dialog('POZIOM '+level,'Wybierz ulepszenie na tę misję',...cards)}
 const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(v=>String(v).padStart(2,'0')).join(':'),wave=()=>Math.min(6,1+Math.floor(t/30))
-function spawn(k,r=235){let a=rand()*2*pi,hp=[20+wave()*4,16+wave()*2,90+wave()*10,1500,0,35,34,85,66,42,26,82,52,60,24,55][k]*healthScale(stage),e={x:player.x+r*Math.cos(a),y:player.y+r*Math.sin(a),hp,max:hp,k,r:[12,10,19,32,0,12,13,16,15,13,11,16,13,14,10,13][k],speed:[33+wave()*4,93+wave()*3,30,51,0,45,79,36,55,43,82,52,34,40,101,39][k],cd:k===3?3:1.3,hit:0,seed:rand()*8};e.speed*=1+stage*.0012;collide(e,e.r);z.push(e);return e}
+function spawn(k,r=235){let a=rand()*2*pi,hp=[20+wave()*4,27+wave()*3,210+wave()*24,bossHP,0,63,55,175,125,75,44,190,95,115,40,105][k]*healthScale(stage),e={x:player.x+r*Math.cos(a),y:player.y+r*Math.sin(a),hp,max:hp,k,r:[12,10,19,32,0,12,13,16,15,13,11,16,13,14,10,13][k],speed:[33+wave()*4,93+wave()*3,23,46,0,45,79,30,55,43,82,43,34,40,101,39][k],cd:k===3?3:1.3,hit:0,seed:rand()*8};e.speed*=1+stage*.0012;collide(e,e.r);z.push(e);return e}
 function burst(e,col){for(let i=0;i<7;i++)fx.push({x:e.x,y:e.y,vx:rand()*130-65,vy:rand()*130-65,life:.27,col})}
 function hit(e,d){
  if(e.hp<=0||e.absent||e.guarded)return
@@ -924,7 +969,7 @@ if(p.hp<=0)return finish(false)
 for(let j=0;j<i;j++){let b=z[j],u=e.x-b.x,v=e.y-b.y,r=(e.r+b.r)*.88;if(Math.abs(u)<r&&Math.abs(v)<r){let len=Math.hypot(u,v)||1;if(len<r){let f=(r-len)*.5/len;e.x+=u*f;e.y+=v*f;b.x-=u*f;b.y-=v*f}}}
 if(e.hp>0&&!e.move&&!(e.ice>t||e.held>t)&&e.k!==6&&clear&&dist(e,p)<e.r+10){
  if(e.k===11&&e.aim&&t>=e.aim.at)ram(e)
- damage([12,10,20,27,0,9,0,13,18,10,9,18,9,13,10,10][e.k])
+ damage([12,12,25,32,0,11,0,16,21,12,11,22,11,16,12,12][e.k])
 }
 if(p.hp<=0)return finish(false)
 }
@@ -934,7 +979,7 @@ for(let e of z){
  if(e.hp>0&&d<min&&clearance(p,(e.x-p.x)/d,(e.y-p.y)/d,d)>=d){target=e;min=d}
 }
 if(target){angle=Math.atan2(target.y-p.y,target.x-p.x);if(shot<=0)shoot(target)}
-for(let i=0;i<p.drone;i++){let a=t*3+i*2*pi/p.drone,b={x:p.x+67*Math.cos(a),y:p.y+67*Math.sin(a)};for(let e of z)if(dist(e,b)<e.r+10)hit(e,dt*160)}
+robots(p,dt)
 z=z.filter(e=>e.hp>0);if(boss&&boss.hp<=0){if(buddy?.taken)releasePet();return finish(true)}
 loot=loot.filter(b=>{let d=dist(b,p);if(d<16){if(b.heal)p.hp=Math.min(limit(),p.hp+25);else {xp++;p.collected++}beep(880,.06);return false}if(d<p.mag){b.x+=(p.x-b.x)*dt*8;b.y+=(p.y-b.y)*dt*8}return true})
 fx=fx.filter(b=>{if(b.col){b.x+=b.vx*dt;b.y+=b.vy*dt}return (b.life-=dt)>0})
@@ -1002,7 +1047,7 @@ for(let e of visible){
  else if(e.frost>t)dot(e.x,e.y,e.r,"#6afaff80")}
 for(let b of fx)if(b.col)box(b.x,b.y,4,4,b.col);else{c.globalAlpha=b.life/.085;line(b.x,b.y,b.x+b.u,b.y+b.v,'#ffc74075',6);line(b.x,b.y,b.x+b.u,b.y+b.v,b.tone||'#fff797',b.tone?3:2);c.globalAlpha=1}
 if(!basicView)effects();renderPowers()
-for(let i=0;i<p.drone;i++){let a=t*3+i*2*pi/p.drone,x=p.x+67*Math.cos(a),y=p.y+67*Math.sin(a);dot(x,y,13,'#41fbff40');dot(x,y,9,ink);dot(x,y,6,mint);dot(x,y,3,'white')}
+robots(p)
 if(buddy&&!(buddy.taken>t))drawAid(buddy,p)
 box(p.x-22,p.y+22,44,6,ink);box(p.x-21,p.y+23,42*p.hp/limit(),4,'#93ff68')
 c.restore()
@@ -1041,6 +1086,3 @@ function run(ms){
  }
 }
 menu();requestAnimationFrame(run)
-
-
-
