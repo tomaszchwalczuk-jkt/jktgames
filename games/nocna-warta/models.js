@@ -1,11 +1,33 @@
 // Orthographic software renderer. Local axes: forward, right, up.
 // Cache projected meshes by facing and gait so crowds share the same poses.
 const poses=new Map(),N=144,depth=new Float32Array(N*N)
-function model(kind,dir,phase,kick,gun){
+let poseBudget=3, pixelsImage
+function cachedPose(id){
+ const sprite=poses.get(id)
+ if(sprite){poses.delete(id);poses.set(id,sprite)}
+ return sprite
+}
+function model(kind,dir,phase,kick,gun,e){
  const id=[kind,dir,phase,kick,gun].join('/')
- if(poses.has(id))return poses.get(id)
- const out=document.createElement('canvas');out.width=out.height=N
- const ctx=out.getContext('2d'),im=ctx.createImageData(N,N),pixels=new Uint32Array(im.data.buffer)
+ // Keep the existing pose during ice, including while the player circles.
+ const old=cachedPose(e.poseId)
+ if(old&&e.ice>t)return old
+ const cached=cachedPose(id)
+ if(cached){e.poseId=id;return cached}
+ if(kind!==4&&poseBudget<=0&&old)return old
+ if(kind!==4)poseBudget--
+ let out
+ if(poses.size>=160){
+  const first=poses.keys().next().value
+  out=poses.get(first);poses.delete(first)
+ }else{
+  out=document.createElement('canvas');out.width=out.height=N
+ }
+ const ctx=out.getContext('2d')
+ if(!ctx)return old
+ pixelsImage??=ctx.createImageData(N,N)
+ const im=pixelsImage,pixels=new Uint32Array(im.data.buffer)
+ pixels.fill(0)
  depth.fill(-Infinity)
  const hero=kind===4,big=kind===2||kind===3||kind===8,boss=kind===3,theta=dir*Math.PI/(hero?16:8),cs=Math.cos(theta),sn=Math.sin(theta)
  function project(x,y,z){
@@ -146,14 +168,15 @@ function model(kind,dir,phase,kick,gun){
  }
  }
  ctx.putImageData(im,0,0)
- if(poses.size>=240)poses.delete(poses.keys().next().value)
+ e.poseId=id
  poses.set(id,out);return out
 }
 let debris=[],stains=[],flash=-5,aim=0
 function actor(e){
  const hero=e===player,k=hero?4:e.k,s=hero?1.26:e.r/12,a=hero?(t-flash<.095?aim:angle):Math.atan2(player.y-e.y,player.x-e.x),n=hero?32:16
  let phase=e.ice>t||hero&&!e.moving?4:Math.floor((t+(e.seed||0))*(k===1?13:9))%4
- let sprite=model(k,(Math.round(a*n/(2*pi))+n)%n,phase,hero&&t-flash<.095?1:0,hero?wp:0)
+ let sprite=model(k,(Math.round(a*n/(2*pi))+n)%n,phase,hero&&t-flash<.095?1:0,hero?wp:0,e)
+ if(!sprite)return simpleActor(e)
  c.save();c.translate(e.x,e.y+9*s);c.scale(s,s)
  dot(5,-1,16,'#01131c63',8);dot(1,-1,10,'#00152488',5)
  if(hero&&e.inv>0)c.globalAlpha=.72+.25*Math.cos(t*28)
