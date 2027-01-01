@@ -88,6 +88,9 @@ function variant(){
  }
  return queue.pop()
 }
+function bossGuide(){
+ dialog('BOSSOWIE','250 misji • 25 rozdziałów<br><br>Unikaj czerwonych pól i linii. Podczas skoku lub podkopu boss jest poza zasięgiem. Krzyk na chwilę blokuje ruch. Połknięty zwierzak wraca po 6 s lub po zbiciu 6% maks. HP bossa.<br><br>Złota osłona powstrzymuje obrażenia do wykonania ataku. Od misji 31 ranni bossowie łączą ataki w pary. Mróz zatrzymuje regenerację, ale nie odwołuje już zapowiedzianego ataku.', ['Wróć',()=>$('#help').onclick(),true])
+}
 function guide(){
  dialog('MUTANTY',strains.map(([name,desc])=>'<b style="color:#ffdc79">'+name+'</b> · '+desc).join('<br>'),['Wróć',()=>$('#help').onclick(),true])
 }
@@ -207,7 +210,7 @@ function cast(i){
 }
 function damage(n){
  if(player.inv>0)return
- player.hp-=n;player.inv=1;beep(120,.25,.18);burst(player,'#ff6464')
+ player.hp-=Math.round(n*(1+stage*.0018));player.inv=1;beep(120,.25,.18);burst(player,'#ff6464')
 }
 function magic(dt){
  for(let i=0;i<2;i++){
@@ -246,7 +249,7 @@ function renderPowers(){
  for(let b of acid){if(b.round){line(b.x,b.y,b.x-b.dx*12,b.y-b.dy*12,"#ff9348",4);dot(b.x,b.y,3,"#fff5b4");continue}line(b.x,b.y,b.x-b.dx*16,b.y-b.dy*16,'#a4fc3266',7);dot(b.x,b.y,6,'#57b825');dot(b.x,b.y,3,'#f1ff66')}
 }
 function enemyTurn(e,dt,d,dx,dy,clear){
- if(e.ice>t||e.held>t||e.hp<=0)return
+ if(e.ice>t||e.held>t||e.hp<=0||e.move)return
  let pace=e.speed*dt*(e.rush>t?1.38:1)*(e.frost>t?.45:1)
  e.cd-=dt
  if(e.k===9&&clear&&d<188){
@@ -277,7 +280,7 @@ function enemyTurn(e,dt,d,dx,dy,clear){
   for(let i of [-1,1]){let q=spawn(0);q.x=e.x+dy*i*29;q.y=e.y-dx*i*29;collide(q,q.r)}
   e.cd=6;e.pulse=t+.55
  }
- if((e.k===3||e.k===8||e.k===11||e.k===14)&&(e.aim||e.cd<=0&&clear&&d<(e.k===14?110:e.k===11?209:330))){
+ if((e.k===3&&e.aim||e.k===8||e.k===11||e.k===14)&&(e.aim||e.cd<=0&&clear&&d<(e.k===14?110:e.k===11?209:330))){
   let big=e.k===3
   if(!e.aim)e.aim={dx,dy,at:t+(big?.95:e.k===14?.38:e.k===11?.84:.72),len:big?320:e.k===14?92:e.k===11?230:166}
   if(t>=e.aim.at){
@@ -305,6 +308,182 @@ const maps=[
  ['Moczary','Topielec','Toksyczne kałuże','#75992352'],
  ['Ostatni bastion','Generał','Kałuże i szybkie szarże','#66277560']
 ]
+const regions='Pogranicze|Wydmy|Solniska|Torfowiska|Ruiny|Przełęcz|Kopalnie|Fiordy|Bagna|Podziemia|Forty|Wąwozy|Osuwiska|Równiny|Mokradła|Jaskinie|Kratery|Zgliszcza|Lodowce|Wyspy|Katakumby|Pustkowia|Głębiny|Twierdze|Otchłań'.split('|')
+const titles='Pogranicza Wydm Soli Torfu Ruin Przełęczy Kopalni Fiordów Bagien Podziemi Fortów Wąwozów Osuwisk Równin Mokradeł Jaskiń Kraterów Zgliszcz Lodowców Wysp Katakumb Pustkowi Głębin Twierdz Otchłani'.split(' ')
+const sites='Granica Szlak Brama Most Posterunek Obóz Przesmyk Wieża Schron Serce'.split(' ')
+const lords='Strażnik Tropiciel Rozpruwacz Plagiusz Kat Pożeracz Kaznodzieja Widmo Łamacz Władca'.split(' ')
+const skills=['Skok','Podkop','Plucie jadem','Paraliżujący krzyk','Wezwanie hordy','Połknięcie','Regeneracja','Pancerz','Wir grawitacyjny','Pole minowe','Salwa kolista','Kradzież życia','Burza','Lodowe więzy','Szał','Sobowtóry','Szarża']
+const traits=['Patrole policji','Szybkie sfory','Szarże futbolistów','Plucie kwasem','Pola skażenia','Zasadzki studentów','Medycy hordy','Wybuchowe pułapki','Osłony mutantów','Elitarna straż']
+const specialties=[9,14,11,5,7,10,12,6,15,8]
+const decks=[],seenDecks=new Set()
+for(let i=0;i<250;i++){
+ const chapter=Math.floor(i/10),slot=i%10
+ if(i>=5)maps.push([sites[slot]+' '+titles[chapter],lords[slot]+' '+titles[chapter],traits[slot],'hsla('+((chapter*137+slot*4)%360)+',65%,38%,0.24)'])
+ // Fixed seed keeps the same encounter on retries. Reject repeats even in a different order.
+ let seed=i+117,deck
+ const pick=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*skills.length)}
+ for(;;){
+  deck=[[0,16,1,2,4,5,3,12,10,8][slot]]
+  if(i<10)deck.push([6,13,9,11,16,1,4,7,14,15][slot])
+  while(deck.length<(i<10?2:i<80?3:i<170?4:5)){
+   const k=pick()
+   if(!deck.includes(k))deck.push(k)
+  }
+  const key=deck.slice().sort((a,b)=>a-b).join(',')
+  if(!seenDecks.has(key)){seenDecks.add(key);break}
+ }
+ decks.push(i===249?[8,4,0,5,12,3,6]:deck)
+}
+const finalStage=maps.length-1
+const prize=i=>100+60*Math.min(i,4)+Math.max(0,i-4)*4
+const healthScale=i=>1+Math.min(i,4)*.26+Math.max(0,i-4)*.015
+function missions(ch){
+ const first=ch*10,nav=$('#notice')
+ nav.innerHTML='<button id="prevChap" aria-label="Poprzedni rozdział">‹</button><button id="currentChap">'+(ch+1)+'/25 · '+regions[ch]+'<br>Do bieżącej misji ↗</button><button id="nextChap" aria-label="Następny rozdział">›</button>'
+ $('#prevChap').disabled=ch===0;$('#nextChap').disabled=ch===24
+ $('#prevChap').onclick=()=>openHub(1,'',false,ch-1)
+ $('#nextChap').onclick=()=>openHub(1,'',false,ch+1)
+ $('#currentChap').onclick=()=>openHub(1)
+ for(let i=first;i<first+10;i++){
+  const [name,b,desc]=maps[i],locked=i>save.cleared,done=i<save.cleared
+  card(String(i+1).padStart(2,'0')+' / '+name+(done?' ✓':''),desc+' · <b>+'+prize(i)+' 🪙</b><br><b>'+b+'</b> · '+Math.round(1500*healthScale(i))+' HP<br>'+decks[i].map(k=>skills[k]).join(' • '),
+   [[locked?'Ukończ misję '+i:done?'Powtórz':'Rozpocznij',locked?null:()=>{save.stage=stage=i;persist();start()},!locked]],i===Math.min(save.cleared,finalStage))
+ }
+}
+function bossStart(){
+ const b=spawn(3,185)
+ b.nextSkill=t+.6;b.turn=0;b.paint=stage;b.casts=0;b.healLeft=b.max*.25
+ return b
+}
+function dangerHit(o,n){
+ if(dist(player,o)>o.radius||player.inv>0)return false
+ damage(n);return true
+}
+function beginMove(b,k){
+ const p=player
+ if(k===6&&b.healLeft<=0)k=10
+ if(k===5&&(!buddy||buddy.taken>t))k=[2,10,12,16,1,0,9].find(v=>!decks[stage].includes(v))
+ const center=[3,8,11,10].includes(k)?b:k===5?buddy:p
+ const radius=[58,52,0,124,0,58,0,0,143,0,0,112,0,64,0,0,0][k]
+ const m={k,x:center.x,y:center.y,radius,start:t,end:t+([3,8,11].includes(k)?1.45:1.12),sx:b.x,sy:b.y}
+ b.move=m;b.aim=null
+ if(k===0||k===1){
+  const pos={x:p.x,y:p.y};collide(pos,b.r)
+  // Pick a safe landing, keeping the marker exactly on the impact.
+  m.x=pos.x;m.y=pos.y;b.absent=true;z=z.filter(e=>e!==b)
+ }
+ if(k===9||k===12){
+  m.spots=[{x:p.x,y:p.y,radius:k===9?32:38}]
+  const a=rand()*pi
+  for(let i=0;i<4;i++)m.spots.push({x:p.x+100*Math.cos(a+i*pi/2),y:p.y+100*Math.sin(a+i*pi/2),radius:m.spots[0].radius})
+ }
+ m.angle=Math.atan2(p.y-b.y,p.x-b.x)
+}
+function releasePet(){
+ buddy.taken=0;buddy.x=player.x-22;buddy.y=player.y+13;collide(buddy,9)
+ feedback=companions[buddy.id].name+' wraca do walki!';until=t+1.2
+}
+function resolveMove(b,m){
+ const k=m.k,p=player
+ b.move=null
+ if(k===0||k===1){
+  b.x=m.x;b.y=m.y;b.absent=false;z.push(b)
+  dangerHit(m,k===0?22:19);rings.push({x:b.x,y:b.y,time:t})
+ }else if(k===2||k===10){
+  const n=k===2?7:16
+  for(let j=0;j<n;j++){
+   const a=m.angle+(k===2?(j-3)*.21:j*2*pi/n)
+   acid.push({x:b.x,y:b.y,dx:Math.cos(a),dy:Math.sin(a),time:t})
+  }
+ }else if(k===3){
+  if(dangerHit(m,9))p.stun=t+.85
+ }else if(k===4){
+  b.recruits=24+Math.floor(stage/20);b.summon=t
+ }else if(k===5){
+  if(buddy&&dist(m,buddy)<=m.radius){
+   buddy.taken=t+6;b.releaseHP=b.hp-b.max*.06
+  }
+ }else if(k===6){
+  b.regen=t+4
+ }else if(k===7)b.ward=t+3
+ else if(k===8){
+  if(dangerHit(m,8))for(let j=0;j<14;j++){
+   const d=dist(b,p)
+   if(d<40)break
+   p.x+=5*(b.x-p.x)/d;p.y+=5*(b.y-p.y)/d
+   if(collide(p,11))break
+  }
+ }else if(k===9){
+  for(const s of m.spots)traps.push({...s,end:t+4})
+ }else if(k===11){
+  if(dangerHit(m,16))b.hp=Math.min(b.max,b.hp+Math.min(180,b.max*.035))
+ }else if(k===12){
+  for(const s of m.spots){dangerHit(s,18);arcs.push({time:t,points:[[s.x-16,s.y-155],[s.x+14,s.y-90],[s.x-12,s.y-64],[s.x,s.y]]})}
+ }else if(k===13){
+  if(dangerHit(m,8))p.slow=t+2.6
+ }else if(k===14)b.rush=t+3.4
+ else if(k===15){
+  for(let i=0;i<3&&z.length<105;i++){
+   const q=spawn(8,155);q.clone=true;q.paint=stage;q.hp=q.max=b.max*.025;q.speed=b.speed*1.25;q.r=21;collide(q,q.r)
+  }
+ }else if(k===16)b.aim={dx:Math.cos(m.angle),dy:Math.sin(m.angle),at:t,len:320}
+ b.casts++;b.guarded=false
+ const combo=stage>=30&&b.casts%2===1&&b.hp<b.max*.6
+ b.nextSkill=t+(combo ? .85:Math.max(2.1,4.4-stage*.008))
+}
+let traps=[]
+function bossTick(dt){
+ const b=boss
+ if(!b||b.hp<=0)return
+ if(buddy&&buddy.taken&&(buddy.taken<=t||b.hp<=b.releaseHP))releasePet()
+ if(b.regen>t&&!(b.ice>t)&&b.healLeft>0){
+  const heal=Math.min(b.max-b.hp,b.healLeft,dt*b.max*.012)
+  b.hp+=heal;b.healLeft-=heal
+ }
+ traps=traps.filter(s=>s.end>t&&!dangerHit(s,14))
+ if(b.recruits>0&&t>=b.summon&&z.length<104){
+  spawn(b.recruits%4===0?1:0,218+rand()*48);b.recruits--;b.summon=t+.13
+ }
+ if(b.move){
+  if(t>=b.move.end)resolveMove(b,b.move)
+ }else if(t>=b.nextSkill&&!b.aim&&!(b.ice>t||b.held>t)){
+  const deck=decks[stage];beginMove(b,deck[b.turn++%deck.length])
+ }
+}
+function bossWarnings(){
+ for(const s of traps)dangerZone(s.x,s.y,s.radius,t-s.end+4,true)
+ const b=boss,m=b?.move
+ if(!m)return
+ const f=Math.min(1,(t-m.start)/(m.end-m.start))
+ if(m.k===5)line(b.x,b.y-12,m.x,m.y,"#ff395478",6)
+ if(m.radius)dangerZone(m.x,m.y,m.radius,t-m.start,false)
+ if(m.spots)for(const s of m.spots)dangerZone(s.x,s.y,s.radius,t-m.start,false)
+ if([2,10,16].includes(m.k)){
+  const n=m.k===2?7:m.k===10?16:1
+  for(let j=0;j<n;j++){
+   const a=m.angle+(m.k===2?(j-3)*.21:j*2*pi/n)
+   line(b.x,b.y,b.x+Math.cos(a)*320,b.y+Math.sin(a)*320,'#ff334d88',n===1?52:3)
+  }
+ }
+ if(b.absent){
+  const x=m.sx+(m.x-m.sx)*f,y=m.sy+(m.y-m.sy)*f
+  dot(x,y,28,'#210f0e90',12)
+  if(m.k===0){
+   c.save();c.translate(x-b.x,y-b.y-105*Math.sin(f*pi))
+   if(basicView)simpleActor(b);else actor(b)
+   c.restore()
+  }else for(let j=0;j<7;j++)dot(x+Math.cos(j*2+t*7)*22,y+Math.sin(j*2+t*7)*12,5,'#bc804b')
+ }
+}
+function bossInfo(){
+ const b=boss,m=b.move,p=player
+ let status=m?skills[m.k]+'  '+Math.max(0,m.end-t).toFixed(1)+' s':b.regen>t?'Regeneracja • użyj mrozu':b.rush>t?'Szał':b.ward>t?'Pancerz':b.recruits?'Nadchodzi horda!':''
+ if(p.stun>t)status='Ogłuszenie!'
+ else if(p.slow>t)status='Spowolnienie'
+ if(status){box(159,128,233,26,'#311025e6');label(status,275,146,13,'#ffb4a1')}
+ if(buddy?.taken>t){box(7,128,151,26,ink);label('Uwolnij • '+Math.ceil(buddy.taken-t)+' s',82,146,14,gold)}
+}
+
 const hub=$('#hub'),list=$('#list'),day=()=>new Date().toLocaleDateString('sv-SE')
 save={levels:[1,1,0,0,0,0,0,0],chosen:0,stage:0,cleared:0,kills:0,crystals:0,bosses:0,claims:[],days:0,lastDay:'',camp:Date.now(),armor:0,boots:0,pet:-1,pets:[null,null,null],...save}
 wp=save.chosen
@@ -316,11 +495,12 @@ function tasks(){return [
  ['Pokonaj zombie',save.kills,30,70],['Zbierz kryształy',save.crystals,25,100],
  ['Rozwiń broń do poziomu 4',Math.max(...save.levels),4,140],
  ['Pokonaj bossa',save.bosses,1,150],['Zdobądź różne bronie',save.levels.filter(Boolean).length,4,220],
- ['Pokonaj zombie',save.kills,800,300],['Ukończ całą kampanię',save.cleared,5,600]
+ ['Pokonaj zombie',save.kills,800,300],['Ukończ pierwsze 5 misji',save.cleared,5,600],
+ ...[25,50,100,150,200,250].map(n=>['Ukończ misję '+n,save.cleared,n,n*12])
 ]}
 function menu(){
  state('home')
- $('#zone').textContent='0'+(stage+1)+' / '+maps[stage][0]
+ $('#zone').textContent=String(stage+1).padStart(2,'0')+' / '+maps[stage][0]
  $('#record').textContent=guns[wp][0]+(save.pet>=0?' + '+companions[save.pet].name:'')+' · Rekord '+save.best+' · 🪙 '+save.coins
  $('#tasks').textContent='Zadania'+(tasks().some(([,v,n],i)=>v>=n&&!save.claims.includes(i))?' •':'')
  $('#shop').textContent='Sklep'+(save.lastDay!==day()?' •':'')
@@ -353,7 +533,7 @@ function buy(price,fn,msg){
  save.coins-=price;fn();persist();openHub(page,msg,true)
 }
 function equip(i){save.chosen=wp=i}
-function openHub(id,msg='',keep=false){
+function openHub(id,msg='',keep=false,ch=Math.floor(Math.min(finalStage,save.cleared)/10)){
  let offset=keep?list.scrollTop:0
  state('hub');page=id;list.replaceChildren()
  $('#heading').textContent=['Arsenał','Misje','Sklep','Zadania','Towarzysze'][page]
@@ -365,10 +545,7 @@ function openHub(id,msg='',keep=false){
  let actions=lv?[[wp===i?'✓ W użyciu':'Załóż',wp===i?null:()=>buy(0,()=>equip(i),'Wybrano: '+name),wp!==i],[lv>=10?'Maks. poziom':'Ulepsz · '+price+' 🪙',lv<10?()=>buy(price,()=>save.levels[i]++,name+' • poziom '+(lv+1)):null]]:[['Kup i załóż · '+cost+' 🪙',()=>buy(cost,()=>{save.levels[i]=1;equip(i)},'Założono: '+name),true]]
  card(gunArt(i)+name,(lv?'Poz. '+lv+'/10':'Do kupienia')+' · <b>ATK '+Math.round(dmg*power(i))+'</b><br>'+desc+' · '+(1/delay).toFixed(1)+' strz./s',actions,wp===i,tone)
  })
- if(page===1)maps.forEach(([name,b,desc],i)=>{
- let locked=i>save.cleared,done=i<save.cleared
- card('0'+(i+1)+' / '+name+(done?' ✓':''),desc+'<br>Boss: '+b+' · <b>+'+(100+i*60)+' 🪙</b>',[[locked?'Ukończ misję '+i:done?'Powtórz':'Rozpocznij',locked?null:()=>{save.stage=stage=i;persist();start()},!locked]],stage===i)
- })
+ if(page===1)missions(ch)
  if(page===2)shop()
  if(page===4)companionShop()
  if(page===3)tasks().forEach(([name,v,n,reward],i)=>{
@@ -376,6 +553,10 @@ function openHub(id,msg='',keep=false){
  card(name,Math.min(v,n)+' / '+n+' · <b>+'+reward+' 🪙</b><br><progress max="'+n+'" value="'+v+'"></progress>',[[claimed?'✓ Odebrano':ready?'Odbierz':'W toku',ready?()=>buy(0,()=>{save.claims.push(i);save.coins+=reward},'Odebrano '+reward+' monet'):null,ready]],ready)
  })
  list.scrollTop=offset
+ if(id===1){
+  const active=list.querySelector?.('.selected')
+  if(active)list.scrollTop+=Math.max(0,active.getBoundingClientRect().top-list.getBoundingClientRect().top-10)
+ }
 }
 // Permanent training belongs to each animal. Timers and charges belong to one run.
 const companions=[
@@ -482,7 +663,7 @@ function drawAid(b,p){
 }
 function petTurn(dt){
  const b=buddy,p=player
- if(!b)return
+ if(!b||b.taken>t)return
  const d=companions[b.id]
  if(b.med&&p.hp>0&&p.hp<=30&&t>=b.heal)return rescue(b,p,dt)
  b.rescuing=false
@@ -574,7 +755,7 @@ function shop(){
  card('Towarzysze',save.pet<0?'Kurczak, kot lub pies • od 80 🪙':'W drużynie · <b>'+companions[save.pet].name+'</b>',[['Wybierz i rozwijaj',()=>openHub(4),true]],false,'#43e6ce')
  let rewards=[100,130,160,200,230,260,400],today=day(),available=save.lastDay!==today,index=(save.days+(available?0:6))%7
  card('Dzienny zrzut','Odbieraj raz dziennie. Przerwa nie zeruje cyklu.<aside>'+rewards.map((v,i)=>'<span class="'+(i===index?'today':'')+'">'+(i<index||i===index&&!available?'✓':'D'+(i+1))+'<br><b>'+v+'</b></span>').join('')+'</aside>',[[available?'Odbierz '+rewards[index]+' 🪙':'✓ Odebrano dzisiaj',available?()=>buy(0,()=>{save.coins+=rewards[index];save.days++;save.lastDay=today},'Zrzut odebrany'):null,true]])
- let rate=30+10*save.cleared,total=Math.floor(Math.min(8,Math.max(0,Date.now()-save.camp)/3600000)*rate)
+ let rate=30+10*Math.min(5,save.cleared)+Math.max(0,save.cleared-5),total=Math.floor(Math.min(8,Math.max(0,Date.now()-save.camp)/3600000)*rate)
  card('Dostawy z obozu',rate+' monet na godzinę • do 8 h również poza grą',[[total?'Odbierz '+total+' 🪙':'Trwa zbiórka',total?()=>buy(0,()=>{save.coins+=total;save.camp=Date.now()},'Dostawa odebrana'):null]])
  for(let [key,name,detail,max,cost] of [['armor','Kamizelka','+10 zdrowia',6,100],['boots','Buty zwiadowcy','+6 prędkości',5,90],['power','Warsztat','+10% obrażeń wszystkich broni',8,40]]){
  let lv=save[key],price=(lv+1)*cost
@@ -583,12 +764,12 @@ function shop(){
  card('Dostawa broni','Wybierz jedną z ośmiu broni i sprawdź jej statystyki.',[['Otwórz arsenał',gear,true]])
 }
 function finish(win){
- let earned=score+(win?100+stage*60:0)
+ let earned=score+(win?prize(stage):0)
  save.coins+=earned;save.kills+=score;save.crystals+=player.collected
  save.best=Math.max(score,save.best)
  if(win){save.bosses++;save.cleared=Math.max(save.cleared,stage+1)}
  persist()
- dialog(win?'ŚWIT!':'KONIEC WARTY',maps[stage][0]+' · '+clock(t)+'<br>Pokonani: '+score+' · +'+earned+' 🪙',win&&stage<4?['Następna misja',()=>{save.stage=++stage;persist();start()},true]:['Jeszcze raz',start,true],['Zadania',()=>openHub(3)],['Arsenał',gear],['Do bazy',menu])
+ dialog(win?stage===finalStage?'ZWYCIĘSTWO!':'ŚWIT!':'KONIEC WARTY',maps[stage][0]+' · '+clock(t)+'<br>Pokonani: '+score+' · +'+earned+' 🪙',win&&stage<finalStage?['Następna misja',()=>{save.stage=++stage;persist();start()},true]:['Jeszcze raz',start,true],['Zadania',()=>openHub(3)],['Arsenał',gear],['Do bazy',menu])
 }
 function beam(x,y,x2,y2,tone){
  fx.push({x,y,u:x2-x,v:y2-y,life:.085,tone})
@@ -645,7 +826,7 @@ function dangerZone(x,y,r,age,active){
  c.restore()
 }
 function terrain(p){
- if(stage<3)return
+ if(stage<3||stage>=5&&stage%10!==4&&stage%10!==9)return
  if(t>=poolTime){
   poolTime=t+4
   pools.push({x:p.x,y:p.y,time:t})
@@ -662,7 +843,7 @@ $('#missions').onclick=()=>openHub(1)
 $('#shop').onclick=()=>openHub(2)
 $('#tasks').onclick=()=>openHub(3)
 $('#gear').onclick=gear
-$('#help').onclick=()=>dialog('JAK GRAĆ?','Przesuwaj palcem po planszy lub użyj WASD. Broń sama celuje w najbliższego wroga.<br><br>Zbieraj turkusowe kryształy, by zdobywać ulepszenia. Czerwone apteczki przywracają zdrowie.<br><br>❄ Mróz (Q) zatrzymuje hordę. ⚡ Piorun (E) przeskakuje między celami i zadaje podwójne obrażenia zamrożonym.<br><br>Osłony blokują kule i kwas. Unikaj czerwonych linii i pól wybuchu. Po 3 minutach pokonaj bossa.', ['Mutanty',guide],['Wróć',menu,true])
+$('#help').onclick=()=>dialog('JAK GRAĆ?','Przesuwaj palcem po planszy lub użyj WASD. Broń sama celuje w najbliższego wroga.<br><br>Zbieraj turkusowe kryształy, by zdobywać ulepszenia. Czerwone apteczki przywracają zdrowie.<br><br>❄ Mróz (Q) zatrzymuje hordę. ⚡ Piorun (E) przeskakuje między celami i zadaje podwójne obrażenia zamrożonym.<br><br>Osłony blokują kule i kwas. Unikaj czerwonych linii i pól wybuchu. Po 3 minutach pokonaj bossa. Atakuj go, by uwolnić połkniętego zwierzaka. Mrozem wstrzymasz regenerację.', ['Bossowie',bossGuide],['Mutanty',guide],['Wróć',menu,true])
 function resume(){state('play')}
 function pause(){if(mode=='play'||mode=='paused'){dialog('PAUZA','Fala '+wave()+' • Pokonani: '+score,['Wznów',resume,true],['Dźwięk: '+(sound?'wł.':'wył.'),()=>{sound=!sound;pause()}],['Krew: '+(save.dry?'wył.':'wł.'),()=>{save.dry=!save.dry;stains=[];debris=[];persist();pause()}],['Zakończ misję',()=>finish(false)]);mode='paused'}}
 pauseBtn.onclick=pause
@@ -675,7 +856,7 @@ cv.onpointermove=e=>{if(stick?.id==e.pointerId){stick.dx=e.offsetX*W/cv.clientWi
 cv.onlostpointercapture=e=>{if(stick?.id==e.pointerId)stick=null}
 function start(){try{ac??=new AudioContext();ac.resume()}catch{}
 player={cold:0,volts:0,x:0,y:0,hp:limit(),collected:0,inv:0,speed:122+save.boots*6,power:power(wp),rate:1,multi:0,mag:67,drone:0}
-basicView=false;newMap();deployPet();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
+basicView=false;traps=[];newMap();deployPet();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
 $('#start').onclick=start
 function upgrade(){xp-=need;need+=3;level++;beep(1200,.3)
 let p=player,opts=[['Kaliber','+35% obrażeń',()=>p.power+=.35],['Szybki spust','+25% szybkostrzelności',()=>p.rate+=.25],['Sprint','+20 do prędkości',()=>p.speed+=20],['Magnes','+50 do zasięgu zbierania',()=>p.mag+=50],['Dron','Dodatkowy dron bojowy na orbicie',()=>p.drone++]]
@@ -686,27 +867,44 @@ if(p.hp<limit()-10)opts.push(['Opatrunek','Odzyskaj 45 punktów zdrowia',()=>p.h
 let cards=[];while(cards.length<3){let [s,d,f]=opts.splice(Math.floor(rand()*opts.length),1)[0];cards.push([s+'<em>'+d+'</em>',()=>{f();resume()}])}
 dialog('POZIOM '+level,'Wybierz ulepszenie na tę misję',...cards)}
 const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(v=>String(v).padStart(2,'0')).join(':'),wave=()=>Math.min(6,1+Math.floor(t/30))
-function spawn(k,r=235){let a=rand()*2*pi,hp=[20+wave()*4,16+wave()*2,90+wave()*10,1500,0,35,34,85,66,42,26,82,52,60,24,55][k]*(1+stage*.26),e={x:player.x+r*Math.cos(a),y:player.y+r*Math.sin(a),hp,max:hp,k,r:[12,10,19,32,0,12,13,16,15,13,11,16,13,14,10,13][k],speed:[33+wave()*4,93+wave()*3,30,51,0,45,79,36,55,43,82,52,34,40,101,39][k],cd:k===3?3:1.3,hit:0,seed:rand()*8};collide(e,e.r);z.push(e);return e}
+function spawn(k,r=235){let a=rand()*2*pi,hp=[20+wave()*4,16+wave()*2,90+wave()*10,1500,0,35,34,85,66,42,26,82,52,60,24,55][k]*healthScale(stage),e={x:player.x+r*Math.cos(a),y:player.y+r*Math.sin(a),hp,max:hp,k,r:[12,10,19,32,0,12,13,16,15,13,11,16,13,14,10,13][k],speed:[33+wave()*4,93+wave()*3,30,51,0,45,79,36,55,43,82,52,34,40,101,39][k],cd:k===3?3:1.3,hit:0,seed:rand()*8};e.speed*=1+stage*.0012;collide(e,e.r);z.push(e);return e}
 function burst(e,col){for(let i=0;i<7;i++)fx.push({x:e.x,y:e.y,vx:rand()*130-65,vy:rand()*130-65,life:.27,col})}
-function hit(e,d){if(e.hp<=0)return;e.hp-=d*(e.ward>t?.55:1);e.hit=.09;spray(e,e.hp<=0);if(e.hp<=0){score++;loot.push({x:e.x,y:e.y,heal:rand()<.055});if(loot.length>240)loot.shift()}}
+function hit(e,d){
+ if(e.hp<=0||e.absent||e.guarded)return
+ const before=e.hp
+ e.hp-=d*(e.ward>t?.55:1)
+ if(e===boss){
+  // A fast burst can trigger a phase early. Standard fights skip the shield.
+  const phases=stage===249?7:stage<5?1:Math.min(4,decks[stage].length)
+  const floor=e.max*(phases-e.casts)/(phases+1)
+  if(e.casts<phases&&before>=floor&&e.hp<=floor){
+   e.hp=floor;e.guarded=true;e.nextSkill=Math.min(e.nextSkill,t+.08)
+  }
+ }
+ e.hit=.09;spray(e,e.hp<=0);if(e.hp<=0){score++;loot.push({x:e.x,y:e.y,heal:rand()<.055});if(loot.length>240)loot.shift()}}
 function step(dt){
 let p=player;t+=dt;advance(dt);p.inv-=dt;shot-=dt;next-=dt
 let x=stick?stick.dx/38:(keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0),y=stick?stick.dy/38:(keys.s||keys.arrowdown||0)-(keys.w||keys.arrowup||0),l=Math.max(1,Math.hypot(x,y))
+if(p.stun>t){x=y=0}else if(p.slow>t){x*=.48;y*=.48}
 p.x+=x/l*p.speed*dt;p.y+=y/l*p.speed*dt;p.moving=x||y;if(p.moving)angle=Math.atan2(y,x)
 vicinity();collide(p,11);magic(dt);if(p.hp<=0)return finish(false);if(terrain(p))return
-if(t>=180&&!boss)boss=spawn(3,240)
-if(next<=0&&z.length<105){next=boss?.85:.78-wave()*.096;let n=rand();spawn(t>1&&rand()<.34?variant():t>6&&rand()<.25?[5,6,8,7][Math.floor(rand()*Math.min(4,2+Math.floor(t/18)))]: (wave()>2||stage===2)&&n<(stage===2?.29:.14)?2:(wave()>1||stage===1)&&n<(stage===1?.67:.39)?1:0)}
+if(t>=180&&!boss){if(z.length>=105)z.pop();boss=bossStart()}
+bossTick(dt);if(p.hp<=0)return finish(false)
+if(next<=0&&z.length<(boss?.absent?104:105)){
+ next=(boss ? .85 : .78-wave()*.096)/(1+stage*.0009)
+ let n=rand()
+ spawn(stage>=5&&rand()<.16?specialties[stage%10]:t>1&&rand()<.34?variant():t>6&&rand()<.25?[5,6,8,7][Math.floor(rand()*Math.min(4,2+Math.floor(t/18)))]: (wave()>2||stage===2)&&n<(stage===2?.29:.14)?2:(wave()>1||stage===1)&&n<(stage===1?.67:.39)?1:0)}
 petTurn(dt)
 let target,min=215
 for(let i=0;i<z.length;i++){
 let e=z[i],d=dist(e,p)||.01,dx=(p.x-e.x)/d,dy=(p.y-e.y)/d;e.hit-=dt
 if(e.hp<=0)continue
-if(d>520){e.x=p.x-dx*300;e.y=p.y-dy*300;e.aim=null;e.fuse=0;collide(e,e.r);continue}
+if(d>520&&!e.move){e.x=p.x-dx*300;e.y=p.y-dy*300;e.aim=null;e.fuse=0;collide(e,e.r);continue}
 let clear=d<335&&clearance(e,dx,dy,d)>=d
 enemyTurn(e,dt,d,dx,dy,clear)
 if(p.hp<=0)return finish(false)
 for(let j=0;j<i;j++){let b=z[j],u=e.x-b.x,v=e.y-b.y,r=(e.r+b.r)*.88;if(Math.abs(u)<r&&Math.abs(v)<r){let len=Math.hypot(u,v)||1;if(len<r){let f=(r-len)*.5/len;e.x+=u*f;e.y+=v*f;b.x-=u*f;b.y-=v*f}}}
-if(e.hp>0&&!(e.ice>t||e.held>t)&&e.k!==6&&clear&&dist(e,p)<e.r+10){
+if(e.hp>0&&!e.move&&!(e.ice>t||e.held>t)&&e.k!==6&&clear&&dist(e,p)<e.r+10){
  if(e.k===11&&e.aim&&t>=e.aim.at)ram(e)
  damage([12,10,20,27,0,9,0,13,18,10,9,18,9,13,10,10][e.k])
 }
@@ -719,7 +917,7 @@ for(let e of z){
 }
 if(target){angle=Math.atan2(target.y-p.y,target.x-p.x);if(shot<=0)shoot(target)}
 for(let i=0;i<p.drone;i++){let a=t*3+i*2*pi/p.drone,b={x:p.x+67*Math.cos(a),y:p.y+67*Math.sin(a)};for(let e of z)if(dist(e,b)<e.r+10)hit(e,dt*160)}
-z=z.filter(e=>e.hp>0);if(boss&&boss.hp<=0)return finish(true)
+z=z.filter(e=>e.hp>0);if(boss&&boss.hp<=0){if(buddy?.taken)releasePet();return finish(true)}
 loot=loot.filter(b=>{let d=dist(b,p);if(d<16){if(b.heal)p.hp=Math.min(limit(),p.hp+25);else {xp++;p.collected++}beep(880,.06);return false}if(d<p.mag){b.x+=(p.x-b.x)*dt*8;b.y+=(p.y-b.y)*dt*8}return true})
 fx=fx.filter(b=>{if(b.col){b.x+=b.vx*dt;b.y+=b.vy*dt}return (b.life-=dt)>0})
 if(xp>=need)upgrade()
@@ -771,11 +969,14 @@ for(let b of z){
 }
 }
 for(let o of walls)if(Math.abs(o.x-p.x)<240+o.w&&Math.abs(o.y-p.y)<H*.55+o.h+40)drawGroup(o)
+bossWarnings()
 let visible=z.filter(e=>Math.abs(p.x-e.x)<260&&Math.abs(p.y-e.y)<H*.55+85)
-if(buddy)visible.push(buddy)
+if(buddy&&!(buddy.taken>t))visible.push(buddy)
 visible.push(p);visible.sort((a,b)=>a.y-b.y)
 for(let e of visible){
  if(e===buddy){if(basicView)dot(e.x,e.y,9,companions[e.id].color);else drawPet(e);continue}
+ if(e===boss&&e.guarded){dot(e.x,e.y-16,e.r+12,'#ffc84444');c.strokeStyle=gold;c.lineWidth=3;c.stroke()}
+ if(e===boss&&e.regen>t)dot(e.x,e.y,e.r+6,"#41ff7377")
  if(e.held>t){dot(e.x,e.y,e.r+3,'#ffd64b44',e.r*.62);c.strokeStyle='#ffdc59';c.lineWidth=2;c.stroke()}
  if(basicView){simpleActor(e);continue}
  actor(e);statusMark(e)
@@ -784,7 +985,7 @@ for(let e of visible){
 for(let b of fx)if(b.col)box(b.x,b.y,4,4,b.col);else{c.globalAlpha=b.life/.085;line(b.x,b.y,b.x+b.u,b.y+b.v,'#ffc74075',6);line(b.x,b.y,b.x+b.u,b.y+b.v,b.tone||'#fff797',b.tone?3:2);c.globalAlpha=1}
 if(!basicView)effects();renderPowers()
 for(let i=0;i<p.drone;i++){let a=t*3+i*2*pi/p.drone,x=p.x+67*Math.cos(a),y=p.y+67*Math.sin(a);dot(x,y,13,'#41fbff40');dot(x,y,9,ink);dot(x,y,6,mint);dot(x,y,3,'white')}
-if(buddy)drawAid(buddy,p)
+if(buddy&&!(buddy.taken>t))drawAid(buddy,p)
 box(p.x-22,p.y+22,44,6,ink);box(p.x-21,p.y+23,42*p.hp/limit(),4,'#93ff68')
 c.restore()
 if(p.inv>.78)box(0,0,W,H,'#fb363632')
@@ -793,10 +994,11 @@ label('♥ '+p.hp,48,33,20,'#ff7973');label('POZ. '+level,48,58,13,mint)
 label(boss?'BOSS':clock(Math.ceil(180-t)),190,36,26,gold);label('FALA '+wave()+' / 6',190,58,12)
 label(score,301,34,21);label('ZOMBIE',301,57,12)
 if(buddy&&!boss)petBar(buddy)
-if(boss){box(50,90,300,9,ink);box(50,90,300*boss.hp/boss.max,9,'#ff5757');label(maps[stage][1].toUpperCase(),200,118,14)}
+if(boss){box(50,90,300,9,ink);box(50,90,300*boss.hp/boss.max,9,'#ff5757');label((boss.guarded?'OSŁONA • ':'')+maps[stage][1].toUpperCase(),200,118,14,boss.guarded?gold:'white')}
 let j=stick||{x:200,y:H-106,dx:0,dy:0},m=Math.max(1,Math.hypot(j.dx,j.dy)/40)
 dot(j.x,j.y,54,'#03172655');c.strokeStyle='#fff5';c.lineWidth=2;c.stroke();dot(j.x+j.dx/m,j.y+j.dy/m,23,'#ffffff60')
-if(buddy&&boss){c.save();c.translate(0,44);petBar(buddy);c.restore()}
+if(boss)bossInfo()
+if(buddy&&boss&&!(buddy.taken>t)){c.save();c.translate(0,44);petBar(buddy);c.restore()}
 if(until>t)label(feedback,200,H-31,15);else if(t<5&&!stick)label('Przeciągnij palcem, aby się poruszać',200,H-31,15)
 }
 let last=0
@@ -809,15 +1011,15 @@ function run(ms){
   step(dt)
   try{draw()}catch(error){
    if(basicView)throw error
-   console.error('NW 6.2 render',error)
+   console.error('NW 7.0 render',error)
    basicView=true;resize()
-   feedback='Tryb uproszczony • grafika 6.2';until=t+4
+   feedback='Tryb uproszczony • grafika 7.0';until=t+4
    draw()
   }
  }catch(error){
-  console.error('NW 6.2',error)
+  console.error('NW 7.0',error)
   resize()
-  if(mode==='play')dialog('PRZERWA TECHNICZNA','6.2 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
+  if(mode==='play')dialog('PRZERWA TECHNICZNA','7.0 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
  }
 }
 menu();requestAnimationFrame(run)
