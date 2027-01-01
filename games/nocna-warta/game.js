@@ -404,7 +404,7 @@ function companionShop(){
    ['gun','Działko',[100,180,300],['Brak','1 strzał co 10 s','2 strzały co 10 s','Piorun co 8 s • do 3 celów']]
   ]){
    const n=v[key],price=prices[n]
-   card(name+' · '+n+'/3','<b>'+info[n]+'</b>'+(n<3?'<br>Dalej → '+info[n+1]:' • Maksimum')+'<br>'+(key==='med'?'Leczy automatycznie przy ubytku 10 HP. Zapas wraca co misję.':'Pocisk zadaje 36 obrażeń, piorun 50 na cel.'),
+   card(name+' · '+n+'/3','<b>'+info[n]+'</b>'+(n<3?'<br>Dalej → '+info[n+1]:' • Maksimum')+'<br>'+(key==='med'?'Przy 30 HP lub mniej zwierzak podbiega i leczy 10 HP. Odstęp min. 3 s. Zapas wraca co misję.':'Pocisk zadaje 36 obrażeń, piorun 50 na cel.'),
     n===3?[]:[[(n?'Ulepsz':'Zamontuj')+' · '+price+' 🪙',()=>buy(price,()=>v[key]++,name+' • '+info[n+1]),true]],false,key==='med'?'#ff7379':'#83cfff')
   }
  }
@@ -449,14 +449,43 @@ function petFire(b){
   else{b.fireAt=t+10;if(b.gun===2)b.second=t+.22}
  }
 }
+function rescue(b,p,dt){
+ const dx=p.x-b.x,dy=p.y-b.y,len=Math.hypot(dx,dy)
+ if(len<=22&&(!len||clearance(b,dx/len,dy/len,len)>=len)){
+  b.med--;p.hp+=10;b.heal=t+3;b.cloud=t;b.rescuing=false
+  burst(p,'#55ffb5')
+  return
+ }
+ b.rescuing=true
+ const speed=Math.max(p.speed+115,235+30*b.id)
+ const step=Math.min(speed*dt,Math.max(1,len-16))
+ b.face=Math.sign(dx)||b.face
+ walk(b,dx/len,dy/len,step);b.step+=step*.22
+}
+function drawAid(b,p){
+ if(b.rescuing)label('✚',b.x,b.y-32,15,'#7affb5')
+ if(b.cloud==null)return
+ const f=(t-b.cloud)/1.15
+ if(f<0||f>=1)return
+ c.save()
+ c.globalAlpha=1-f
+ for(let j=0;j<10;j++){
+  const a=j*2*pi/10+f*.65,r=14+f*26
+  const x=p.x+Math.cos(a)*r,y=p.y-8+Math.sin(a)*r*.65-f*20
+  dot(x,y,10+f*9,'#20ff8044')
+  dot(x,y,6+f*5,'#8effad33')
+  if(j%3===0){box(x-4,y-1,8,2,'#acffcd');box(x-1,y-4,2,8,'#acffcd')}
+ }
+ label('+10 HP',p.x+1,p.y-41-f*31,16,'#062b20')
+ label('+10 HP',p.x,p.y-43-f*31,16,'#95ffb4')
+ c.restore()
+}
 function petTurn(dt){
  const b=buddy,p=player
  if(!b)return
  const d=companions[b.id]
- if(b.med&&p.hp>0&&p.hp<=limit()-10&&t>=b.heal){
-  b.med--;p.hp+=10;b.heal=t+1;burst(p,'#55ffb5')
-  feedback=d.name+' • +10 HP';until=t+.95
- }
+ if(b.med&&p.hp>0&&p.hp<=30&&t>=b.heal)return rescue(b,p,dt)
+ b.rescuing=false
  // Regroup if left behind, including at the far side of a barricade.
  if(dist(b,p)>190){b.x=p.x;b.y=p.y;collide(b,b.r)}
  const enemy=dist(b,p)<108?petTarget(b,115):null
@@ -755,6 +784,7 @@ for(let e of visible){
 for(let b of fx)if(b.col)box(b.x,b.y,4,4,b.col);else{c.globalAlpha=b.life/.085;line(b.x,b.y,b.x+b.u,b.y+b.v,'#ffc74075',6);line(b.x,b.y,b.x+b.u,b.y+b.v,b.tone||'#fff797',b.tone?3:2);c.globalAlpha=1}
 if(!basicView)effects();renderPowers()
 for(let i=0;i<p.drone;i++){let a=t*3+i*2*pi/p.drone,x=p.x+67*Math.cos(a),y=p.y+67*Math.sin(a);dot(x,y,13,'#41fbff40');dot(x,y,9,ink);dot(x,y,6,mint);dot(x,y,3,'white')}
+if(buddy)drawAid(buddy,p)
 box(p.x-22,p.y+22,44,6,ink);box(p.x-21,p.y+23,42*p.hp/limit(),4,'#93ff68')
 c.restore()
 if(p.inv>.78)box(0,0,W,H,'#fb363632')
