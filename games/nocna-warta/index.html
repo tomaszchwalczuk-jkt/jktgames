@@ -64,13 +64,19 @@ header button{width:11%;padding:1cqh 0}
 #list .portrait{position:static;float:right;width:26%;height:auto;filter:drop-shadow(0 4px 3px #05152480)}
 #list footer{clear:both}
 #record{font-size:3.2cqw}
+#notice:has(#currentChap){display:flex;align-items:center;justify-content:center;gap:2%;padding:1cqh 2%}
+#notice button{width:14%;font-size:6cqw;padding:1cqh 0}
+#notice #currentChap{width:65%;font-size:3.65cqw;color:#8effed}
+#zone{letter-spacing:.11em}
+section{overflow:auto;justify-content:safe center}
+section button{flex-shrink:0}
 </style>
 <main><canvas></canvas><button id=pause hidden aria-label="Pauza">Ⅱ</button>
 <div id=cover><small>✦ JKT Games ✦</small><h1>NOCNA<span>WARTA</span></h1>
 <div id=bottom><small id=zone></small><p id=record></p><button class=go id=start>▶ &nbsp; Do boju</button><button id=friends>Towarzysze</button><nav><button id=gear>Arsenał</button><button id=missions>Misje</button><button id=shop>Sklep</button><button id=tasks>Zadania</button></nav><button id=help aria-label="Jak grać?">?</button></div></div>
 <div id=hub hidden><header><strong id=heading></strong><span id=wallet></span><button aria-label="Zamknij" onclick="menu()">✕</button></header><div id=notice role=status></div><div id=list></div><nav><button onclick="openHub(0)">Arsenał</button><button onclick="openHub(1)">Misje</button><button onclick="openHub(2)">Sklep</button><button onclick="openHub(3)">Zadania</button><button onclick="menu()">Baza</button></nav></div>
 <div id=powers hidden><button id=freeze aria-label="Fala mrozu (Q)"></button><button id=storm aria-label="Błyskawice (E)"></button></div><section hidden></section></main>
-<script src="models.js?v=6.2"></script><script src="game.js?v=6.4.1"></script></html>
+<script src="models.js?v=7"></script><script src="game.js?v=7"></script></html>
 
 
 
