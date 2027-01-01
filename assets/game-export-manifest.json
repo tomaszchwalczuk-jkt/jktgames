@@ -1,4 +1,5 @@
 {
+  "nocna-warta": ["config.js","games/nocna-warta/index.html","games/nocna-warta/game.js","games/nocna-warta/models.js","games/nocna-warta/cover.webp"],
   "bistro": [
     "config.js",
     "games/bistro/bistro.css",

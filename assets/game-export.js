@@ -36,7 +36,7 @@
     return new Blob([...parts,...central,end],{type:'application/zip'});
   }
   async function archiveGame(slug, base, onProgress=()=>{}, fetcher=fetch){
-    if(!/^(bistro|gum-splat|lowca-ciemnosci)$/.test(slug))throw Error('Unknown managed game');
+    if(!/^(bistro|gum-splat|lowca-ciemnosci|nocna-warta)$/.test(slug))throw Error('Unknown managed game');
     const baseURL=new URL(base), dir='games/'+slug+'/', request=async path=>{
       const response=await fetcher(new URL(path,baseURL),{cache:'no-store',credentials:'same-origin'});
       if(!response.ok)throw Error('Missing export file: '+path);

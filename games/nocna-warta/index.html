@@ -1,0 +1,32 @@
+<!doctype html><html lang="pl"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Nocna Warta • JKT Games</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#061521;color:white;font: bold 16px Arial;overflow:hidden}
+main{width:min(100%,60dvh);height:100dvh;margin:auto;position:relative;overflow:hidden;background:#102936;box-shadow:0 0 70px #000;container-type:size}
+canvas,section,#cover{position:absolute;inset:0;width:100%;height:100%}
+section{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#041424d9;padding:5%;gap:2.1cqh}
+#cover{background:linear-gradient(#02162b80,transparent 35%,transparent 60%,#041424 99%),url(cover.webp) center/cover;display:flex;align-items:center;flex-direction:column;padding: max(4cqh,env(safe-area-inset-top)) 0 max(4cqh,env(safe-area-inset-bottom))}
+h1,h2{margin:0;font:italic 1000 17cqw/.87 Arial;letter-spacing:-.07em;transform:rotate(-5deg);text-shadow:0 .06em #254353,0 .11em #00111f,0 6px 15px #000;-webkit-text-stroke:.035em currentColor}
+h1 span{display:block;color:#ffce40;font-size:1.07em;text-shadow:0 .06em #b34a13,0 .11em #081727,0 8px 14px black}
+h2{font-size:11cqw;margin-bottom:2cqh;color:#ffda50}
+small{font-size:3cqw;letter-spacing:.23em;color:#a6f6eb;text-shadow:0 2px 3px #000;text-transform:uppercase}
+button{color:white;font:bold 4.2cqw Arial;background:linear-gradient(#304d64,#192e43);border:1.5px solid #7297ab;border-radius:14px;padding:1.65cqh 4cqw;width:86%;cursor:pointer;box-shadow:0 4px #041422}
+button:active{transform:translateY(3px)}
+.go{background:linear-gradient(#ffeb72,#ffb51c);border:2px solid #ffef88;color:#202134;box-shadow:0 5px #bc580f,0 8px #081626,0 0 25px #ffae2033;font:italic 1000 6cqw Arial;text-transform:uppercase;width:76%}
+p{margin:0;font-size:3.85cqw;line-height:1.55;color:#dbecf6}
+#cover p{margin:1cqh 0 2cqh;text-shadow:0 2px 4px #000}
+#cover h1{margin-top:2cqh}
+#bottom{margin-top:auto;width:100%;text-align:center}
+nav{display:flex;justify-content:center;gap:3cqw;margin-top:2.4cqh}
+nav button{width:36%;font-size:3.6cqw;padding:1.35cqh 0}
+#pause{position:absolute;top:max(14px,env(safe-area-inset-top));right:3%;width:11%;aspect-ratio:1;padding:0}
+[hidden]{display:none!important}
+em{display:block;font:normal 3.6cqw Arial;margin-top:5px;color:#c7e9ef}
+i{position:absolute;width:3px;height:4px;background:#ffca56;box-shadow:0 0 6px orange;animation:fly 5s infinite linear;pointer-events:none}
+@keyframes fly{from{transform:translateY(0);opacity:0}40%{opacity:1}to{transform:translate(45px,-42cqh);opacity:0}}
+</style>
+<main><canvas></canvas><button id=pause hidden aria-label="Pauza">Ⅱ</button>
+<div id=cover><small>✦ JKT Games ✦</small><h1>NOCNA<span>WARTA</span></h1>
+<div id=bottom><small>01 &nbsp; / &nbsp; Stara farma</small><p id=record></p><button class=go id=start>▶ &nbsp; Do boju</button><nav><button id=gear>Arsenał</button><button id=help>Jak grać?</button></nav></div></div>
+<section hidden></section></main>
+<script src="models.js?v=3"></script><script src="game.js?v=2"></script></html>

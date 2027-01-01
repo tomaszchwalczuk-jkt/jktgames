@@ -1,0 +1,161 @@
+// Orthographic software renderer. Local axes: forward, right, up.
+// Cache projected meshes by facing and gait so crowds share the same poses.
+const poses=new Map(),N=144,depth=new Float32Array(N*N)
+function model(kind,dir,phase,kick,gun){
+ const id=[kind,dir,phase,kick,gun].join('/')
+ if(poses.has(id))return poses.get(id)
+ const out=document.createElement('canvas');out.width=out.height=N
+ const ctx=out.getContext('2d'),im=ctx.createImageData(N,N),pixels=new Uint32Array(im.data.buffer)
+ depth.fill(-Infinity)
+ const hero=kind===4,big=kind>=2&&!hero,boss=kind===3,theta=dir*Math.PI/(hero?16:8),cs=Math.cos(theta),sn=Math.sin(theta)
+ function project(x,y,z){
+  const u=x*cs-y*sn,v=x*sn+y*cs
+  return [72+2*u,92+2*(v*.75-z*.6614),v*.6614+z*.75]
+ }
+ function triangle(a,b,d,rgb){
+  let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=d[0]-a[0],v=d[1]-a[1],w=d[2]-a[2],det=x*v-y*u
+  if(Math.abs(det)<.01)return
+  let nx=y*w-z*v,ny=z*u-x*w,nz=det*.5
+  let light=.69+.47*(-nx*.5-ny*.75+nz*.5)*Math.sign(det)/Math.hypot(nx,ny,nz)
+  let col=0xff000000|Math.min(255,(rgb>>16)*light)|(Math.min(255,(rgb>>8&255)*light)<<8)|(Math.min(255,(rgb&255)*light+6)<<16)
+  let x0=Math.max(0,Math.floor(Math.min(a[0],b[0],d[0]))),x1=Math.min(N-1,Math.ceil(Math.max(a[0],b[0],d[0])))
+  let y0=Math.max(0,Math.floor(Math.min(a[1],b[1],d[1]))),y1=Math.min(N-1,Math.ceil(Math.max(a[1],b[1],d[1])))
+  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
+   let l=((i-a[0])*v-(j-a[1])*u)/det,m=((j-a[1])*x-(i-a[0])*y)/det
+   if(l<-.00001||m<-.00001||l+m>1.00001)continue
+   let ix=j*N+i,h=a[2]+l*z+m*w
+   if(h>depth[ix]){depth[ix]=h;pixels[ix]=col}
+  }
+ }
+ function part(x,y,z,l,b,h,col,round=false){
+  let shape=round?[[1,0],[.71,.71],[0,1],[-.71,.71],[-1,0],[-.71,-.71],[0,-1],[.71,-.71]]:[[1,1],[-1,1],[-1,-1],[1,-1]]
+  let last
+  for(let [dz,r] of round?[[-1,.42],[-.55,.9],[.25,1],[.82,.74],[1,.38]]:[[-1,1],[1,1]]){
+   let row=shape.map(([dx,dy])=>project(x+dx*l*r,y+dy*b*r,z+dz*h))
+   for(let i=0;i<row.length;i++){
+    let j=(i+1)%row.length
+    if(last){triangle(last[i],last[j],row[i],col);triangle(row[i],row[j],last[j],col)}
+    if(Math.abs(dz)===1)triangle(row[0],row[i],row[j],col)
+   }
+   last=row
+  }
+ }
+ const suit=[0x48839c,0xe34923,0x844485,0xac2535,0xffa610][kind],skin=[0x97db73,0xd1ca56,0x65b891,0xb883cb,0xe7a164][kind],black=0x142130,steel=0x627588
+ let gait=[0,1,0,-1,0][phase],bob=phase===4?0:Math.abs(gait),upper=17+bob,head=hero?0:4,wide=big?10:7
+ for(let side of [-1,1]){
+  let stride=gait*side,foot=stride*5
+  part(foot+1,side*4,2+Math.max(0,stride)*2,4,2.7,2,black)
+  part(foot*.67,side*4,7,3,2.7,4,0x344459)
+  part(foot*.45+2,side*4,9,2,2.6,2,black)
+ }
+ part(0,0,upper,6,wide,8,suit,true)
+ part(0,0,upper-4,6.1,wide,1.3,black)
+ if(hero){
+  part(3,0,upper,4,6,5,0x293342)
+  part(-6,0,upper,3,6,6,black)
+  part(-8,0,upper,2,5,4,0x526372)
+  part(-9,0,upper,1.3,4,.9,0x76ffff)
+  part(-3,0,upper+5,7,9,4,suit,true)
+ }
+ for(let side of [-1,1]){
+  let y=side*(wide+1),f=hero?5-kick:6+gait*side*3
+  part(1,y,upper+1,4,big?4.6:3.5,4,suit,true)
+  part(f,y,upper,5,2.6,2.7,hero?suit:skin,true)
+  if(hero){part(f+4,side*5,upper,3,4,2.4,suit,true);part(f+6,side*2,upper+1,3,2,2,black)}
+  else{part(f+6,y,upper+1,3,2.3,2.4,skin,true);part(f+8,y,upper+2,2,1.8,1,skin)}
+  if(big)part(0,y,upper+4,5,4,2,steel)
+  if(boss)part(0,y,upper+7,2,2,4,0xffbd61,true)
+ }
+ if(hero){
+  let q=15-kick*3
+  part(q,0,upper+2,9,2.3,2.4,black)
+  part(q,0,upper+4,6,1.7,.7,steel)
+  part(q+10,0,upper+2,6,gun?2:1,1.2,steel)
+  part(q+15,0,upper+2,2,gun?2.6:1.6,1.6,black)
+  part(q+4,0,upper+4,1,2,1,0xff9a22)
+  part(q-3,0,upper+5,2,1,1,black)
+ }
+ let h=upper+10
+ part(head,0,h,7,7,7,skin,true)
+ part(head+5,0,h-2,2.3,4,2,hero?black:0x5c2231)
+ for(let s of [-1,1]){
+  part(head+6,s*3,h+1,1,2,1.7,black)
+  part(head+7,s*3,h+1,1,1.35,.9,hero?0x67ffff:0xff4821)
+ }
+ if(hero){
+  part(-2,0,h+1,7.7,8,7.7,0xffb414,true)
+  part(3,0,h+5,4,6,2.8,0x4c3029,true)
+  part(6,0,h+2,1.5,6,1.8,black)
+  part(7.5,0,h+2,.5,5,.9,0x5beaff)
+ }else{
+  part(head-2,0,h+5,4,5,2.5,kind===1?0x9a2922:0x46724c,true)
+  part(head+1,2,h+6,2,1.6,1,0x942134)
+  if(big)part(head,0,h+6,7,7,3,boss?0x522033:steel,true)
+ }
+ ctx.putImageData(im,0,0)
+ if(poses.size>=180)poses.delete(poses.keys().next().value)
+ poses.set(id,out);return out
+}
+let debris=[],stains=[],flash=-5,aim=0
+function actor(e){
+ const hero=e===player,k=hero?4:e.k,s=hero?1.26:e.r/12,a=hero?(t-flash<.095?aim:angle):Math.atan2(player.y-e.y,player.x-e.x),n=hero?32:16
+ let phase=hero&&!e.moving?4:Math.floor((t+(e.seed||0))*(k===1?13:9))%4
+ let sprite=model(k,(Math.round(a*n/(2*pi))+n)%n,phase,hero&&t-flash<.095?1:0,hero?wp:0)
+ c.save();c.translate(e.x,e.y+9*s);c.scale(s,s)
+ dot(5,-1,16,'#01131c63',8);dot(1,-1,10,'#00152488',5)
+ if(hero&&e.inv>0)c.globalAlpha=.72+.25*Math.cos(t*28)
+ c.drawImage(sprite,-36,-46,72,72)
+ if(e.hit>.025){c.globalCompositeOperation='lighter';c.globalAlpha=.62;c.drawImage(sprite,-36,-46,72,72)}
+ c.restore()
+}
+function particle(x,y,z,a,v,vz,type,life,size){
+ if(debris.length>=155)debris.shift()
+ debris.push({x,y,z,dx:Math.cos(a)*v,dy:Math.sin(a)*v,vz,type,life,total:life,size})
+}
+function fire(){
+ flash=t;aim=Math.round(angle*16/pi)*pi/16
+ let x=player.x+Math.cos(aim)*35,y=player.y+Math.sin(aim)*26
+ particle(player.x,player.y,17,aim+1.6,80,85,'case',.85,2)
+ for(let i=0;i<(wp?14:7);i++)particle(x,y,16,aim+rand()*1.7-.85,45+rand()*150,rand()*65,'spark',.09+rand()*.16,1)
+ for(let i=0;i<3;i++)particle(x,y,17,aim+rand()-.5,15+rand()*26,25+rand()*25,'smoke',.4+rand()*.25,4)
+}
+function spray(e,dead){
+ if(!dead&&t-(e.lastSpray??-1)<.09)return
+ e.lastSpray=t
+ let a=Math.atan2(e.y-player.y,e.x-player.x)
+ for(let i=0;i<(dead?19:7);i++)particle(e.x,e.y,13,a+(rand()-.5)*(dead?5:1.75),25+rand()*105,rand()*95,save.dry?'spark':'blood',.6,1+rand()*2.2)
+ if(dead&&!save.dry)stain(e.x,e.y,7+rand()*5)
+}
+function stain(x,y,r){if(stains.length>=180)stains.shift();stains.push({x,y,r,end:t+7})}
+function advance(dt){
+ debris=debris.filter(b=>{
+  b.life-=dt;b.x+=b.dx*dt;b.y+=b.dy*dt;b.z+=b.vz*dt
+  if(b.type!='smoke')b.vz-=450*dt
+  if(b.z<0){
+   if(b.type=='blood')stain(b.x,b.y,b.size)
+   if(b.type!='case')return false
+   b.z=0;b.vz=Math.abs(b.vz)*.34;b.dx*=.54;b.dy*=.54
+  }
+  return b.life>0
+ })
+ stains=stains.filter(b=>b.end>t)
+}
+function effects(){
+ for(let b of debris){
+  let x=b.x,y=b.y-b.z,f=b.life/b.total
+  c.globalAlpha=Math.min(1,f*3)
+  if(b.type=='blood'){
+   line(x,y,x-b.dx*.04,y-(b.dy-b.vz)*.04,'#900e22',b.size*1.6);dot(x,y,b.size,'#ef2734')
+  }else if(b.type=='smoke'){c.globalAlpha=f*.24;dot(x,y,3+12*(1-f),'#e1e6e3')}
+  else if(b.type=='case'){let a=18*b.life;line(x,y,x+Math.cos(a)*4,y+Math.sin(a)*4,'#ffc450',2)}
+  else line(x,y,x-b.dx*.043,y-b.dy*.043,'#ffcb51',1.8)
+ }
+ c.globalAlpha=1
+ if(t-flash<.085){
+  c.save();c.translate(player.x+Math.cos(aim)*35,player.y+Math.sin(aim)*26-5);c.rotate(Math.atan2(.75*Math.sin(aim),Math.cos(aim)))
+  let r=(wp?1.4:1)*(1-(t-flash)*7);c.scale(r,r);c.globalCompositeOperation='lighter'
+  let halo=c.createRadialGradient(0,0,1,0,0,42);halo.addColorStop(0,'#ffb535cc');halo.addColorStop(1,'#ff801000');dot(0,0,42,halo)
+  for(let i=-1;i<=1;i++)line(0,0,i?9:21,i*10,'#ff9827',4)
+  dot(6,0,10,'#ffefa9',4);c.restore()
+ }
+}
