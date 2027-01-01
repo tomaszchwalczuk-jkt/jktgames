@@ -605,11 +605,23 @@ function petTarget(p,range,used){
  }
  return best
 }
+// Prefer the nearest visible enemy. Debounce only near-ties on opposite sides.
+function petFocus(b,range){
+ const nearest=petTarget(b,range),old=b.focus
+ if(nearest&&old&&old!==nearest&&old.hp>0&&z.includes(old)){
+  const d=dist(old,b),delta=d-dist(nearest,b)
+  if(d<range&&delta<4&&(!d||clearance(b,(old.x-b.x)/d,(old.y-b.y)/d,d)>=d)){
+   if(b.challenger!==nearest){b.challenger=nearest;b.since=t}
+   if(delta<=0||t-b.since<.14)return old
+  }
+ }
+ b.challenger=null
+ return b.focus=nearest
+}
 function petFire(b){
  if(!b.gun||t+1e-8<(b.second||b.fireAt))return
- const target=petTarget(b,245)
+ const target=b.focus?.hp>0?b.focus:petTarget(b,245)
  if(!target){b.second=0;return}
- b.face=Math.sign(target.x-b.x)||b.face
  if(b.gun===3){
   let from=b,e=target,used=new Set()
   while(e&&used.size<3){
@@ -669,12 +681,18 @@ function petTurn(dt){
  b.rescuing=false
  // Regroup if left behind, including at the far side of a barricade.
  if(dist(b,p)>190){b.x=p.x;b.y=p.y;collide(b,b.r)}
- const enemy=dist(b,p)<108?petTarget(b,115):null
+ const separation=dist(b,p)
+ if(separation>=108)b.regroup=true
+ else if(separation<60)b.regroup=false
+ const focus=petFocus(b,b.gun?245:115)
+ const enemy=!b.regroup&&focus&&dist(b,focus)<115?focus:null
+ // Face once per frame, even when waiting for a melee cooldown.
+ const dx=(focus||p).x-b.x
+ if(Math.abs(dx)>2)b.face=Math.sign(dx)
  const goal=enemy||p,len=dist(b,goal),gap=enemy?enemy.r+9:32
  if(len>gap){
   const speed=!enemy&&len>96?Math.max(d.speed,p.speed*1.12):d.speed
   const step=Math.min(len-gap,speed*dt)
-  b.face=Math.sign(goal.x-b.x)||b.face
   walk(b,(goal.x-b.x)/len,(goal.y-b.y)/len,step);b.step+=step*.22
   if(!enemy&&dist(b,p)>65&&dist(b,p)>=len-.01){
    b.stuck=(b.stuck||0)+dt
@@ -682,7 +700,7 @@ function petTurn(dt){
   }else b.stuck=0
  }
  if(enemy&&dist(b,enemy)<=gap+2&&t>=b.attack){
-  b.face=Math.sign(enemy.x-b.x)||b.face;b.attack=t+d.delay
+  b.attack=t+d.delay
   enemy.held=t+d.hold*(enemy===boss?.35:1)
   hit(enemy,d.damage)
  }
@@ -881,7 +899,7 @@ function hit(e,d){
    e.hp=floor;e.guarded=true;e.nextSkill=Math.min(e.nextSkill,t+.08)
   }
  }
- e.hit=.09;spray(e,e.hp<=0);if(e.hp<=0){score++;loot.push({x:e.x,y:e.y,heal:rand()<.055});if(loot.length>240)loot.shift()}}
+ e.hit=.09;spray(e,e.hp<=0);if(e.hp<=0){score++;loot.push({x:e.x,y:e.y,heal:rand()<.01});if(loot.length>240)loot.shift()}}
 function step(dt){
 let p=player;t+=dt;advance(dt);p.inv-=dt;shot-=dt;next-=dt
 let x=stick?stick.dx/38:(keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0),y=stick?stick.dy/38:(keys.s||keys.arrowdown||0)-(keys.w||keys.arrowup||0),l=Math.max(1,Math.hypot(x,y))
