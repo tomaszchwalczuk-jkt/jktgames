@@ -7,7 +7,7 @@ function model(kind,dir,phase,kick,gun){
  const out=document.createElement('canvas');out.width=out.height=N
  const ctx=out.getContext('2d'),im=ctx.createImageData(N,N),pixels=new Uint32Array(im.data.buffer)
  depth.fill(-Infinity)
- const hero=kind===4,big=kind>=2&&!hero,boss=kind===3,theta=dir*Math.PI/(hero?16:8),cs=Math.cos(theta),sn=Math.sin(theta)
+ const hero=kind===4,big=kind===2||kind===3||kind===8,boss=kind===3,theta=dir*Math.PI/(hero?16:8),cs=Math.cos(theta),sn=Math.sin(theta)
  function project(x,y,z){
   const u=x*cs-y*sn,v=x*sn+y*cs
   return [72+2*u,92+2*(v*.75-z*.6614),v*.6614+z*.75]
@@ -40,7 +40,7 @@ function model(kind,dir,phase,kick,gun){
    last=row
   }
  }
- const suit=[0x48839c,0xe34923,0x844485,0xac2535,0xffa610][kind],skin=[0x97db73,0xd1ca56,0x65b891,0xb883cb,0xe7a164][kind],black=0x142130,steel=0x627588
+ const suit=[0x48839c,0xe34923,0x844485,0xac2535,0xffa610,0x88cc21,0xea4528,0x862ce9,0x263448][kind],skin=[0x97db73,0xd1ca56,0x65b891,0xb883cb,0xe7a164,0xc0ff28,0xff8361,0x9ab3ff,0xd64638][kind],black=0x142130,steel=0x627588
  let gait=[0,1,0,-1,0][phase],bob=phase===4?0:Math.abs(gait),upper=17+bob,head=hero?0:4,wide=big?10:7
  for(let side of [-1,1]){
   let stride=gait*side,foot=stride*5
@@ -93,6 +93,10 @@ function model(kind,dir,phase,kick,gun){
  }else{
   part(head-2,0,h+5,4,5,2.5,kind===1?0x9a2922:0x46724c,true)
   part(head+1,2,h+6,2,1.6,1,0x942134)
+  if(kind===5){part(-5,0,h,6,9,7,0x50951e,true);part(-6,0,h+4,4,5,4,0xdaff29,true)}
+  if(kind===6){part(-3,0,h,8,9,8,0xb21914,true);part(-3,0,h+7,4,4,3,0xffd842,true)}
+  if(kind===7){part(-1,0,h,9,10,9,0x6822ba,true);part(-2,0,h+8,3,3,3,0x6fffff,true)}
+  if(kind===8)for(let y of [-7,7])part(9,y,h+4,6,2,2,0xffdc9a,true)
   if(big)part(head,0,h+6,7,7,3,boss?0x522033:steel,true)
  }
  ctx.putImageData(im,0,0)
@@ -102,7 +106,7 @@ function model(kind,dir,phase,kick,gun){
 let debris=[],stains=[],flash=-5,aim=0
 function actor(e){
  const hero=e===player,k=hero?4:e.k,s=hero?1.26:e.r/12,a=hero?(t-flash<.095?aim:angle):Math.atan2(player.y-e.y,player.x-e.x),n=hero?32:16
- let phase=hero&&!e.moving?4:Math.floor((t+(e.seed||0))*(k===1?13:9))%4
+ let phase=e.ice>t||hero&&!e.moving?4:Math.floor((t+(e.seed||0))*(k===1?13:9))%4
  let sprite=model(k,(Math.round(a*n/(2*pi))+n)%n,phase,hero&&t-flash<.095?1:0,hero?wp:0)
  c.save();c.translate(e.x,e.y+9*s);c.scale(s,s)
  dot(5,-1,16,'#01131c63',8);dot(1,-1,10,'#00152488',5)
@@ -162,4 +166,5 @@ function effects(){
   dot(6,0,10,'#ffefa9',4);c.restore()
  }
 }
+
 
