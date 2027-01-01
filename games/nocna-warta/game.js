@@ -246,7 +246,7 @@ function renderPowers(){
  for(let b of acid){if(b.round){line(b.x,b.y,b.x-b.dx*12,b.y-b.dy*12,"#ff9348",4);dot(b.x,b.y,3,"#fff5b4");continue}line(b.x,b.y,b.x-b.dx*16,b.y-b.dy*16,'#a4fc3266',7);dot(b.x,b.y,6,'#57b825');dot(b.x,b.y,3,'#f1ff66')}
 }
 function enemyTurn(e,dt,d,dx,dy,clear){
- if(e.ice>t||e.hp<=0)return
+ if(e.ice>t||e.held>t||e.hp<=0)return
  let pace=e.speed*dt*(e.rush>t?1.38:1)*(e.frost>t?.45:1)
  e.cd-=dt
  if(e.k===9&&clear&&d<188){
@@ -306,7 +306,7 @@ const maps=[
  ['Ostatni bastion','Generał','Kałuże i szybkie szarże','#66277560']
 ]
 const hub=$('#hub'),list=$('#list'),day=()=>new Date().toLocaleDateString('sv-SE')
-save={levels:[1,1,0,0,0,0,0,0],chosen:0,stage:0,cleared:0,kills:0,crystals:0,bosses:0,claims:[],days:0,lastDay:'',camp:Date.now(),armor:0,boots:0,...save}
+save={levels:[1,1,0,0,0,0,0,0],chosen:0,stage:0,cleared:0,kills:0,crystals:0,bosses:0,claims:[],days:0,lastDay:'',camp:Date.now(),armor:0,boots:0,pet:-1,pets:[null,null,null],...save}
 wp=save.chosen
 let stage=save.stage,page=0,pools=[],rings=[],poolTime=0
 persist()
@@ -321,7 +321,7 @@ function tasks(){return [
 function menu(){
  state('home')
  $('#zone').textContent='0'+(stage+1)+' / '+maps[stage][0]
- $('#record').textContent=guns[wp][0]+' · Rekord '+save.best+' · 🪙 '+save.coins
+ $('#record').textContent=guns[wp][0]+(save.pet>=0?' + '+companions[save.pet].name:'')+' · Rekord '+save.best+' · 🪙 '+save.coins
  $('#tasks').textContent='Zadania'+(tasks().some(([,v,n],i)=>v>=n&&!save.claims.includes(i))?' •':'')
  $('#shop').textContent='Sklep'+(save.lastDay!==day()?' •':'')
 }
@@ -356,10 +356,10 @@ function equip(i){save.chosen=wp=i}
 function openHub(id,msg='',keep=false){
  let offset=keep?list.scrollTop:0
  state('hub');page=id;list.replaceChildren()
- $('#heading').textContent=['Arsenał','Misje','Sklep','Zadania'][page]
+ $('#heading').textContent=['Arsenał','Misje','Sklep','Zadania','Towarzysze'][page]
  $('#wallet').textContent='🪙 '+save.coins
- $('#notice').textContent=msg||['Broń w ręku: '+guns[wp][0]+' • Stała premia +'+save.power*10+'%','Przetrwaj 6 fal (3 min) i pokonaj bossa.','Wszystko kupisz za monety z gry.','Postęp zapisuje się po zakończeniu misji.'][page]
- hub.querySelectorAll('nav button').forEach((b,i)=>b.className=i===id?'hot':'')
+ $('#notice').textContent=msg||['Broń w ręku: '+guns[wp][0]+' • Stała premia +'+save.power*10+'%','Przetrwaj 6 fal (3 min) i pokonaj bossa.','Wszystko kupisz za monety z gry.','Postęp zapisuje się po zakończeniu misji.','Jeden towarzysz na misję. Każdy atakuje i zatrzymuje wrogów. Ulepszenia są osobne.'][page]
+ hub.querySelectorAll('nav button').forEach((b,i)=>b.className=i===(id===4?2:id)?'hot':'')
  if(page===0)guns.forEach(([name,dmg,delay,cost,desc,tone],i)=>{
  let lv=save.levels[i],price=lv*40
  let actions=lv?[[wp===i?'✓ W użyciu':'Załóż',wp===i?null:()=>buy(0,()=>equip(i),'Wybrano: '+name),wp!==i],[lv>=10?'Maks. poziom':'Ulepsz · '+price+' 🪙',lv<10?()=>buy(price,()=>save.levels[i]++,name+' • poziom '+(lv+1)):null]]:[['Kup i załóż · '+cost+' 🪙',()=>buy(cost,()=>{save.levels[i]=1;equip(i)},'Założono: '+name),true]]
@@ -370,13 +370,179 @@ function openHub(id,msg='',keep=false){
  card('0'+(i+1)+' / '+name+(done?' ✓':''),desc+'<br>Boss: '+b+' · <b>+'+(100+i*60)+' 🪙</b>',[[locked?'Ukończ misję '+i:done?'Powtórz':'Rozpocznij',locked?null:()=>{save.stage=stage=i;persist();start()},!locked]],stage===i)
  })
  if(page===2)shop()
+ if(page===4)companionShop()
  if(page===3)tasks().forEach(([name,v,n,reward],i)=>{
  let claimed=save.claims.includes(i),ready=v>=n&&!claimed
  card(name,Math.min(v,n)+' / '+n+' · <b>+'+reward+' 🪙</b><br><progress max="'+n+'" value="'+v+'"></progress>',[[claimed?'✓ Odebrano':ready?'Odbierz':'W toku',ready?()=>buy(0,()=>{save.claims.push(i);save.coins+=reward},'Odebrano '+reward+' monet'):null,ready]],ready)
  })
  list.scrollTop=offset
 }
+// Permanent training belongs to each animal. Timers and charges belong to one run.
+const companions=[
+ {name:'Kurczak',cost:80,speed:82,damage:7,delay:1.55,hold:.48,color:'#ffdb54'},
+ {name:'Kot',cost:240,speed:148,damage:13,delay:1.18,hold:.62,color:'#ff9954'},
+ {name:'Pies',cost:450,speed:176,damage:20,delay:1,hold:.78,color:'#63e8df'}
+]
+let buddy=null
+function bond(i){return save.pets[i]}
+function choosePet(i){save.pet=i}
+function companionShop(){
+ const selected=save.pet
+ for(let i of [...companions.keys()].sort((a,b)=>(b===selected)-(a===selected))){
+  const d=companions[i],v=bond(i),active=i===selected
+  const actions=v?[[active?'Zostaw w bazie':'Wybierz',()=>buy(0,()=>choosePet(active?-1:i),active?'Wyruszasz solo.':d.name+' dołącza do drużyny.'),!active]]:
+   [['Kup i wybierz · '+d.cost+' 🪙',()=>buy(d.cost,()=>{save.pets[i]={med:0,gun:0};choosePet(i)},d.name+' dołącza do drużyny.'),true]]
+  card(d.name+(active?' ✓':''),'<b>'+d.damage+' obrażeń</b> co '+d.delay.toLocaleString('pl-PL')+' s<br>'+['Wolny','Zwinny','Najszybszy'][i]+' · zatrzymuje na '+d.hold.toLocaleString('pl-PL')+' s'+(v&&!active?'<br>Apteczka '+v.med+'/3 · Działko '+v.gun+'/3':''),actions,active,d.color)
+  const art=document.createElement('canvas')
+  art.width=180;art.height=136;art.className='portrait'
+  list.lastElementChild?.prepend(art)
+  const g=art.getContext('2d')
+  if(g){g.save();g.translate(86,112);g.scale(3.2,3.2);petArt(g,i,v||{},0);g.restore()}
+  if(!active||!v)continue
+  for(const [key,name,prices,info] of [
+   ['med','Apteczka',[60,120,200],['Brak','1 × 10 HP','2 × 10 HP','3 × 10 HP']],
+   ['gun','Działko',[100,180,300],['Brak','1 strzał co 10 s','2 strzały co 10 s','Piorun co 8 s • do 3 celów']]
+  ]){
+   const n=v[key],price=prices[n]
+   card(name+' · '+n+'/3','<b>'+info[n]+'</b>'+(n<3?'<br>Dalej → '+info[n+1]:' • Maksimum')+'<br>'+(key==='med'?'Leczy automatycznie przy ubytku 10 HP. Zapas wraca co misję.':'Pocisk zadaje 36 obrażeń, piorun 50 na cel.'),
+    n===3?[]:[[(n?'Ulepsz':'Zamontuj')+' · '+price+' 🪙',()=>buy(price,()=>v[key]++,name+' • '+info[n+1]),true]],false,key==='med'?'#ff7379':'#83cfff')
+  }
+ }
+}
+function deployPet(){
+ const v=bond(save.pet)
+ buddy=v?{...v,id:save.pet,x:player.x-28,y:player.y+20,r:9,face:1,attack:0,heal:0,fireAt:v.gun===3?8:10,second:0,step:0}:null
+}
+function petTarget(p,range,used){
+ let best
+ for(const e of z){
+  if(e.hp<=0||used?.has(e))continue
+  const d=dist(e,p)
+  if(d<range&&(!d||clearance(p,(e.x-p.x)/d,(e.y-p.y)/d,d)>=d)){
+   best=e;range=d
+  }
+ }
+ return best
+}
+function petFire(b){
+ if(!b.gun||t+1e-8<(b.second||b.fireAt))return
+ const target=petTarget(b,245)
+ if(!target){b.second=0;return}
+ b.face=Math.sign(target.x-b.x)||b.face
+ if(b.gun===3){
+  let from=b,e=target,used=new Set()
+  while(e&&used.size<3){
+   used.add(e)
+   const points=[]
+   for(let j=0;j<=8;j++){
+    const u=j/8
+    points.push([from.x+(e.x-from.x)*u,from.y+(e.y-from.y)*u-12+(j%2?rand()*24-12:0)])
+   }
+   arcs.push({points,time:t});hit(e,50)
+   from=e;e=petTarget(from,180,used)
+   if(!e){from=b;e=petTarget(b,245,used)}
+  }
+  b.fireAt=t+8
+ }else{
+  beam(b.x,b.y-18,target.x,target.y-10,'#7cffff');hit(target,36)
+  if(b.second)b.second=0
+  else{b.fireAt=t+10;if(b.gun===2)b.second=t+.22}
+ }
+}
+function petTurn(dt){
+ const b=buddy,p=player
+ if(!b)return
+ const d=companions[b.id]
+ if(b.med&&p.hp>0&&p.hp<=limit()-10&&t>=b.heal){
+  b.med--;p.hp+=10;b.heal=t+1;burst(p,'#55ffb5')
+  feedback=d.name+' • +10 HP';until=t+.95
+ }
+ // Regroup if left behind, including at the far side of a barricade.
+ if(dist(b,p)>190){b.x=p.x;b.y=p.y;collide(b,b.r)}
+ const enemy=dist(b,p)<108?petTarget(b,115):null
+ const goal=enemy||p,len=dist(b,goal),gap=enemy?enemy.r+9:32
+ if(len>gap){
+  const speed=!enemy&&len>96?Math.max(d.speed,p.speed*1.12):d.speed
+  const step=Math.min(len-gap,speed*dt)
+  b.face=Math.sign(goal.x-b.x)||b.face
+  walk(b,(goal.x-b.x)/len,(goal.y-b.y)/len,step);b.step+=step*.22
+  if(!enemy&&dist(b,p)>65&&dist(b,p)>=len-.01){
+   b.stuck=(b.stuck||0)+dt
+   if(b.stuck>1){b.x=p.x;b.y=p.y;b.stuck=0}
+  }else b.stuck=0
+ }
+ if(enemy&&dist(b,enemy)<=gap+2&&t>=b.attack){
+  b.face=Math.sign(enemy.x-b.x)||b.face;b.attack=t+d.delay
+  enemy.held=t+d.hold*(enemy===boss?.35:1)
+  hit(enemy,d.damage)
+ }
+ petFire(b)
+}
+function petArt(g,id,v,stride){
+ const ink='#112237',fur=['#ffdb4f','#ff9242','#b77a54'][id],light=['#fff5b0','#ffbe65','#e6ac72'][id],dark=['#e88624','#a74727','#522f2d'][id]
+ function oval(x,y,w,h,fill,edge=0){
+  g.beginPath();g.ellipse(x,y,w,h,0,0,2*Math.PI);g.fillStyle=fill;g.fill()
+  if(edge){g.strokeStyle=ink;g.lineWidth=edge;g.stroke()}
+ }
+ function poly(color,...pts){
+  g.beginPath();g.moveTo(pts[0],pts[1]);for(let j=2;j<pts.length;j+=2)g.lineTo(pts[j],pts[j+1])
+  g.closePath();g.fillStyle=color;g.fill();g.strokeStyle=ink;g.lineWidth=1.1;g.stroke()
+ }
+ if(id){
+  g.beginPath();g.moveTo(-10,-10);g.quadraticCurveTo(-22,-8,-20,id===1?-24:-17)
+  g.lineCap='round';g.lineWidth=7;g.strokeStyle=ink;g.stroke()
+  g.lineWidth=4.5;g.strokeStyle=fur;g.stroke()
+  oval(-20,id===1?-24:-17,2.4,2.4,'#ffe9ce')
+ }else poly(fur,-7,-8,-18,-17,-12,-17,-14,-21,-4,-15)
+ for(let s of [-1,1]){
+  oval(s*6+stride*s,-4,3.8,5,dark,1.3)
+  oval(s*6+stride*s+1,-1.8,4,2,id?'#ffe9ce':'#f9991c',.9)
+ }
+ oval(-3,-11,12,9,fur,1.5);oval(-3,-13,9,5,light)
+ if(!id)oval(-6,-11,6,4,'#fff0a1',1)
+ oval(6,-13,8,4,'#10cbb9',1);oval(8,-10,2.4,2.4,'#ffec61',.8)
+ if(id===1){
+  poly(fur,-2,-21,-3,-33,6,-27);poly(fur,9,-26,18,-32,17,-20)
+ }else if(!id){
+  oval(5,-29,3,5,'#ff4549',1);oval(10,-29,3,4,'#fb363e',1)
+ }
+ oval(8,-21,10.5,9.5,fur,1.4);oval(7,-24,8.5,5.4,light)
+ if(id===2){oval(-1,-23,4,7,dark,1);oval(17,-23,3,7,dark,1)}
+ if(id===1)for(let x of [5,9,13])oval(x,-28,1,2.4,dark)
+ if(id)oval(11,-17,6.6,4,'#fff1d2')
+ for(let x of [6,15]){oval(x,-22,1.85,2.5,ink);oval(x+.5,-23,.72,.8,'white')}
+ if(!id)poly('#ff9623',9,-19,18,-18,11,-15)
+ else oval(12,-18.5,id===2?3:2,1.8,ink)
+ if(v.med){
+  g.fillStyle='#952435';g.fillRect(-15,-15,12,11);g.fillStyle='#f14949';g.fillRect(-14,-14,10,9)
+  g.fillStyle='white';g.fillRect(-10,-13,2,7);g.fillRect(-12.5,-10.5,7,2)
+ }
+ if(v.gun){
+  g.save();g.translate(-4,0)
+  const tone=v.gun===3?'#bf85ff':'#8de6ff'
+  g.fillStyle=ink;g.fillRect(-14,-25,10,9);g.fillRect(-10,-29,15,5)
+  g.fillStyle=tone;g.fillRect(-12,-24,6,3);g.fillRect(-8,-28,12,1.6)
+  if(v.gun===2)g.fillRect(-9,-32,13,2)
+  if(v.gun===3)oval(4,-27,3,3,'#c8ffff',1)
+  g.restore()
+ }
+}
+function drawPet(b){
+ const d=companions[b.id],jump=Math.max(0,1-(t-b.attack+d.delay)/.2)
+ dot(b.x,b.y+1,13,'#001b2b70',5)
+ c.save();c.translate(b.x+5*jump*b.face,b.y-4*jump-Math.abs(Math.sin(b.step))*1.6)
+ c.scale(.78*b.face,.78);petArt(c,b.id,b,Math.sin(b.step)*2);c.restore()
+}
+function petBar(b){
+ const d=companions[b.id]
+ box(8,83,147,24,'#071929da')
+ label(d.name,43,99,12,d.color)
+ label('✚ '+b.med,93,99,12,'#8effc5')
+ label(b.gun?(b.gun===3?'⚡':'• ')+Math.max(0,Math.ceil(b.fireAt-t))+'s':'—',132,99,12,'#97eaff')
+}
+
 function shop(){
+ card('Towarzysze',save.pet<0?'Kurczak, kot lub pies • od 80 🪙':'W drużynie · <b>'+companions[save.pet].name+'</b>',[['Wybierz i rozwijaj',()=>openHub(4),true]],false,'#43e6ce')
  let rewards=[100,130,160,200,230,260,400],today=day(),available=save.lastDay!==today,index=(save.days+(available?0:6))%7
  card('Dzienny zrzut','Odbieraj raz dziennie. Przerwa nie zeruje cyklu.<aside>'+rewards.map((v,i)=>'<span class="'+(i===index?'today':'')+'">'+(i<index||i===index&&!available?'✓':'D'+(i+1))+'<br><b>'+v+'</b></span>').join('')+'</aside>',[[available?'Odbierz '+rewards[index]+' 🪙':'✓ Odebrano dzisiaj',available?()=>buy(0,()=>{save.coins+=rewards[index];save.days++;save.lastDay=today},'Zrzut odebrany'):null,true]])
  let rate=30+10*save.cleared,total=Math.floor(Math.min(8,Math.max(0,Date.now()-save.camp)/3600000)*rate)
@@ -462,6 +628,7 @@ function terrain(p){
  }
 }
 function dialog(title,desc,...buttons){state('panel');panel.innerHTML='<h2>'+title+'</h2><p>'+desc+'</p>';buttons.forEach(([label,fn,primary])=>{let b=document.createElement('button');b.innerHTML=label;b.onclick=fn;if(primary)b.className='go';panel.append(b)})}
+if($('#friends'))$('#friends').onclick=()=>openHub(4)
 $('#missions').onclick=()=>openHub(1)
 $('#shop').onclick=()=>openHub(2)
 $('#tasks').onclick=()=>openHub(3)
@@ -479,7 +646,7 @@ cv.onpointermove=e=>{if(stick?.id==e.pointerId){stick.dx=e.offsetX*W/cv.clientWi
 cv.onlostpointercapture=e=>{if(stick?.id==e.pointerId)stick=null}
 function start(){try{ac??=new AudioContext();ac.resume()}catch{}
 player={cold:0,volts:0,x:0,y:0,hp:limit(),collected:0,inv:0,speed:122+save.boots*6,power:power(wp),rate:1,multi:0,mag:67,drone:0}
-basicView=false;newMap();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
+basicView=false;newMap();deployPet();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
 $('#start').onclick=start
 function upgrade(){xp-=need;need+=3;level++;beep(1200,.3)
 let p=player,opts=[['Kaliber','+35% obrażeń',()=>p.power+=.35],['Szybki spust','+25% szybkostrzelności',()=>p.rate+=.25],['Sprint','+20 do prędkości',()=>p.speed+=20],['Magnes','+50 do zasięgu zbierania',()=>p.mag+=50],['Dron','Dodatkowy dron bojowy na orbicie',()=>p.drone++]]
@@ -500,6 +667,7 @@ p.x+=x/l*p.speed*dt;p.y+=y/l*p.speed*dt;p.moving=x||y;if(p.moving)angle=Math.ata
 vicinity();collide(p,11);magic(dt);if(p.hp<=0)return finish(false);if(terrain(p))return
 if(t>=180&&!boss)boss=spawn(3,240)
 if(next<=0&&z.length<105){next=boss?.85:.78-wave()*.096;let n=rand();spawn(t>1&&rand()<.34?variant():t>6&&rand()<.25?[5,6,8,7][Math.floor(rand()*Math.min(4,2+Math.floor(t/18)))]: (wave()>2||stage===2)&&n<(stage===2?.29:.14)?2:(wave()>1||stage===1)&&n<(stage===1?.67:.39)?1:0)}
+petTurn(dt)
 let target,min=215
 for(let i=0;i<z.length;i++){
 let e=z[i],d=dist(e,p)||.01,dx=(p.x-e.x)/d,dy=(p.y-e.y)/d;e.hit-=dt
@@ -509,7 +677,7 @@ let clear=d<335&&clearance(e,dx,dy,d)>=d
 enemyTurn(e,dt,d,dx,dy,clear)
 if(p.hp<=0)return finish(false)
 for(let j=0;j<i;j++){let b=z[j],u=e.x-b.x,v=e.y-b.y,r=(e.r+b.r)*.88;if(Math.abs(u)<r&&Math.abs(v)<r){let len=Math.hypot(u,v)||1;if(len<r){let f=(r-len)*.5/len;e.x+=u*f;e.y+=v*f;b.x-=u*f;b.y-=v*f}}}
-if(e.hp>0&&!(e.ice>t)&&e.k!==6&&clear&&dist(e,p)<e.r+10){
+if(e.hp>0&&!(e.ice>t||e.held>t)&&e.k!==6&&clear&&dist(e,p)<e.r+10){
  if(e.k===11&&e.aim&&t>=e.aim.at)ram(e)
  damage([12,10,20,27,0,9,0,13,18,10,9,18,9,13,10,10][e.k])
 }
@@ -575,8 +743,11 @@ for(let b of z){
 }
 for(let o of walls)if(Math.abs(o.x-p.x)<240+o.w&&Math.abs(o.y-p.y)<H*.55+o.h+40)drawGroup(o)
 let visible=z.filter(e=>Math.abs(p.x-e.x)<260&&Math.abs(p.y-e.y)<H*.55+85)
+if(buddy)visible.push(buddy)
 visible.push(p);visible.sort((a,b)=>a.y-b.y)
 for(let e of visible){
+ if(e===buddy){if(basicView)dot(e.x,e.y,9,companions[e.id].color);else drawPet(e);continue}
+ if(e.held>t){dot(e.x,e.y,e.r+3,'#ffd64b44',e.r*.62);c.strokeStyle='#ffdc59';c.lineWidth=2;c.stroke()}
  if(basicView){simpleActor(e);continue}
  actor(e);statusMark(e)
  if(e.ice>t)iceMark(e)
@@ -591,9 +762,11 @@ box(0,0,W,77,'#041728d9');box(0,73,W,4,'#225066');box(0,73,W*Math.min(1,xp/need)
 label('♥ '+p.hp,48,33,20,'#ff7973');label('POZ. '+level,48,58,13,mint)
 label(boss?'BOSS':clock(Math.ceil(180-t)),190,36,26,gold);label('FALA '+wave()+' / 6',190,58,12)
 label(score,301,34,21);label('ZOMBIE',301,57,12)
+if(buddy&&!boss)petBar(buddy)
 if(boss){box(50,90,300,9,ink);box(50,90,300*boss.hp/boss.max,9,'#ff5757');label(maps[stage][1].toUpperCase(),200,118,14)}
 let j=stick||{x:200,y:H-106,dx:0,dy:0},m=Math.max(1,Math.hypot(j.dx,j.dy)/40)
 dot(j.x,j.y,54,'#03172655');c.strokeStyle='#fff5';c.lineWidth=2;c.stroke();dot(j.x+j.dx/m,j.y+j.dy/m,23,'#ffffff60')
+if(buddy&&boss){c.save();c.translate(0,44);petBar(buddy);c.restore()}
 if(until>t)label(feedback,200,H-31,15);else if(t<5&&!stick)label('Przeciągnij palcem, aby się poruszać',200,H-31,15)
 }
 let last=0
