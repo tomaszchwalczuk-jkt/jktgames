@@ -463,7 +463,7 @@ cv.onpointermove=e=>{if(stick?.id==e.pointerId){stick.dx=e.offsetX*W/cv.clientWi
 cv.onlostpointercapture=e=>{if(stick?.id==e.pointerId)stick=null}
 function start(){try{ac??=new AudioContext();ac.resume()}catch{}
 player={cold:0,volts:0,x:0,y:0,hp:limit(),collected:0,inv:0,speed:122+save.boots*6,power:power(wp),rate:1,multi:0,mag:67,drone:0}
-newMap();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
+basicView=false;newMap();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
 $('#start').onclick=start
 function upgrade(){xp-=need;need+=3;level++;beep(1200,.3)
 let p=player,opts=[['Kaliber','+35% obrażeń',()=>p.power+=.35],['Szybki spust','+25% szybkostrzelności',()=>p.rate+=.25],['Sprint','+20 do prędkości',()=>p.speed+=20],['Magnes','+50 do zasięgu zbierania',()=>p.mag+=50],['Dron','Dodatkowy dron bojowy na orbicie',()=>p.drone++]]
@@ -523,7 +523,21 @@ for(let i=0;i<4700;i++){g.fillStyle=['#86ab531f','#14362830','#739c751f'][i%3];g
 for(let i=0;i<300;i++){let x=rand()*720,y=rand()*720;g.fillStyle=i%6?'#56865c':'#d69d4b';for(let j=-1;j<2;j++){g.beginPath();g.moveTo(x-2,y);g.lineTo(x+j*5,y-4-rand()*6);g.lineTo(x+2,y);g.fill()}}
 }
 field()
+function simpleActor(e){
+ const r=e===player?14:e.r
+ dot(e.x,e.y-5,r,e===player?mint:e.ice>t?'#7ceaff':'#be4552')
+ dot(e.x,e.y-10,r*.52,e===player?'white':'#95b95c')
+}
+function iceMark(e){
+ const x=e.x,y=e.y-18
+ dot(x,e.y-8,e.r+6,'#54dcff88')
+ line(x,y-7,x,y+7,'#efffff',2)
+ line(x-6,y-3,x+6,y+3,'#efffff',2)
+ line(x-6,y+3,x+6,y-3,'#efffff',2)
+}
+let basicView=false
 function draw(){
+poseBudget=3
 let p=player,X=200-p.x,Y=H*.49-p.y
 c.save();c.translate(X,Y)
 for(let x=Math.floor(-X/720)*720;x<W-X;x+=720)for(let y=Math.floor(-Y/720)*720;y<H-Y;y+=720)c.drawImage(tile,x,y)
@@ -546,9 +560,13 @@ for(let b of z){
 for(let o of walls)if(Math.abs(o.x-p.x)<240+o.w&&Math.abs(o.y-p.y)<H*.55+o.h+40)drawGroup(o)
 let visible=z.filter(e=>Math.abs(p.x-e.x)<260&&Math.abs(p.y-e.y)<H*.55+85)
 visible.push(p);visible.sort((a,b)=>a.y-b.y)
-for(let e of visible){actor(e);statusMark(e);if(e.ice>t){dot(e.x,e.y-8,e.r+6,'#54dcff88');label('❄',e.x,e.y-18,16)}else if(e.frost>t)dot(e.x,e.y,e.r,"#6afaff80")}
+for(let e of visible){
+ if(basicView){simpleActor(e);continue}
+ actor(e);statusMark(e)
+ if(e.ice>t)iceMark(e)
+ else if(e.frost>t)dot(e.x,e.y,e.r,"#6afaff80")}
 for(let b of fx)if(b.col)box(b.x,b.y,4,4,b.col);else{c.globalAlpha=b.life/.085;line(b.x,b.y,b.x+b.u,b.y+b.v,'#ffc74075',6);line(b.x,b.y,b.x+b.u,b.y+b.v,b.tone||'#fff797',b.tone?3:2);c.globalAlpha=1}
-effects();renderPowers()
+if(!basicView)effects();renderPowers()
 for(let i=0;i<p.drone;i++){let a=t*3+i*2*pi/p.drone,x=p.x+67*Math.cos(a),y=p.y+67*Math.sin(a);dot(x,y,13,'#41fbff40');dot(x,y,9,ink);dot(x,y,6,mint);dot(x,y,3,'white')}
 box(p.x-22,p.y+22,44,6,ink);box(p.x-21,p.y+23,42*p.hp/limit(),4,'#93ff68')
 c.restore()
@@ -563,7 +581,26 @@ dot(j.x,j.y,54,'#03172655');c.strokeStyle='#fff5';c.lineWidth=2;c.stroke();dot(j
 if(until>t)label(feedback,200,H-31,15);else if(t<5&&!stick)label('Przeciągnij palcem, aby się poruszać',200,H-31,15)
 }
 let last=0
-function run(ms){if(mode=='play'){step(Math.min(.05,(ms-last)/1000));draw()}last=ms;requestAnimationFrame(run)}
+function run(ms){
+ requestAnimationFrame(run)
+ const dt=Math.max(0,Math.min(.05,(ms-last)/1000))
+ last=ms
+ if(mode!=='play')return
+ try{
+  step(dt)
+  try{draw()}catch(error){
+   if(basicView)throw error
+   console.error('NW 6.2 render',error)
+   basicView=true;resize()
+   feedback='Tryb uproszczony • grafika 6.2';until=t+4
+   draw()
+  }
+ }catch(error){
+  console.error('NW 6.2',error)
+  resize()
+  if(mode==='play')dialog('PRZERWA TECHNICZNA','6.2 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
+ }
+}
 menu();requestAnimationFrame(run)
 
 
