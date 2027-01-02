@@ -7,8 +7,10 @@ function cachedPose(id){
  if(sprite){poses.delete(id);poses.set(id,sprite)}
  return sprite
 }
+function shieldMount(kick,bob){return [7-kick,-14.5,19+bob]}
 function model(kind,dir,phase,kick,gun,e){
- const id=[kind,dir,phase,kick,gun,e.paint??0,e.shorts?1:0,e.helmet?1:0].join('/')
+ const shield=kind===4&&e.shield&&!flights.some(o=>o.i===1)
+ const id=[kind,dir,phase,kick,gun,e.paint??0,e.shorts?1:0,e.helmet?1:0,shield?1:0].join('/')
  // Keep the existing pose during ice, including while the player circles.
  const old=cachedPose(e.poseId)
  if(old&&e.ice>t)return old
@@ -120,6 +122,28 @@ function model(kind,dir,phase,kick,gun,e){
   if(gun===6)part(q+10,0,upper+2,6,3,3,0xae5031)
   if(gun===7)part(q+10,0,upper+4,6,1,1,0xffe268)
   part(q-3,0,upper+5,2,1,1,black)
+ }
+ if(hero&&shield){
+  // Mount on the left forearm. The same projection and depth buffer as the gun
+  // give the rim its changing perspective and hide it behind the body.
+  const [x,y,z]=shieldMount(kick,bob)
+  part(x,-11,upper+1,2.4,4,2,black)
+  const point=(a,r,h)=>{
+   const u=Math.cos(a)*r,v=Math.sin(a)*r
+   return project(x+u,y+.92*v-.392*h,z+.392*v+.92*h)
+  }
+  let prev
+  for(const [r,lift,col] of [[10,-1,0],[10.3,0,0x65132a],[10,.45,0xff9a99],[8.25,1.08,0xeb1634],[6.5,1.57,0xf6fbff],[4.7,1.96,0xe9122d],[0,2.18,0x1147a2]]){
+   const row=Array.from({length:32},(_,i)=>point(i*pi/16,r,lift))
+   if(prev)for(let i=0;i<32;i++){
+    const j=(i+1)%32
+    triangle(prev[i],prev[j],row[i],col)
+    triangle(row[i],row[j],prev[j],col)
+   }
+   prev=row
+  }
+  const tip=i=>point(i*pi/5,i%2?1.98:4.7,2.22)
+  for(let i=0;i<10;i++)triangle(point(0,0,2.65),tip(i),tip(i+1),i%2?0xd9eaff:0xffffff)
  }
  let h=upper+10
  if(hero&&e.helmet){
@@ -272,8 +296,14 @@ function model(kind,dir,phase,kick,gun,e){
  poses.set(id,out);return out
 }
 let debris=[],stains=[],flash=-5,aim=0
+function heroFacing(){return t-flash<.095?aim:angle}
+function shieldGrip(p){
+ const a=Math.round(heroFacing()*16/pi)*pi/16
+ const [x,y,z]=shieldMount(t-flash<.095?1:0,p.moving&&Math.floor(t*9)%2?1:0)
+ return {x:1.26*(x*Math.cos(a)-y*Math.sin(a)),y:1.26*(9+.75*(x*Math.sin(a)+y*Math.cos(a))-.6614*z),a}
+}
 function actor(e){
- const hero=e===player,k=hero?4:e.clone?3:e.k,s=hero?1.26:e.r/12,a=hero?(t-flash<.095?aim:angle):Math.atan2(player.y-e.y,player.x-e.x),n=hero?32:16
+ const hero=e===player,k=hero?4:e.clone?3:e.k,s=hero?1.26:e.r/12,a=hero?heroFacing():Math.atan2(player.y-e.y,player.x-e.x),n=hero?32:16
  let phase=e.ice>t||hero&&!e.moving?4:Math.floor((t+(e.seed||0))*(k===1?13:9))%4
  let sprite=model(k,(Math.round(a*n/(2*pi))+n)%n,phase,hero&&t-flash<.095?1:0,hero?wp:0,e)
  if(!sprite)return simpleActor(e)

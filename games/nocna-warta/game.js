@@ -951,7 +951,7 @@ function useRelic(i){
   const q=petTarget(p,248)
   const a=q?Math.atan2(q.y-p.y,q.x-p.x):angle,dx=Math.cos(a),dy=Math.sin(a)
   const range=clearance(p,dx,dy,248)
-  flights.push({i,at:t,x:p.x,y:p.y,sx:p.x,sy:p.y,tx:p.x+range*dx,ty:p.y+range*dy,seen:new Set()})
+  flights.push({i,grip:i?shieldGrip(p):null,at:t,x:p.x,y:p.y,sx:p.x,sy:p.y,tx:p.x+range*dx,ty:p.y+range*dy,seen:new Set()})
   beep(i?630:340,.16,.12)
  }
  p.cool[i]=t+power[3]
@@ -1012,9 +1012,24 @@ function emblem(g,i){
   plate('#207590',-15,-9,-10,-15,2,-11,11,-15,15,-9,10,-3,0,-1,-11,-3)
   g.fillStyle=tone;g.fillRect(-12,-10,24,3);g.fillRect(-2,-13,4,10);g.fillRect(-3,13,6,3)
  }else if(i===1){
-  plate(tone,0,-17,14,-9,12,7,0,17,-12,7,-14,-9)
-  plate('#145768',0,-12,10,-6,7,6,0,12,-7,6,-10,-6)
-  plate('#ffffb1',0,-8,4,1,0,6,-4,1)
+  const metal=(r,colors)=>{
+   const grad=g.createLinearGradient(-r*.24,-r,r*.24,r)
+   colors.forEach((v,k)=>grad.addColorStop(k/(colors.length-1),v))
+   g.beginPath();g.arc(0,0,r,0,2*pi);g.fillStyle=grad;g.fill()
+   g.lineWidth=.36;g.strokeStyle='#32122a99';g.stroke()
+  }
+  const red=['#ffafbc','#e3263c','#870118','#f24351','#660818']
+  const silver=['#ffffff','#dbe7f6','#ffffff','#9baabc','#f6fcff']
+  metal(17.5,red);metal(14.35,silver);metal(11.25,red)
+  metal(7.96,['#60b7eb','#115cab','#071c60','#04123b'])
+  const star=g.createLinearGradient(0,-8,0,8)
+  star.addColorStop(0,'white');star.addColorStop(.52,'#eff8ff');star.addColorStop(1,'#93a9c5')
+  g.beginPath()
+  for(let j=0;j<10;j++){
+   const a=j*pi/5,r=j%2?3.13:7.94
+   g.lineTo(r*Math.sin(a),-r*Math.cos(a))
+  }
+  g.closePath();g.fillStyle=star;g.fill();g.strokeStyle='#ffffff';g.stroke()
  }else if(i===2){
   for(const s of [-1,1]){g.save();g.translate(s*8,s*7);g.scale(.86,.86);bat(g,s*2);g.restore()}
  }else if(i===3){
@@ -1037,14 +1052,26 @@ function emblem(g,i){
 }
 function drawRelics(p){
  if(hasRelic(2))bats(p)
- for(let i=0;i<2;i++)if(hasRelic(i)&&!flights.some(o=>o.i===i)){
-  const a=angle+(i?-1.1:.65),x=p.x+17*Math.cos(a),y=p.y-13+13*Math.sin(a)
-  if(!i){dot(x,y,15+2*Math.cos(t*7),'#29ffff42');dot(x,y,10,'#78fff965')}
-  c.save();c.translate(x,y);c.scale(.66,.66);emblem(c,i);c.restore()
+ if(hasRelic(0)&&!flights.some(o=>o.i===0)){
+  const a=angle+.65,x=p.x+17*Math.cos(a),y=p.y-13+13*Math.sin(a)
+  dot(x,y,15+2*Math.cos(t*7),'#29ffff42');dot(x,y,10,'#78fff965')
+  c.save();c.translate(x,y);c.scale(.66,.66);emblem(c,0);c.restore()
  }
  for(const o of flights){
-  dot(o.x,o.y-12,16,legends[o.i][2]+'66')
-  c.save();c.translate(o.x,o.y-12);c.rotate((t-o.at)*19);emblem(c,o.i);c.restore()
+  c.save()
+  if(o.i===1){
+   // Blend the throw into the hand without changing the combat hit path.
+   const u=Math.min(2,(t-o.at)/.38),f=Math.abs(1-u)
+   const grip=u<1?o.grip:shieldGrip(p)
+   c.translate(o.x+grip.x*f,o.y-12+(grip.y+12)*f)
+   c.scale(.75+.19*(1-f),.61+.15*(1-f))
+   const turn=grip.a-o.grip.a
+   c.rotate(o.grip.a+pi/2+u*2*pi+Math.atan2(Math.sin(turn),Math.cos(turn))*f**3)
+  }else{
+   dot(o.x,o.y-12,16,legends[o.i][2]+'66')
+   c.translate(o.x,o.y-12);c.rotate((t-o.at)*19)
+  }
+  emblem(c,o.i);c.restore()
  }
  if(ray)prismShot(p,ray)
 }
@@ -1298,7 +1325,7 @@ cv.onpointermove=e=>{if(stick?.id==e.pointerId){stick.dx=e.offsetX*W/cv.clientWi
 cv.onlostpointercapture=e=>{if(stick?.id==e.pointerId)stick=null}
 function start(){try{ac??=new AudioContext();ac.resume()}catch{}
 duel=offer=bank=ray=quake=null;flights=[];equipBar()
-player={helmet:hasRelic(3),shorts:hasRelic(4),cool:[0,0,0,2,0],cold:0,volts:0,x:0,y:0,hp:limit(),collected:0,inv:0,speed:122+save.boots*6,power:power(wp)*(hasRelic(4)?1.3:1),rate:1,multi:0,mag:67,drone:0}
+player={shield:hasRelic(1),helmet:hasRelic(3),shorts:hasRelic(4),cool:[0,0,0,2,0],cold:0,volts:0,x:0,y:0,hp:limit(),collected:0,inv:0,speed:122+save.boots*6,power:power(wp)*(hasRelic(4)?1.3:1),rate:1,multi:0,mag:67,drone:0}
 basicView=false;traps=[];newMap();deployPet();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
 $('#start').onclick=prepare
 // Contact damage is a shared budget per target, independent of formation size.
@@ -1425,6 +1452,10 @@ field()
 function simpleActor(e){
  const r=e===player?14:e.r
  dot(e.x,e.y-5,r,e===player?mint:e.ice>t?'#7ceaff':'#be4552')
+ if(e===player&&e.shield&&!flights.some(o=>o.i===1)){
+  const grip=shieldGrip(e)
+  c.save();c.translate(e.x+grip.x,e.y+grip.y);c.scale(.75,.6);c.rotate(grip.a+pi/2);emblem(c,1);c.restore()
+ }
  if(e===player&&e.helmet){
   c.save();c.translate(e.x,e.y-12);c.rotate((t-flash<.095?aim:angle)-pi/2)
   dot(0,0,10,'#b41928');dot(0,3,8,'#ffc14b')
@@ -1514,15 +1545,15 @@ function run(ms){
   step(dt)
   try{draw()}catch(error){
    if(basicView)throw error
-   console.error('NW 9.4 render',error)
+   console.error('NW 9.5 render',error)
    basicView=true;resize()
-   feedback='Tryb uproszczony • grafika 9.4';until=t+4
+   feedback='Tryb uproszczony • grafika 9.5';until=t+4
    draw()
   }
  }catch(error){
-  console.error('NW 9.4',error)
+  console.error('NW 9.5',error)
   resize()
-  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.4 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
+  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.5 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
  }
 }
 menu();requestAnimationFrame(run)
