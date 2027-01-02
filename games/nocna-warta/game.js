@@ -1042,49 +1042,120 @@ function drawRelics(p){
  }
  if(ray){line(ray.x,ray.y,ray.tx,ray.ty,'#ff227f99',8);line(ray.x,ray.y,ray.tx,ray.ty,'#ffedf7',2)}
 }
-const waveDuration=.62, waveGap=.16, waveStrength=[1,.67,.42,.24]
-const quakeLife=waveDuration+waveGap*(waveStrength.length-1)
+const quakeLife=2.15
 const reducedMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null
-// Fixed fragment shapes keep each crack stable as the wave travels.
-const faultArcs=Array.from({length:19},(_,i)=>{
- const start=i*2*pi/19, length=(.91+.075*Math.sin(i*17))*2*pi/19
- const points=[]
- for(let j=0;j<=7;j++){
-  const a=start+length*j/7,r=1+.017*Math.sin(i*39+j*j*11)+.012*Math.cos(i*13+j*4)
-  points.push([Math.cos(a)*r,Math.sin(a)*r])
- }
- return points
-})
-function groundWaves(q){
- c.save();c.translate(q.x,q.y);c.lineJoin='bevel'
- for(let i=0;i<waveStrength.length;i++){
-  const u=(t-q.at-i*waveGap)/waveDuration
-  if(u<0||u>=1)continue
-  const radius=7+151*(1-(1-u)**1.55)
-  const opacity=waveStrength[i]*(1-u*u)
-  c.save();c.rotate(i*1.77)
-  c.beginPath()
-  for(const arc of faultArcs){
-   const cut=Math.floor(u*u*3)
-   c.moveTo(arc[0][0]*radius,arc[0][1]*radius)
-   for(let j=1;j<arc.length-cut;j++)c.lineTo(arc[j][0]*radius,arc[j][1]*radius)
+// Split the soil into matching polygonal slabs once, independent of gameplay RNG.
+function fractureField(){
+ let seed=381
+ const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const sites=[]
+ for(const [r,n] of [[7,4],[23,9],[48,13],[84,16],[123,19],[160,25],[195,28]]){
+  for(let i=0;i<n;i++){
+   const a=(i+noise()*.78)*2*pi/n, d=r*(.87+.26*noise())
+   sites.push({x:d*Math.cos(a),y:d*Math.sin(a),d})
   }
-  c.globalAlpha=opacity*.22
-  c.lineWidth=19-8*u;c.strokeStyle='#ffcb74';c.stroke()
+ }
+ const plates=[]
+ for(const s of sites){
+  const {x,y,d}=s
+  if(d>148)continue
+  let poly=[[-65,-65],[65,-65],[65,65],[-65,65]]
+  for(const other of sites){
+   const dx=other.x-x,dy=other.y-y,half=(dx*dx+dy*dy)/2
+   if(!half||half>8100)continue
+   const clipped=[]
+   let a=poly[poly.length-1],da=a[0]*dx+a[1]*dy-half
+   for(const b of poly){
+    const db=b[0]*dx+b[1]*dy-half
+    if((da>0)!==(db>0)){
+     const u=da/(da-db)
+     clipped.push([a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1])])
+    }
+    if(db<=0)clipped.push(b)
+    a=b;da=db
+   }
+   poly=clipped
+  }
+  plates.push({x,y,d,poly,delay:d*.0046+noise()*.055,height:6+noise()*13,
+   tone:['#786952','#8b795f','#726651','#85765e','#675e50'][Math.floor(noise()*5)],tilt:noise()-.5})
+ }
+ const cracks=[]
+ for(let i=0;i<13;i++){
+  const angle=(i+noise()*.72)*pi*2/13
+  let x=0,y=0
+  for(let j=1;j<=10;j++){
+   const a=angle+(noise()-.5)*.24,r=j*(15+noise()*2)
+   const nx=r*Math.cos(a),ny=r*Math.sin(a)
+   cracks.push([x,y,nx,ny,(j-1)*.063,7-.57*j])
+   if(j>2&&noise()<.52){
+    const b=a+(noise()>.5?1:-1)*.92
+    cracks.push([x,y,x+22*Math.cos(b),y+22*Math.sin(b),j*.063,2.4])
+   }
+   x=nx;y=ny
+  }
+ }
+ return {plates:plates.sort((a,b)=>a.y-b.y),cracks}
+}
+const fault=fractureField()
+function groundWaves(q){
+ const age=t-q.at,fade=Math.min(1,Math.max(0,(quakeLife-age)/.76))
+ c.save();c.translate(q.x,q.y);c.lineJoin='round'
+ for(const s of fault.plates){
+  const dt=age-s.delay
+  if(dt<=0)continue
+  const u=Math.min(1,dt/.38),jump=4*u*(1-u),lift=jump*s.height*(reducedMotion?.matches ? .18 : 1)
+  const opacity=fade*Math.min(1,dt*22)*Math.min(1,(167-s.d)/48)
+  c.save();c.translate(s.x,s.y)
   c.globalAlpha=opacity
-  c.lineWidth=12-6*u;c.strokeStyle='#ffb84655';c.stroke()
-  c.lineWidth=6-3*u;c.strokeStyle='#351d16';c.stroke()
-  c.lineWidth=2.6-1.6*u;c.strokeStyle='#fff0a6';c.stroke()
-  for(let k=0;k<faultArcs.length;k++){
-   const [x,y]=faultArcs[k][0],r=radius+u*(8+k%5*5)
-   const size=(3+k%4)*(1-u*.8),lift=(9+k%6*3)*4*u*(1-u)
-   c.globalAlpha=opacity*.5
-   box(x*r,y*r,size,size*.6,'#261617')
-   c.globalAlpha=opacity
-   const h=y*r-lift*Math.cos(i*1.77),w=x*r-lift*Math.sin(i*1.77)
-   box(w,h,size,size,'#965934');box(w,h,size,size*.36,'#ffde8a')
+  c.beginPath()
+  for(const [x,y] of s.poly)c.lineTo(x,y)
+  c.closePath();c.fillStyle='#211c1a';c.fill()
+  c.translate(lift*s.tilt*.46,-lift);c.rotate(lift*s.tilt*.018)
+  const scale=.85+s.tilt*.13-.09*jump
+  const depth=lift+2.5+s.tilt*4
+  c.scale(scale,scale)
+  for(let j=0;j<s.poly.length;j++){
+   const [x,y]=s.poly[j],[a,b]=s.poly[(j+1)%s.poly.length]
+   if(a>=x)continue
+   c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.lineTo(a,b+depth);c.lineTo(x,y+depth);c.closePath()
+   c.fillStyle=b>y?'#38291f':'#564333';c.fill()
+  }
+  c.beginPath()
+  for(const [x,y] of s.poly)c.lineTo(x,y)
+  c.closePath()
+  c.strokeStyle='#352920';c.lineWidth=3;c.stroke()
+  c.fillStyle=s.tone;c.fill()
+  for(let j=0;j<s.poly.length;j++){
+   const [x,y]=s.poly[j],[a,b]=s.poly[(j+1)%s.poly.length]
+   line(x,y,a,b,a-x>b-y?'#debe8c99':'#493b2c',1.45)
+   if(j%2===0){
+    c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.lineTo(x*.38,y*.38);c.closePath()
+    c.fillStyle=a>x?'#fff1c21c':'#26190429';c.fill()
+    line(x*.83,y*.83,x*.7,y*.71,'#dad0a334',1)
+   }
   }
   c.restore()
+ }
+ for(const [x,y,a,b,delay,width] of fault.cracks){
+  const dt=age-delay
+  if(dt<0)continue
+  const u=Math.min(1,dt/.066),nx=x+(a-x)*u,ny=y+(b-y)*u
+  c.globalAlpha=fade
+  line(x,y,nx,ny,'#211914',width)
+  if(dt<.32){
+   c.globalAlpha=fade*(1-dt/.32)
+   line(x,y,nx,ny,'#ffc064',width*.48)
+  }
+ }
+ for(const s of fault.plates){
+  const u=(age-s.delay)/.54
+  if(u<=0||u>=1)continue
+  c.globalAlpha=fade*(1-u)*.3
+  const x=s.x*(1+u*.19),y=s.y*(1+u*.19)
+  dot(x,y,5+u*18,'#ebc48c',4+u*10)
+  c.globalAlpha=fade*(1-u)
+  const h=4*u*(1-u)*s.height*1.9
+  box(x,y-h,4,4,'#423329');box(x,y-h,4,1.5,'#ffdea4')
  }
  c.restore()
 }
@@ -1322,13 +1393,13 @@ if(quake&&!reducedMotion?.matches){
 c.save();c.translate(X,Y)
 for(let x=Math.floor(-X/720)*720;x<W-X;x+=720)for(let y=Math.floor(-Y/720)*720;y<H-Y;y+=720)c.drawImage(tile,x,y)
 if(stage)box(-X,-Y,W,H,maps[stage][3])
+if(quake)groundWaves(quake)
 for(let o of pools)dangerZone(o.x,o.y,43,t-o.time,t-o.time>1.5)
 rings=rings.filter(o=>t-o.time<.32)
 for(let o of rings){dot(o.x,o.y,65*Math.min(1,.1+(t-o.time)*4),'#ffb51566');c.strokeStyle='#ffea85';c.lineWidth=3;c.stroke()}
 let glow=c.createRadialGradient(p.x,p.y,25,p.x,p.y,420);glow.addColorStop(0,'#beee6d27');glow.addColorStop(1,'#00173299');box(-X,-Y,W,H,glow)
 dot(p.x,p.y,215,'#d7ffff08');c.strokeStyle='#e2ffff35';c.lineWidth=1;c.stroke()
 for(let b of stains){c.globalAlpha=Math.min(.83,(b.end-t)*.65);dot(b.x,b.y,b.r,'#681123',b.r*.72);dot(b.x-1,b.y-1,b.r*.6,'#a00f21',b.r*.38)}c.globalAlpha=1
-if(quake)groundWaves(quake)
 for(let b of loot){dot(b.x,b.y,10,b.heal?'#ff45454a':'#1efbff30');if(b.heal){box(b.x-7,b.y-6,14,12,'#dc4242');box(b.x-5,b.y-1,10,3,'white');box(b.x-1,b.y-4,3,9,'white')}else{c.save();c.translate(b.x,b.y);c.rotate(.785);box(-4,-4,8,8,mint);box(-3,-3,4,4,'white');c.restore()}}
 for(let b of z){
  if(b.aim){let a=b.aim,s=clearance(b,a.dx,a.dy,a.len);line(b.x,b.y,b.x+a.dx*s,b.y+a.dy*s,'#ff334d70',b.r*2+16)}
@@ -1385,15 +1456,15 @@ function run(ms){
   step(dt)
   try{draw()}catch(error){
    if(basicView)throw error
-   console.error('NW 9.1 render',error)
+   console.error('NW 9.2 render',error)
    basicView=true;resize()
-   feedback='Tryb uproszczony • grafika 9.1';until=t+4
+   feedback='Tryb uproszczony • grafika 9.2';until=t+4
    draw()
   }
  }catch(error){
-  console.error('NW 9.1',error)
+  console.error('NW 9.2',error)
   resize()
-  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.1 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
+  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.2 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
  }
 }
 menu();requestAnimationFrame(run)
