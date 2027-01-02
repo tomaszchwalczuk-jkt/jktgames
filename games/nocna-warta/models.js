@@ -8,7 +8,7 @@ function cachedPose(id){
  return sprite
 }
 function model(kind,dir,phase,kick,gun,e){
- const id=[kind,dir,phase,kick,gun,e.paint??0].join('/')
+ const id=[kind,dir,phase,kick,gun,e.paint??0,e.shorts?1:0].join('/')
  // Keep the existing pose during ice, including while the player circles.
  const old=cachedPose(e.poseId)
  if(old&&e.ice>t)return old
@@ -62,7 +62,7 @@ function model(kind,dir,phase,kick,gun,e){
    last=row
   }
  }
- const suit=kind===3?[0xb53549,0x3689ce,0xc2661a,0x529d40,0x584687,0x8c58af,0x527187,0x00a6b6,0x6f9429,0x31437a,0xeb8332,0xa79467,0x6b6335,0x6b95b6,0x6caa78,0xb13480,0x942722,0xe84e26,0x72bcda,0x17699c,0x676477,0x98452c,0x19416a,0x313c52,0x681577][Math.floor((e.paint||0)/10)]:[0x48839c,0xe34923,0x844485,0xac2535,0xffa610,0x88cc21,0xea4528,0x862ce9,0x263448,0x1d4eaa,0xe33773,0xce2438,0xfafbff,0xff8829,0x936850,0xffac20][kind],skin=[0x97db73,0xd1ca56,0x65b891,0xb883cb,0xe7a164,0xc0ff28,0xff8361,0x9ab3ff,0xd64638,0x88af60,0x9aca6c,0x699d55,0x9fd88f,0x87b974,0x995521,0x489ad9][kind],black=0x142130,steel=0x627588
+ const suit=e.elite!=null?[0x137283,0xda7026,0x9733bf,0xc22364,0x554650][e.elite]:kind===3?[0xb53549,0x3689ce,0xc2661a,0x529d40,0x584687,0x8c58af,0x527187,0x00a6b6,0x6f9429,0x31437a,0xeb8332,0xa79467,0x6b6335,0x6b95b6,0x6caa78,0xb13480,0x942722,0xe84e26,0x72bcda,0x17699c,0x676477,0x98452c,0x19416a,0x313c52,0x681577,0x327e83][Math.floor((e.paint||0)/10)]:[0x48839c,0xe34923,0x844485,0xac2535,0xffa610,0x88cc21,0xea4528,0x862ce9,0x263448,0x1d4eaa,0xe33773,0xce2438,0xfafbff,0xff8829,0x936850,0xffac20][kind],skin=[0x97db73,0xd1ca56,0x65b891,0xb883cb,0xe7a164,0xc0ff28,0xff8361,0x9ab3ff,0xd64638,0x88af60,0x9aca6c,0x699d55,0x9fd88f,0x87b974,0x995521,0x489ad9][kind],black=0x142130,steel=0x627588
  let gait=[0,1,0,-1,0][phase],bob=phase===4?0:Math.abs(gait),upper=17+bob,head=hero?0:4,wide=big?10:7
  if(kind===14){
   for(let s of [-1,1])for(let f of [-1,1]){
@@ -89,6 +89,11 @@ function model(kind,dir,phase,kick,gun,e){
  part(0,0,upper,6,wide,8,suit,true)
  part(0,0,upper-4,6.1,wide,1.3,black)
  if(hero){
+  if(e.shorts){
+   part(0,0,11,6,7,3,0x51485e)
+   for(let side of [-1,1])part(1,side*5,10,5,3,1,0xffcf3c)
+   part(6,0,13,1.3,3,2,0xff7134)
+  }
   part(3,0,upper,4,6,5,0x293342)
   part(-6,0,upper,3,6,6,black)
   part(-8,0,upper,2,5,4,0x526372)
@@ -180,6 +185,21 @@ function model(kind,dir,phase,kick,gun,e){
     if(variant===8)part(8,side*12,upper+3,7,6,6,suit)
     if(variant===9)part(head,side*7,h+9,2,2,5,trim)
    }
+   if(e.elite!=null){
+    const glow=[0x4efaf2,0xffac41,0xe68cff,0xff4d9d,0xffd75a][e.elite]
+    for(const side of [-1,1]){
+     if(e.elite===0){
+      part(1,side*10,h+5,3,3,7,0x2b4a58)
+      part(1,side*10,h+11,4,4,3,glow,true)
+     }
+     if(e.elite===1)for(let j=0;j<3;j++)part(-5+j*4,side*(11+j),h-4,2,3,5+j*2,glow,true)
+     if(e.elite===2)for(let j=0;j<4;j++)part(-6,side*(9+j*3),h-3+j*2,2,2,10-j, j%2?glow:0x492462)
+     if(e.elite===3)part(-4,side*9,h+5,2,3,6,0x4e305e)
+     if(e.elite===4){part(10,side*12,upper+1,7,6,7,0x453747);part(13,side*12,upper+6,5,4,2,glow)}
+    }
+    if(e.elite===3){part(head,0,h+8,7,7,6,0x432d4b,true);part(head+4,0,h+10,5,5,4,glow,true)}
+    part(8,0,upper,3,4,4,glow,true)
+   }
    if(variant===0||variant===4)part(head,0,h+9,7,2,3,variant?trim:0xff4433)
    if(variant===1||variant===7)part(head+7,0,h+1,1,7,1.5,0x87fff8)
    if(variant===6)part(head,0,h+8,6,6,6,suit,true)
@@ -256,6 +276,7 @@ function effects(){
   dot(6,0,10,'#ffefa9',4);c.restore()
  }
 }
+
 
 
 
