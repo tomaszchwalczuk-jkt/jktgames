@@ -70,13 +70,24 @@ header button{width:11%;padding:1cqh 0}
 #zone{letter-spacing:.11em}
 section{overflow:auto;justify-content:safe center}
 section button{flex-shrink:0}
+#camp{display:flex;width:76%;gap:2cqw;margin:1.9cqh auto 0}
+#camp button{width:auto;flex:1;padding:1.3cqh 0;font-size:3.55cqw;margin:0}
+#artifacts{background:linear-gradient(#604b28,#382136);border-color:#ffbf62;color:#ffe08c}
+#relicBar{position:absolute;left:3%;bottom:32%;display:grid;gap:1.1cqh}
+#relicBar button{width:14cqw;aspect-ratio:1;border-radius:50%;border:2px solid var(--tone);font-size:3cqw;padding:0;background:#091a31df;color:var(--tone)}
+#relicBar button:before{display:block;font-size:5cqw;line-height:1.15}
+#relic0:before{content:'⚒'}#relic1:before{content:'⬡'}#relic4:before{content:'✴'}
+#relicBar button:disabled{opacity:.68}
+#seconds{display:block;font-size:8cqw;color:#ffdc75}
+#deadline{accent-color:#ffc144;width:70cqw;display:block;margin:auto}
 </style>
 <main><canvas></canvas><button id=pause hidden aria-label="Pauza">Ⅱ</button>
 <div id=cover><small>✦ JKT Games ✦</small><h1>NOCNA<span>WARTA</span></h1>
-<div id=bottom><small id=zone></small><p id=record></p><button class=go id=start>▶ &nbsp; Do boju</button><button id=friends>Towarzysze</button><nav><button id=gear>Arsenał</button><button id=missions>Misje</button><button id=shop>Sklep</button><button id=tasks>Zadania</button></nav><button id=help aria-label="Jak grać?">?</button></div></div>
+<div id=bottom><small id=zone></small><p id=record></p><button class=go id=start>▶ &nbsp; Do boju</button><div id=camp><button id=friends>Towarzysze</button><button id=artifacts>Ekwipunek</button></div><nav><button id=gear>Arsenał</button><button id=missions>Misje</button><button id=shop>Sklep</button><button id=tasks>Zadania</button></nav><button id=help aria-label="Jak grać?">?</button></div></div>
 <div id=hub hidden><header><strong id=heading></strong><span id=wallet></span><button aria-label="Zamknij" onclick="menu()">✕</button></header><div id=notice role=status></div><div id=list></div><nav><button onclick="openHub(0)">Arsenał</button><button onclick="openHub(1)">Misje</button><button onclick="openHub(2)">Sklep</button><button onclick="openHub(3)">Zadania</button><button onclick="menu()">Baza</button></nav></div>
-<div id=powers hidden><button id=freeze aria-label="Fala mrozu (Q)"></button><button id=storm aria-label="Błyskawice (E)"></button></div><section hidden></section></main>
-<script src="models.js?v=7"></script><script src="game.js?v=7.2"></script></html>
+<div id=relicBar hidden></div><div id=powers hidden><button id=freeze aria-label="Fala mrozu (Q)"></button><button id=storm aria-label="Błyskawice (E)"></button></div><section hidden></section></main>
+<script src="models.js?v=8"></script><script src="game.js?v=8"></script></html>
+
 
 
 
