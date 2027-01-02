@@ -8,7 +8,7 @@ function cachedPose(id){
  return sprite
 }
 function model(kind,dir,phase,kick,gun,e){
- const id=[kind,dir,phase,kick,gun,e.paint??0,e.shorts?1:0].join('/')
+ const id=[kind,dir,phase,kick,gun,e.paint??0,e.shorts?1:0,e.helmet?1:0].join('/')
  // Keep the existing pose during ice, including while the player circles.
  const old=cachedPose(e.poseId)
  if(old&&e.ice>t)return old
@@ -39,7 +39,7 @@ function model(kind,dir,phase,kick,gun,e){
   if(Math.abs(det)<.01)return
   let nx=y*w-z*v,ny=z*u-x*w,nz=det*.5
   let light=.69+.47*(-nx*.5-ny*.75+nz*.5)*Math.sign(det)/Math.hypot(nx,ny,nz)
-  let col=0xff000000|Math.min(255,(rgb>>16)*light)|(Math.min(255,(rgb>>8&255)*light)<<8)|(Math.min(255,(rgb&255)*light+6)<<16)
+  let col=rgb<0?(rgb===-1?0xfffeffff:0xfffdffff):0xff000000|Math.min(255,(rgb>>16)*light)|(Math.min(255,(rgb>>8&255)*light)<<8)|(Math.min(255,(rgb&255)*light+6)<<16)
   let x0=Math.max(0,Math.floor(Math.min(a[0],b[0],d[0]))),x1=Math.min(N-1,Math.ceil(Math.max(a[0],b[0],d[0])))
   let y0=Math.max(0,Math.floor(Math.min(a[1],b[1],d[1]))),y1=Math.min(N-1,Math.ceil(Math.max(a[1],b[1],d[1])))
   for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
@@ -122,6 +122,39 @@ function model(kind,dir,phase,kick,gun,e){
   part(q-3,0,upper+5,2,1,1,black)
  }
  let h=upper+10
+ if(hero&&e.helmet){
+  // Rows follow the mask from the jaw to the crown, mirrored at the nose.
+  const ruby=0xc51c28,red=0xef3136,wine=0x791321,gold=0xffb636,bright=0xffdb73
+  part(-1.3,0,h+1.6,8.5,8.5,9.2,ruby,true)
+  part(-4,0,h+7,4.6,6,3.8,red,true)
+  part(-7,0,h+1,2.7,6,5,wine,true)
+  part(-8.8,0,h+2,1.1,4.7,1.4,ruby)
+  for(const s of [-1,1]){
+   part(.1,s*7.7,h+1,3.8,1.55,4.3,wine,true)
+   part(.2,s*8.6,h+1.5,3,1,3.4,red,true)
+   const mask=(color,...coords)=>{
+    const pts=coords.map(([x,y,z])=>project(x,s*y,h+z))
+    for(let i=2;i<pts.length;i++)triangle(pts[0],pts[i-1],pts[i],color)
+   }
+   const rows=[
+    [[6,0,-6],[5.8,3,-6],[4,5,-5],[1,6,-4]],
+    [[8,0,-4],[7.8,3,-4],[6,5,-3],[2,7,-2]],
+    [[8.9,0,1.7],[8.6,2,1.7],[7.1,6,2.2],[3,7.9,2]],
+    [[9,0,4.1],[8.7,2,4.1],[7.1,6.3,5.1],[3,7.8,5]],
+    [[8.2,0,7.1],[8,1.55,7.1],[6,6,8],[2,6.8,7.3]],
+    [[4,0,10],[4,2.6,10],[3,5,10],[-1,6,8.5]],
+    [[0,0,10.9],[0,2.7,10.8],[-1,4.9,10],[-3,6,8]]
+   ]
+   const colors=[[gold,bright,ruby],[gold,0xe68c20,wine],[black,black,gold],[gold,bright,gold],[wine,gold,bright],[red,gold,ruby]]
+   for(let j=0;j<colors.length;j++)for(let k=0;k<3;k++){
+    const a=rows[j],b=rows[j+1]
+    mask(colors[j][k],a[k],a[k+1],b[k+1],b[k])
+   }
+   mask(0x108fff,[9,1,1.7],[7.35,6.35,2.55],[7.35,6.35,5],[9,1,3.9])
+   if(sn>-.36)mask(s===1?-1:-2,[9.2,1.35,2.12],[7.6,6,2.94],[7.6,6,4.66],[9.2,1.35,3.52])
+   mask(black,[8.4,0,-3.7],[8.1,3.1,-3.7],[8.1,3.1,-3],[8.4,0,-3])
+  }
+ }else{
  part(head,0,h,7,7,7,skin,true)
  part(head+5,0,h-2,2.3,4,2,hero?black:0x5c2231)
  for(let s of [-1,1]){
@@ -208,7 +241,33 @@ function model(kind,dir,phase,kick,gun,e){
 
  }
  }
+ }
+ // Only visible lens pixels emit light. The depth test hides the far eye.
+ out.lens=null
+ const lenses=hero&&e.helmet&&sn>-.36?[[0,0,0],[0,0,0]]:null
+ if(lenses){
+  for(let y=28;y<85;y++)for(let x=49;x<95;x++){
+   const color=pixels[y*N+x]
+   if(color!==0xfffeffff&&color!==0xfffdffff)continue
+   const eye=lenses[color===0xfffeffff?0:1]
+   eye[0]+=x;eye[1]+=y;eye[2]++
+  }
+ }
  ctx.putImageData(im,0,0)
+ if(lenses){
+  ctx.save();ctx.globalCompositeOperation='lighter'
+  let sx=0,sy=0,total=0
+  for(const [sumX,sumY,count] of lenses){
+   if(!count)continue
+   sx+=sumX;sy+=sumY;total+=count
+   const x=sumX/count,y=sumY/count,r=5+Math.min(5,count*.25)
+   const glow=ctx.createRadialGradient(x,y,0,x,y,r)
+   glow.addColorStop(0,'#1dbfff');glow.addColorStop(.42,'#087fffce');glow.addColorStop(1,'#004eff00')
+   ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r)
+  }
+  if(total)out.lens=[(sx/total-72)*.5,(sy/total-92)*.5]
+  ctx.restore()
+ }
  e.poseId=id
  poses.set(id,out);return out
 }
@@ -221,6 +280,10 @@ function actor(e){
  c.save();c.translate(e.x,e.y+9*s);c.scale(s,s)
  dot(5,-1,16,'#01131c63',8);dot(1,-1,10,'#00152488',5)
  if(hero&&e.inv>0)c.globalAlpha=.72+.25*Math.cos(t*28)
+ if(hero&&e.helmet){
+  const [x,y]=sprite.lens||[0,-20]
+  e.eyeX=x*s;e.eyeY=(9+y)*s
+ }
  c.drawImage(sprite,-36,-46,72,72)
  if(e.hit>.025){c.globalCompositeOperation='lighter';c.globalAlpha=.62;c.drawImage(sprite,-36,-46,72,72)}
  c.restore()

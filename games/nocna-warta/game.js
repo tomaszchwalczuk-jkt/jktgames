@@ -983,7 +983,7 @@ function relicTick(p,dt){
  if(hasRelic(2))bats(p,dt)
  if(hasRelic(3)&&t>=p.cool[3]){
   const e=petTarget(p,252)
-  if(e){ray={at:t,x:p.x,y:p.y-27,tx:e.x,ty:e.y-10};hit(e,65*p.power);p.cool[3]=t+2}
+  if(e){ray={at:t,tx:e.x,ty:e.y-10};hit(e,65*p.power);p.cool[3]=t+2}
  }
 }
 function effectExpired(effect,life){return effect&&t-effect.at>=life}
@@ -1018,9 +1018,16 @@ function emblem(g,i){
  }else if(i===2){
   for(const s of [-1,1]){g.save();g.translate(s*8,s*7);g.scale(.86,.86);bat(g,s*2);g.restore()}
  }else if(i===3){
-  plate('#51447b',-14,10,-14,-6,-6,-14,8,-14,15,-4,13,11,8,14,6,6,-6,6,-9,14)
-  plate(tone,-15,-4,0,-8,15,-4,13,2,0,5,-13,2)
-  g.fillStyle='white';g.fillRect(-9,-3,18,2)
+  plate('#b51626',-14,-9,-8,-16,8,-16,14,-9,13,7,6,17,-6,17,-13,7)
+  plate('#ffbf43',-12,-10,-4,-14,-2,-6,2,-6,4,-14,12,-10,11,5,6,14,-6,14,-11,5)
+  plate('#cc7821',-10,0,0,2,10,0,6,10,-6,10)
+  g.save();g.shadowColor='#008aff';g.shadowBlur=9
+  for(const s of [-1,1]){
+   g.save();g.scale(s,1)
+   plate('#e5ffff',1,-1,11,-4,10,0,2,2)
+   g.restore()
+  }
+  g.restore()
  }else{
   plate('#474158',-13,-11,13,-11,17,12,3,14,0,4,-3,14,-17,12)
   g.fillStyle=tone;g.fillRect(-14,-10,28,5)
@@ -1035,12 +1042,14 @@ function drawRelics(p){
   if(!i){dot(x,y,15+2*Math.cos(t*7),'#29ffff42');dot(x,y,10,'#78fff965')}
   c.save();c.translate(x,y);c.scale(.66,.66);emblem(c,i);c.restore()
  }
- if(hasRelic(3)){c.save();c.translate(p.x,p.y-21);c.scale(.7,.7);emblem(c,3);c.restore()}
  for(const o of flights){
   dot(o.x,o.y-12,16,legends[o.i][2]+'66')
   c.save();c.translate(o.x,o.y-12);c.rotate((t-o.at)*19);emblem(c,o.i);c.restore()
  }
- if(ray){line(ray.x,ray.y,ray.tx,ray.ty,'#ff227f99',8);line(ray.x,ray.y,ray.tx,ray.ty,'#ffedf7',2)}
+ if(ray){
+  const x=p.x+(p.eyeX??0),y=p.y+(p.eyeY??-16)
+  line(x,y,ray.tx,ray.ty,'#137bff77',8);line(x,y,ray.tx,ray.ty,'#83ecff',3);line(x,y,ray.tx,ray.ty,'white',1)
+ }
 }
 const quakeLife=2.15
 const reducedMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null
@@ -1245,7 +1254,7 @@ cv.onpointermove=e=>{if(stick?.id==e.pointerId){stick.dx=e.offsetX*W/cv.clientWi
 cv.onlostpointercapture=e=>{if(stick?.id==e.pointerId)stick=null}
 function start(){try{ac??=new AudioContext();ac.resume()}catch{}
 duel=offer=bank=ray=quake=null;flights=[];equipBar()
-player={shorts:hasRelic(4),cool:[0,0,0,2,0],cold:0,volts:0,x:0,y:0,hp:limit(),collected:0,inv:0,speed:122+save.boots*6,power:power(wp)*(hasRelic(4)?1.3:1),rate:1,multi:0,mag:67,drone:0}
+player={helmet:hasRelic(3),shorts:hasRelic(4),cool:[0,0,0,2,0],cold:0,volts:0,x:0,y:0,hp:limit(),collected:0,inv:0,speed:122+save.boots*6,power:power(wp)*(hasRelic(4)?1.3:1),rate:1,multi:0,mag:67,drone:0}
 basicView=false;traps=[];newMap();deployPet();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
 $('#start').onclick=prepare
 // Contact damage is a shared budget per target, independent of formation size.
@@ -1372,7 +1381,12 @@ field()
 function simpleActor(e){
  const r=e===player?14:e.r
  dot(e.x,e.y-5,r,e===player?mint:e.ice>t?'#7ceaff':'#be4552')
- dot(e.x,e.y-10,r*.52,e===player?'white':'#95b95c')
+ if(e===player&&e.helmet){
+  c.save();c.translate(e.x,e.y-12);c.rotate((t-flash<.095?aim:angle)-pi/2)
+  dot(0,0,10,'#b41928');dot(0,3,8,'#ffc14b')
+  for(const x of [-4,4]){dot(x,6,5,'#098dff99');dot(x,6,2.6,'#ddffff',1.4)}
+  c.restore();e.eyeX=0;e.eyeY=-12
+ }else dot(e.x,e.y-10,r*.52,e===player?'white':'#95b95c')
 }
 function iceMark(e){
  const x=e.x,y=e.y-18
@@ -1456,15 +1470,15 @@ function run(ms){
   step(dt)
   try{draw()}catch(error){
    if(basicView)throw error
-   console.error('NW 9.2 render',error)
+   console.error('NW 9.3 render',error)
    basicView=true;resize()
-   feedback='Tryb uproszczony • grafika 9.2';until=t+4
+   feedback='Tryb uproszczony • grafika 9.3';until=t+4
    draw()
   }
  }catch(error){
-  console.error('NW 9.2',error)
+  console.error('NW 9.3',error)
   resize()
-  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.2 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
+  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.3 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
  }
 }
 menu();requestAnimationFrame(run)
