@@ -347,8 +347,8 @@ function missions(ch){
  $('#currentChap').onclick=()=>openHub(1)
  for(let i=first;i<first+10;i++){
   const [name,b,desc]=maps[i],locked=i>save.cleared,done=i<save.cleared
-  card(String(i+1).padStart(2,'0')+' / '+name+(done?' ✓':''),desc+' · <b>+'+prize(i)+' 🪙</b><br><b>'+b+'</b> · '+Math.round(bossHP*healthScale(i))+' HP<br>'+decks[i].map(k=>skills[k]).join(' • '),
-   [[locked?'Ukończ misję '+i:done?'Powtórz':'Rozpocznij',locked?null:()=>{save.stage=stage=i;persist();start()},!locked]],i===Math.min(save.cleared,finalStage))
+  card(String(i+1).padStart(2,'0')+' / '+name+(done?' ✓':''),desc+' · '+difficulty.name+' · <b>+'+payout(prize(i))+' 🪙</b><br><b>'+b+'</b> · '+Math.round(bossHP*healthScale(i)*difficulty.hp)+' HP<br>'+decks[i].map(k=>skills[k]).join(' • '),
+   [[locked?'Ukończ misję '+i:done?'Powtórz':'Rozpocznij',locked?null:()=>{save.stage=stage=i;persist();prepare()},!locked]],i===Math.min(save.cleared,finalStage))
  }
 }
 function bossStart(){
@@ -382,7 +382,7 @@ function beginMove(b,k){
 }
 function releasePet(){
  buddy.taken=0;buddy.x=player.x-22;buddy.y=player.y+13;collide(buddy,9)
- feedback=companions[buddy.id].name+' wraca do walki!';until=t+1.2
+ feedback=petName(buddy.id)+' wraca do walki!';until=t+1.2
 }
 function resolveMove(b,m){
  const k=m.k,p=player
@@ -486,7 +486,64 @@ function bossInfo(){
 }
 
 const hub=$('#hub'),list=$('#list'),day=()=>new Date().toLocaleDateString('sv-SE')
-save={relics:0,worn:0,levels:[1,1,0,0,0,0,0,0],chosen:0,stage:0,cleared:0,kills:0,crystals:0,bosses:0,claims:[],days:0,lastDay:'',camp:Date.now(),armor:0,boots:0,pet:-1,pets:[null,null,null],...save}
+save={testUntil:0,giftTaken:false,difficulty:1,relics:0,worn:0,levels:[1,1,0,0,0,0,0,0],chosen:0,stage:0,cleared:0,kills:0,crystals:0,bosses:0,claims:[],days:0,lastDay:'',camp:Date.now(),armor:0,boots:0,pet:-1,pets:[null,null,null],...save}
+const modes=[
+ {name:'Łatwy',hp:.75,speed:.85,damage:.75,cash:.75,color:'#83ffbd'},
+ {name:'Normalny',hp:1,speed:1,damage:1,cash:1,color:'#8ceaff'},
+ {name:'Trudny',hp:1.35,speed:1.12,damage:1.25,cash:1.5,color:'#ffca61'},
+ {name:'Rzeź',hp:1.8,speed:1.25,damage:1.55,cash:2.25,color:'#ff8187'}
+]
+let difficulty=modes[save.difficulty]||modes[1]
+const payout=n=>Math.round(n*difficulty.cash)
+const testerLeft=()=>Math.max(0,Math.ceil((save.testUntil-Date.now())/1000))
+function prepare(){
+ const pct=x=>Math.round(x*100)+'%'
+ dialog('TRUDNOŚĆ',maps[stage][0]+' · Wybierz, aby rozpocząć<br>✓ ostatni wybór · mnożnik dotyczy monet z walki',
+ ...modes.map((d,i)=>['<span style="color:'+d.color+'">'+(difficulty===d?'✓ ':'')+d.name+' · '+pct(d.cash)+' 🪙</span><br><span style="font-size:3.1cqw">HP '+pct(d.hp)+' · Szybkość '+pct(d.speed)+' · Atak '+pct(d.damage)+'</span>',
+ ()=>{difficulty=d;save.difficulty=i;persist();start()}]),['Do bazy',menu])
+}
+function entry(title,caption,initial,max,button,submit,back){
+ function apply(){
+  const error=submit(input.value.trim())
+  if(error)$('#entryStatus').textContent=error
+ }
+ dialog(title,caption+'<br><input id="entry" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="'+max+'" aria-label="'+title+'"><br><span id="entryStatus" role="status"></span>',[button,apply,true],['Wróć',back])
+ const input=$('#entry')
+ input.value=initial
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat&&!e.isComposing){e.preventDefault();apply()}}
+ input.focus()
+}
+const petName=i=>bond(i)?.nick||companions[i].name
+function rename(i){
+ const v=bond(i)
+ entry('IMIĘ',companions[i].name+' · do 14 znaków<br>Wyczyść pole, aby przywrócić nazwę.',v.nick||'',14,'Zapisz',value=>{
+  if(value&&!/^[\p{L}\p{M}0-9 '’-]{1,14}$/u.test(value))return 'Użyj liter, cyfr, spacji, apostrofu lub myślnika.'
+  v.nick=value;persist();openHub(4,'Zapisano • '+petName(i))
+ },()=>openHub(4))
+}
+function redeem(value){
+ const code=value.toLowerCase()
+ let info
+ if(code==='karmelek'){
+  if(save.giftTaken)return 'Ten kod już wykorzystano.'
+  save.coins+=3000;save.giftTaken=true;info='+3000 🪙 · Saldo '+save.coins+' 🪙'
+ }else if(code==='jktester'){
+  if(trophyCount()===5)return 'Kolekcja jest pełna. Wszyscy złoczyńcy pokonani.'
+  if(testerLeft())return 'Kod już działa. Pozostało '+clock(testerLeft())
+  save.testUntil=Date.now()+300000
+  info='Przez 5 minut masz 100% szans na pojedynek po pokonaniu bossa. Czas biegnie także w bazie.'
+ }else return 'Nieprawidłowy kod.'
+ persist()
+ dialog('KOD AKTYWNY',info,['Do bazy',menu,true])
+}
+if($('#gift'))$('#gift').onclick=()=>entry('KODY','Wpisz kod podarunkowy','',32,'Aktywuj',redeem,menu)
+let timerShown=-1
+function giftTimer(){
+ const left=testerLeft()
+ if(left===timerShown)return
+ timerShown=left
+ if($('#gift'))$('#gift').textContent=left?'🎁 '+clock(left):'🎁 Kody'
+}
 wp=save.chosen
 let stage=save.stage,page=0,pools=[],rings=[],poolTime=0
 persist()
@@ -503,7 +560,7 @@ function menu(){
  if($('#artifacts'))$('#artifacts').textContent='Ekwipunek '+trophyCount()+'/5'
  state('home')
  $('#zone').textContent=String(stage+1).padStart(2,'0')+' / '+maps[stage][0]
- $('#record').textContent=guns[wp][0]+(save.pet>=0?' + '+companions[save.pet].name:'')+' · Rekord '+save.best+' · 🪙 '+save.coins
+ $('#record').textContent=guns[wp][0]+(save.pet>=0?' + '+petName(save.pet):'')+' · Rekord '+save.best+' · 🪙 '+save.coins
  $('#tasks').textContent='Zadania'+(tasks().some(([,v,n],i)=>v>=n&&!save.claims.includes(i))?' •':'')
  $('#shop').textContent='Sklep'+(save.lastDay!==day()?' •':'')
 }
@@ -540,7 +597,7 @@ function openHub(id,msg='',keep=false,ch=Math.floor(Math.min(finalStage,save.cle
  state('hub');page=id;list.replaceChildren()
  $('#heading').textContent=['Arsenał','Misje','Sklep','Zadania','Towarzysze','Ekwipunek'][page]
  $('#wallet').textContent='🪙 '+save.coins
- $('#notice').textContent=msg||['Broń w ręku: '+guns[wp][0]+' • Stała premia +'+save.power*10+'%','Przetrwaj 6 fal (3 min) i pokonaj bossa.','Wszystko kupisz za monety z gry.','Postęp zapisuje się po zakończeniu misji.','Jeden towarzysz na misję. Każdy atakuje i zatrzymuje wrogów. Ulepszenia są osobne.','Artefakty '+trophyCount()+'/5 • Po bossie masz 20% szans na pojedynek. Możesz założyć wszystkie zdobycze.'][page]
+ $('#notice').textContent=msg||['Broń w ręku: '+guns[wp][0]+' • Stała premia +'+save.power*10+'%',difficulty.name+' · 6 fal (3 min) i boss. Tryb zmienisz przed startem.','Wszystko kupisz za monety z gry.','Postęp zapisuje się po zakończeniu misji.','Jeden towarzysz na misję. Każdy atakuje i zatrzymuje wrogów. Ulepszenia są osobne.','Artefakty '+trophyCount()+'/5 • Po bossie masz '+(testerLeft()?100:20)+'% szans na pojedynek. Możesz założyć wszystkie zdobycze.'][page]
  hub.querySelectorAll('nav button').forEach((b,i)=>b.className=i===(id===4?2:id)?'hot':'')
  if(page===0)guns.forEach(([name,dmg,delay,cost,desc,tone],i)=>{
  let lv=save.levels[i],price=lv*(400+i*50)
@@ -576,9 +633,11 @@ function companionShop(){
   const d=companions[i],v=bond(i),active=i===selected
   const actions=v?[[active?'Zostaw w bazie':'Wybierz',()=>buy(0,()=>choosePet(active?-1:i),active?'Wyruszasz solo.':d.name+' dołącza do drużyny.'),!active]]:
    [['Kup i wybierz · '+d.cost+' 🪙',()=>buy(d.cost,()=>{save.pets[i]={med:0,gun:0};choosePet(i)},d.name+' dołącza do drużyny.'),true]]
+  if(v)actions.push([v.nick?'Zmień imię':'Nadaj imię',()=>rename(i)])
   card(d.name+(active?' ✓':''),'<b>'+d.damage+' obrażeń</b> co '+d.delay.toLocaleString('pl-PL')+' s<br>'+['Wolny','Zwinny','Najszybszy'][i]+' · zatrzymuje na '+d.hold.toLocaleString('pl-PL')+' s'+(v&&!active?'<br>Apteczka '+v.med+'/3 · Działko '+v.gun+'/3':''),actions,active,d.color)
   const art=document.createElement('canvas')
   art.width=180;art.height=136;art.className='portrait'
+  if(v?.nick&&list.lastElementChild)list.lastElementChild.querySelector('h3').textContent=petName(i)+' · '+d.name+(active?' ✓':'')
   list.lastElementChild?.prepend(art)
   const g=art.getContext('2d')
   if(g){g.save();g.translate(86,112);g.scale(3.2,3.2);petArt(g,i,v||{},0);g.restore()}
@@ -767,7 +826,7 @@ function drawPet(b){
 function petBar(b){
  const d=companions[b.id]
  box(8,83,147,24,'#071929da')
- label(d.name,43,99,12,d.color)
+ label(petName(b.id),43,99,12,d.color,63)
  label('✚ '+b.med,93,99,12,'#8effc5')
  label(b.gun?(b.gun===3?'⚡':'• ')+Math.max(0,Math.ceil(b.fireAt-t))+'s':'—',132,99,12,'#97eaff')
 }
@@ -808,7 +867,7 @@ function museum(){
 }
 function rollLegend(){
  const pool=legends.map((_,i)=>i).filter(i=>!(save.relics&(1<<i)))
- if(!pool.length||rand()>=.2)return null
+ if(!pool.length||(!testerLeft()&&rand()>=.2))return null
  return pool[Math.floor(rand()*pool.length)]
 }
 function challenge(i){
@@ -844,11 +903,11 @@ function finish(win){
   const bit=1<<i
   if(win&&!(save.relics&bit)){save.relics|=bit;save.worn|=bit}
   const extra=score-bank.kills
-  save.coins+=extra;save.kills+=extra;save.crystals+=player.collected-bank.crystals
-  save.best=Math.max(score,save.best);bank.coins+=extra;persist()
+  const bonus=payout(score+prize(stage))-bank.coins;save.coins+=bonus;save.kills+=extra;save.crystals+=player.collected-bank.crystals
+  save.best=Math.max(score,save.best);bank.coins+=bonus;persist()
   return results(true,win?'Zdobyto i założono • '+legends[i][1]+'<br>Kolekcja '+trophyCount()+'/5':'Pojedynek przegrany • misja zaliczona',win)
  }
- const earned=score+(win?prize(stage):0)
+ const earned=payout(score+(win?prize(stage):0))
  bank={kills:score,crystals:player.collected,coins:earned}
  save.coins+=earned;save.kills+=score;save.crystals+=player.collected
  save.best=Math.max(score,save.best)
@@ -860,8 +919,8 @@ function finish(win){
 }
 function results(win,note='',won=false){
  dialog(won?'ARTEFAKT!':win?stage===finalStage?'ZWYCIĘSTWO!':'ŚWIT!':'KONIEC WARTY',
- (note?'<b style="color:#ffdc75">'+note+'</b><br>':'')+maps[stage][0]+' · '+clock(t)+'<br>Pokonani: '+score+' · +'+bank.coins+' 🪙',
- win&&stage<finalStage?['Następna misja',()=>{save.stage=++stage;persist();start()},true]:['Jeszcze raz',start,true],
+ (note?'<b style="color:#ffdc75">'+note+'</b><br>':'')+maps[stage][0]+' · '+clock(t)+' · '+difficulty.name+'<br>Pokonani: '+score+' · +'+bank.coins+' 🪙',
+ win&&stage<finalStage?['Następna misja',()=>{save.stage=++stage;persist();prepare()},true]:['Jeszcze raz',prepare,true],
  won?['Ekwipunek',()=>openHub(5)]:['Zadania',()=>openHub(3)],['Arsenał',gear],['Do bazy',menu])
 }
 const activePowers=[[0,'Młot','KeyR',3],[1,'Tarcza','KeyF',5],[4,'Tupnij','Space',12]]
@@ -895,7 +954,7 @@ function useRelic(i){
  p.cool[i]=t+power[3]
 }
 function protection(n){
- return Math.max(1,Math.round(n*(1-(hasRelic(1)?.15:0)-(hasRelic(3)?.10:0))))
+ return Math.max(1,Math.round(n*difficulty.damage*(1-(hasRelic(1)?.15:0)-(hasRelic(3)?.10:0))))
 }
 function relicTick(p,dt){
  for(const [i,name] of activePowers)if(hasRelic(i)){
@@ -1068,11 +1127,11 @@ $('#tasks').onclick=()=>openHub(3)
 $('#gear').onclick=gear
 $('#help').onclick=()=>dialog('JAK GRAĆ?','Przesuwaj palcem po planszy lub użyj WASD. Broń sama celuje w najbliższego wroga.<br><br>Zbieraj turkusowe kryształy, by zdobywać ulepszenia. Czerwone apteczki przywracają zdrowie.<br><br>❄ Mróz (Q) zatrzymuje hordę. ⚡ Piorun (E) przeskakuje między celami i zadaje podwójne obrażenia zamrożonym.<br><br>Osłony blokują kule i kwas. Unikaj czerwonych linii i pól wybuchu. Po 3 minutach pokonaj bossa. Atakuj go, by uwolnić połkniętego zwierzaka. Mrozem wstrzymasz regenerację.', ['Bossowie',bossGuide],['Mutanty',guide],['Wróć',menu,true])
 function resume(){state('play')}
-function pause(){if(mode=='play'||mode=='paused'){dialog('PAUZA','Fala '+wave()+' • Pokonani: '+score,['Wznów',resume,true],['Dźwięk: '+(sound?'wł.':'wył.'),()=>{sound=!sound;pause()}],['Krew: '+(save.dry?'wył.':'wł.'),()=>{save.dry=!save.dry;stains=[];debris=[];persist();pause()}],['Zakończ misję',()=>finish(false)]);mode='paused'}}
+function pause(){if(mode=='play'||mode=='paused'){dialog('PAUZA',difficulty.name+' · Fala '+wave()+' • Pokonani: '+score,['Wznów',resume,true],['Dźwięk: '+(sound?'wł.':'wył.'),()=>{sound=!sound;pause()}],['Krew: '+(save.dry?'wył.':'wł.'),()=>{save.dry=!save.dry;stains=[];debris=[];persist();pause()}],['Zakończ misję',()=>finish(false)]);mode='paused'}}
 pauseBtn.onclick=pause
 document.onvisibilitychange=()=>{if(document.hidden&&mode=='play')pause()}
 onblur=()=>{if(mode=='play')pause()}
-onkeydown=e=>{if(mode==='play'&&!e.repeat)for(const [i,,key] of activePowers)if(e.code===key&&hasRelic(i)){e.preventDefault();useRelic(i);return}if(!e.repeat&&['KeyQ','KeyE'].includes(e.code))cast(e.code==='KeyQ'?0:1);keys[e.key.toLowerCase()]=1;if(e.key=='Escape')mode=='paused'?resume():pause()}
+onkeydown=e=>{if(e.target?.tagName==='INPUT')return;if(mode==='play'&&!e.repeat)for(const [i,,key] of activePowers)if(e.code===key&&hasRelic(i)){e.preventDefault();useRelic(i);return}if(!e.repeat&&['KeyQ','KeyE'].includes(e.code))cast(e.code==='KeyQ'?0:1);keys[e.key.toLowerCase()]=1;if(e.key=='Escape')mode=='paused'?resume():pause()}
 onkeyup=e=>delete keys[e.key.toLowerCase()]
 cv.onpointerdown=e=>{if(mode!='play'||stick)return;cv.setPointerCapture(e.pointerId);stick={id:e.pointerId,x:e.offsetX*W/cv.clientWidth,y:e.offsetY*W/cv.clientWidth,dx:0,dy:0}}
 cv.onpointermove=e=>{if(stick?.id==e.pointerId){stick.dx=e.offsetX*W/cv.clientWidth-stick.x;stick.dy=e.offsetY*W/cv.clientWidth-stick.y}}
@@ -1081,7 +1140,7 @@ function start(){try{ac??=new AudioContext();ac.resume()}catch{}
 duel=offer=bank=ray=quake=null;flights=[];equipBar()
 player={shorts:hasRelic(4),cool:[0,0,0,2,0],cold:0,volts:0,x:0,y:0,hp:limit(),collected:0,inv:0,speed:122+save.boots*6,power:power(wp)*(hasRelic(4)?1.3:1),rate:1,multi:0,mag:67,drone:0}
 basicView=false;traps=[];newMap();deployPet();queue=[];ready=[0,0];arcs=[];acid=[];nova=null;until=0;rings=[];pools=[];poolTime=5;debris=[];stains=[];flash=-5;z=[];loot=[];fx=[];t=score=shot=xp=angle=next=0;level=1;need=5;boss=null;resume();for(let i=0;i<5;i++)spawn(0,148+i*23)}
-$('#start').onclick=start
+$('#start').onclick=prepare
 // Contact damage is a shared budget per target, independent of formation size.
 const fleet=[
  null,
@@ -1135,7 +1194,7 @@ if(p.hp<limit()-10)opts.push(['Opatrunek','Odzyskaj 45 punktów zdrowia',()=>p.h
 let cards=[];while(cards.length<3){let [s,d,f]=opts.splice(Math.floor(rand()*opts.length),1)[0];cards.push([s+'<em>'+d+'</em>',()=>{f();resume()}])}
 dialog('POZIOM '+level,'Wybierz ulepszenie na tę misję',...cards)}
 const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(v=>String(v).padStart(2,'0')).join(':'),wave=()=>Math.min(6,1+Math.floor(t/30))
-function spawn(k,r=235){let a=rand()*2*pi,hp=[20+wave()*4,27+wave()*3,210+wave()*24,bossHP,0,63,55,175,125,75,44,190,95,115,40,105][k]*healthScale(stage),e={x:player.x+r*Math.cos(a),y:player.y+r*Math.sin(a),hp,max:hp,k,r:[12,10,19,32,0,12,13,16,15,13,11,16,13,14,10,13][k],speed:[33+wave()*4,93+wave()*3,23,46,0,45,79,30,55,43,82,43,34,40,101,39][k],cd:k===3?3:1.3,hit:0,seed:rand()*8};e.speed*=1+stage*.0012;collide(e,e.r);z.push(e);return e}
+function spawn(k,r=235){let a=rand()*2*pi,hp=[20+wave()*4,27+wave()*3,210+wave()*24,bossHP,0,63,55,175,125,75,44,190,95,115,40,105][k]*healthScale(stage)*difficulty.hp,e={x:player.x+r*Math.cos(a),y:player.y+r*Math.sin(a),hp,max:hp,k,r:[12,10,19,32,0,12,13,16,15,13,11,16,13,14,10,13][k],speed:[33+wave()*4,93+wave()*3,23,46,0,45,79,30,55,43,82,43,34,40,101,39][k],cd:k===3?3:1.3,hit:0,seed:rand()*8};e.speed*=(1+stage*.0012)*difficulty.speed;collide(e,e.r);z.push(e);return e}
 function burst(e,col){for(let i=0;i<7;i++)fx.push({x:e.x,y:e.y,vx:rand()*130-65,vy:rand()*130-65,life:.27,col})}
 function hit(e,d){
  if(e.hp<=0||e.absent||e.guarded)return
@@ -1195,7 +1254,7 @@ const ink='#0b1c29',gold='#ffd245',mint='#40f6ea'
 function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
 function dot(x,y,r,col,h=r){c.beginPath();c.ellipse(x,y,Math.max(0,r),Math.max(0,h),0,0,2*pi);c.fillStyle=col;c.fill()}
 function line(x,y,X,Y,col,w){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
-function label(s,x,y,size=16,col='white'){c.textAlign='center';c.font='900 '+size+'px Arial';c.fillStyle=col;c.fillText(s,x,y)}
+function label(s,x,y,size=16,col='white',width=1000){c.textAlign='center';c.font='900 '+size+'px Arial';c.fillStyle=col;c.fillText(s,x,y,width)}
 let tile=document.createElement('canvas');tile.width=tile.height=720
 function field(){
 let g=tile.getContext('2d');g.fillStyle='#264b43';g.fillRect(0,0,720,720)
@@ -1264,6 +1323,7 @@ label('♥ '+p.hp,48,33,20,'#ff7973');label('POZ. '+level,48,58,13,mint)
 label(duel!==null?'ELITA':boss?'BOSS':clock(Math.ceil(180-t)),190,36,26,gold);label('FALA '+wave()+' / 6',190,58,12)
 label(score,301,34,21);label('ZOMBIE',301,57,12)
 if(buddy&&!boss)petBar(buddy)
+if(testerLeft()&&duel===null){box(260,boss?128:81,120,21,ink);label('100% · '+clock(testerLeft()),320,boss?143:96,13,gold)}
 if(boss){box(50,90,300,9,ink);box(50,90,300*boss.hp/boss.max,9,'#ff5757');label((boss.guarded?'OSŁONA • ':'')+(duel!==null?legends[duel][0]:maps[stage][1]).toUpperCase(),200,118,14,boss.guarded?gold:'white')}
 let j=stick||{x:200,y:H-106,dx:0,dy:0},m=Math.max(1,Math.hypot(j.dx,j.dy)/40)
 dot(j.x,j.y,54,'#03172655');c.strokeStyle='#fff5';c.lineWidth=2;c.stroke();dot(j.x+j.dx/m,j.y+j.dy/m,23,'#ffffff60')
@@ -1276,21 +1336,22 @@ function run(ms){
  requestAnimationFrame(run)
  const dt=Math.max(0,Math.min(.05,(ms-last)/1000))
  last=ms
+ if(mode==='home')giftTimer()
  if(offer)return countdown()
  if(mode!=='play')return
  try{
   step(dt)
   try{draw()}catch(error){
    if(basicView)throw error
-   console.error('NW 8.0 render',error)
+   console.error('NW 9.0 render',error)
    basicView=true;resize()
-   feedback='Tryb uproszczony • grafika 8.0';until=t+4
+   feedback='Tryb uproszczony • grafika 9.0';until=t+4
    draw()
   }
  }catch(error){
-  console.error('NW 8.0',error)
+  console.error('NW 9.0',error)
   resize()
-  if(mode==='play')dialog('PRZERWA TECHNICZNA','8.0 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
+  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.0 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
  }
 }
 menu();requestAnimationFrame(run)
