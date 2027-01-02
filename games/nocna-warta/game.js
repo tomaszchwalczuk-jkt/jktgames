@@ -966,7 +966,7 @@ function relicTick(p,dt){
   if(btn&&btn.textContent!==text){btn.textContent=text;btn.disabled=left>0}
  }
  if(effectExpired(quake,quakeLife))quake=null
- if(effectExpired(ray,.16))ray=null
+ if(effectExpired(ray,prismLifetime))ray=null
  flights=flights.filter(o=>{
   const u=Math.min(2,(t-o.at)/.38),x=o.x,y=o.y
   o.x=u<1?o.sx+(o.tx-o.sx)*u:o.tx+(p.x-o.tx)*(u-1)
@@ -1046,10 +1046,54 @@ function drawRelics(p){
   dot(o.x,o.y-12,16,legends[o.i][2]+'66')
   c.save();c.translate(o.x,o.y-12);c.rotate((t-o.at)*19);emblem(c,o.i);c.restore()
  }
- if(ray){
-  const x=p.x+(p.eyeX??0),y=p.y+(p.eyeY??-16)
-  line(x,y,ray.tx,ray.ty,'#137bff77',8);line(x,y,ray.tx,ray.ty,'#83ecff',3);line(x,y,ray.tx,ray.ty,'white',1)
+ if(ray)prismShot(p,ray)
+}
+const prismLifetime=.34
+function prismShot(p,r){
+ const age=Math.max(0,t-r.at)
+ if(age>=prismLifetime)return
+ // Leave the fading trail on the original shot path even when the hero turns.
+ r.x??=p.x+(p.eyeX??0)
+ r.y??=p.y+(p.eyeY??-16)
+ const {x,y,tx,ty}=r
+ const cool=Math.min(1,Math.max(0,(age-.05)/.085))
+ const white=1-cool*cool*(3-2*cool)
+ const fade=1-Math.max(0,(age-.1)/(prismLifetime-.1))
+ const flare=Math.max(0,1-age/.145)**2*(reducedMotion?.matches ? .32 : 1)
+ c.save()
+ c.lineCap='round'
+ if(cool>0){
+  c.globalAlpha=(1-white)*fade
+  line(x,y,tx,ty,'#137aff42',16*fade+2)
+  line(x,y,tx,ty,'#168aff9c',8*fade+1)
+  line(x,y,tx,ty,'#74eaff',3.2*fade+.4)
  }
+ if(white>0){
+  c.globalAlpha=white
+  line(x,y,tx,ty,'#ffffff33',12+10*flare)
+  line(x,y,tx,ty,'#ffffff77',7+5*flare)
+  line(x,y,tx,ty,'#ffffff',3+4*flare)
+ }
+ for(const [a,b,size] of [[x,y,20],[tx,ty,29]]){
+  const radius=size*(.55+.6*flare)
+  const glow=c.createRadialGradient(a,b,0,a,b,radius)
+  glow.addColorStop(0,white>.5?'#ffffff':'#bcfaff')
+  glow.addColorStop(.32,white>.5?'#ffffffbc':'#109aff99')
+  glow.addColorStop(1,white>.5?'#ffffff00':'#007bff00')
+  c.globalAlpha=fade*(.6+.4*white)
+  box(a-radius,b-radius,2*radius,2*radius,glow)
+  if(flare>0){
+   c.globalAlpha=flare
+   const w=size*(.5+flare)
+   c.beginPath()
+   for(let j=0;j<8;j++){
+    const d=j%2?2.5:j%4?w*.54:w
+    c.lineTo(a+Math.cos(j*pi/4)*d,b+Math.sin(j*pi/4)*d)
+   }
+   c.closePath();c.fillStyle='white';c.fill()
+  }
+ }
+ c.restore()
 }
 const quakeLife=2.15
 const reducedMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null
@@ -1470,15 +1514,15 @@ function run(ms){
   step(dt)
   try{draw()}catch(error){
    if(basicView)throw error
-   console.error('NW 9.3 render',error)
+   console.error('NW 9.4 render',error)
    basicView=true;resize()
-   feedback='Tryb uproszczony • grafika 9.3';until=t+4
+   feedback='Tryb uproszczony • grafika 9.4';until=t+4
    draw()
   }
  }catch(error){
-  console.error('NW 9.3',error)
+  console.error('NW 9.4',error)
   resize()
-  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.3 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
+  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.4 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
  }
 }
 menu();requestAnimationFrame(run)
