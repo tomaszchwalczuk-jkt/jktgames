@@ -534,15 +534,16 @@ function redeem(value){
   info='Przez 5 minut masz 100% szans na pojedynek po pokonaniu bossa. Czas biegnie także w bazie.'
  }else return 'Nieprawidłowy kod.'
  persist()
- dialog('KOD AKTYWNY',info,['Do bazy',menu,true])
+ dialog('KOD AKTYWNY',info,['Wróć do sklepu',()=>openHub(2),true],['Do bazy',menu])
 }
-if($('#gift'))$('#gift').onclick=()=>entry('KODY','Wpisz kod podarunkowy','',32,'Aktywuj',redeem,menu)
-let timerShown=-1
+function giftEntry(){
+ entry('KODY','Wpisz kod podarunkowy','',32,'Aktywuj',redeem,()=>openHub(2))
+}
 function giftTimer(){
- const left=testerLeft()
- if(left===timerShown)return
- timerShown=left
- if($('#gift'))$('#gift').textContent=left?'🎁 '+clock(left):'🎁 Kody'
+ const timer=$('#giftTime')
+ if(!timer)return
+ const left=testerLeft(),text=left?'Pojedynek 100% · '+clock(left):'Masz kod? Odbierz nagrodę.'
+ if(timer.textContent!==text)timer.textContent=text
 }
 wp=save.chosen
 let stage=save.stage,page=0,pools=[],rings=[],poolTime=0
@@ -832,6 +833,8 @@ function petBar(b){
 }
 
 function shop(){
+ card('🎁 Kody podarunkowe','<span id="giftTime"></span>',[['Wpisz kod',giftEntry,true]],false,'#ffda70')
+ giftTimer()
  card('Towarzysze',save.pet<0?'Kurczak, kot lub pies • od '+companions[0].cost+' 🪙':'W drużynie · <b>'+companions[save.pet].name+'</b>',[['Wybierz i rozwijaj',()=>openHub(4),true]],false,'#43e6ce')
  let rewards=[100,130,160,200,230,260,400],today=day(),available=save.lastDay!==today,index=(save.days+(available?0:6))%7
  card('Dzienny zrzut','Odbieraj raz dziennie. Przerwa nie zeruje cyklu.<aside>'+rewards.map((v,i)=>'<span class="'+(i===index?'today':'')+'">'+(i<index||i===index&&!available?'✓':'D'+(i+1))+'<br><b>'+v+'</b></span>').join('')+'</aside>',[[available?'Odbierz '+rewards[index]+' 🪙':'✓ Odebrano dzisiaj',available?()=>buy(0,()=>{save.coins+=rewards[index];save.days++;save.lastDay=today},'Zrzut odebrany'):null,true]])
@@ -962,7 +965,7 @@ function relicTick(p,dt){
   const text=left>0?left+' s':name
   if(btn&&btn.textContent!==text){btn.textContent=text;btn.disabled=left>0}
  }
- if(effectExpired(quake,.48))quake=null
+ if(effectExpired(quake,quakeLife))quake=null
  if(effectExpired(ray,.16))ray=null
  flights=flights.filter(o=>{
   const u=Math.min(2,(t-o.at)/.38),x=o.x,y=o.y
@@ -1038,19 +1041,52 @@ function drawRelics(p){
   c.save();c.translate(o.x,o.y-12);c.rotate((t-o.at)*19);emblem(c,o.i);c.restore()
  }
  if(ray){line(ray.x,ray.y,ray.tx,ray.ty,'#ff227f99',8);line(ray.x,ray.y,ray.tx,ray.ty,'#ffedf7',2)}
- if(quake){
-  const u=Math.max(0,Math.min(1,(t-quake.at)/.48))
-  c.save();c.globalAlpha=1-u
-  dot(quake.x,quake.y,158*Math.sqrt(u),'#ffbc383b');c.lineWidth=4;c.strokeStyle='#ffdf86';c.stroke()
-  for(let i=0;i<14;i++){
-   let x=quake.x,y=quake.y
-   for(let j=1;j<=4;j++){
-    const a=pi*i/7+.09*(j%2),r=j*39*Math.sqrt(u),nx=quake.x+r*Math.cos(a),ny=quake.y+r*Math.sin(a)
-    line(x,y,nx,ny,'#542d22',5);line(x,y,nx,ny,'#ffda68',1.5);x=nx;y=ny
-   }
+}
+const waveDuration=.62, waveGap=.16, waveStrength=[1,.67,.42,.24]
+const quakeLife=waveDuration+waveGap*(waveStrength.length-1)
+const reducedMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null
+// Fixed fragment shapes keep each crack stable as the wave travels.
+const faultArcs=Array.from({length:19},(_,i)=>{
+ const start=i*2*pi/19, length=(.91+.075*Math.sin(i*17))*2*pi/19
+ const points=[]
+ for(let j=0;j<=7;j++){
+  const a=start+length*j/7,r=1+.017*Math.sin(i*39+j*j*11)+.012*Math.cos(i*13+j*4)
+  points.push([Math.cos(a)*r,Math.sin(a)*r])
+ }
+ return points
+})
+function groundWaves(q){
+ c.save();c.translate(q.x,q.y);c.lineJoin='bevel'
+ for(let i=0;i<waveStrength.length;i++){
+  const u=(t-q.at-i*waveGap)/waveDuration
+  if(u<0||u>=1)continue
+  const radius=7+151*(1-(1-u)**1.55)
+  const opacity=waveStrength[i]*(1-u*u)
+  c.save();c.rotate(i*1.77)
+  c.beginPath()
+  for(const arc of faultArcs){
+   const cut=Math.floor(u*u*3)
+   c.moveTo(arc[0][0]*radius,arc[0][1]*radius)
+   for(let j=1;j<arc.length-cut;j++)c.lineTo(arc[j][0]*radius,arc[j][1]*radius)
+  }
+  c.globalAlpha=opacity*.22
+  c.lineWidth=19-8*u;c.strokeStyle='#ffcb74';c.stroke()
+  c.globalAlpha=opacity
+  c.lineWidth=12-6*u;c.strokeStyle='#ffb84655';c.stroke()
+  c.lineWidth=6-3*u;c.strokeStyle='#351d16';c.stroke()
+  c.lineWidth=2.6-1.6*u;c.strokeStyle='#fff0a6';c.stroke()
+  for(let k=0;k<faultArcs.length;k++){
+   const [x,y]=faultArcs[k][0],r=radius+u*(8+k%5*5)
+   const size=(3+k%4)*(1-u*.8),lift=(9+k%6*3)*4*u*(1-u)
+   c.globalAlpha=opacity*.5
+   box(x*r,y*r,size,size*.6,'#261617')
+   c.globalAlpha=opacity
+   const h=y*r-lift*Math.cos(i*1.77),w=x*r-lift*Math.sin(i*1.77)
+   box(w,h,size,size,'#965934');box(w,h,size,size*.36,'#ffde8a')
   }
   c.restore()
  }
+ c.restore()
 }
 function beam(x,y,x2,y2,tone){
  fx.push({x,y,u:x2-x,v:y2-y,life:.085,tone})
@@ -1278,6 +1314,11 @@ let basicView=false
 function draw(){
 poseBudget=3
 let p=player,X=200-p.x,Y=H*.49-p.y
+if(quake&&!reducedMotion?.matches){
+ const elapsed=t-quake.at,force=Math.max(0,1-elapsed/.48)**2
+ X+=force*5*Math.sin(91*elapsed+.7)
+ Y+=force*(8*Math.cos(76*elapsed)+2*Math.sin(121*elapsed))
+}
 c.save();c.translate(X,Y)
 for(let x=Math.floor(-X/720)*720;x<W-X;x+=720)for(let y=Math.floor(-Y/720)*720;y<H-Y;y+=720)c.drawImage(tile,x,y)
 if(stage)box(-X,-Y,W,H,maps[stage][3])
@@ -1287,6 +1328,7 @@ for(let o of rings){dot(o.x,o.y,65*Math.min(1,.1+(t-o.time)*4),'#ffb51566');c.st
 let glow=c.createRadialGradient(p.x,p.y,25,p.x,p.y,420);glow.addColorStop(0,'#beee6d27');glow.addColorStop(1,'#00173299');box(-X,-Y,W,H,glow)
 dot(p.x,p.y,215,'#d7ffff08');c.strokeStyle='#e2ffff35';c.lineWidth=1;c.stroke()
 for(let b of stains){c.globalAlpha=Math.min(.83,(b.end-t)*.65);dot(b.x,b.y,b.r,'#681123',b.r*.72);dot(b.x-1,b.y-1,b.r*.6,'#a00f21',b.r*.38)}c.globalAlpha=1
+if(quake)groundWaves(quake)
 for(let b of loot){dot(b.x,b.y,10,b.heal?'#ff45454a':'#1efbff30');if(b.heal){box(b.x-7,b.y-6,14,12,'#dc4242');box(b.x-5,b.y-1,10,3,'white');box(b.x-1,b.y-4,3,9,'white')}else{c.save();c.translate(b.x,b.y);c.rotate(.785);box(-4,-4,8,8,mint);box(-3,-3,4,4,'white');c.restore()}}
 for(let b of z){
  if(b.aim){let a=b.aim,s=clearance(b,a.dx,a.dy,a.len);line(b.x,b.y,b.x+a.dx*s,b.y+a.dy*s,'#ff334d70',b.r*2+16)}
@@ -1336,22 +1378,22 @@ function run(ms){
  requestAnimationFrame(run)
  const dt=Math.max(0,Math.min(.05,(ms-last)/1000))
  last=ms
- if(mode==='home')giftTimer()
+ if(mode==='hub'&&page===2)giftTimer()
  if(offer)return countdown()
  if(mode!=='play')return
  try{
   step(dt)
   try{draw()}catch(error){
    if(basicView)throw error
-   console.error('NW 9.0 render',error)
+   console.error('NW 9.1 render',error)
    basicView=true;resize()
-   feedback='Tryb uproszczony • grafika 9.0';until=t+4
+   feedback='Tryb uproszczony • grafika 9.1';until=t+4
    draw()
   }
  }catch(error){
-  console.error('NW 9.0',error)
+  console.error('NW 9.1',error)
   resize()
-  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.0 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
+  if(mode==='play')dialog('PRZERWA TECHNICZNA','9.1 · '+(error instanceof TypeError?'T':error instanceof RangeError?'R':'E')+' · '+clock(t),['Wznów',resume,true],['Do bazy',menu])
  }
 }
 menu();requestAnimationFrame(run)
